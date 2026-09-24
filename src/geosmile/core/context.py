@@ -14,6 +14,7 @@ not theirs.
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Hashable, Mapping, Sequence
 from dataclasses import dataclass
 from types import MappingProxyType
@@ -75,6 +76,16 @@ def validate_spec(
         )
 
 
+def _fingerprint(model_input: pd.DataFrame, predictions: Array) -> str:
+    """Hash of the explained rows (values and order) and the model's predictions."""
+    digest = hashlib.sha1(usedforsecurity=False)
+    digest.update(
+        pd.util.hash_pandas_object(model_input, index=False).to_numpy().tobytes()
+    )
+    digest.update(predictions.tobytes())
+    return digest.hexdigest()
+
+
 @dataclass(frozen=True)
 class GeoContext:
     """Everything a branch needs about the explained rows.
@@ -91,8 +102,13 @@ class GeoContext:
         predictions: The model's predictions on :attr:`model_input`
             (read-only).
         units: Geo-branch players.
-        signature: Identity of the model and the specification (columns,
-            players, unit id) that built this context.
+        signature: ``(model id, specification, data fingerprint)``: the model
+            and the columns / players / unit id that built this context, and a
+            hash of its model-input rows and predictions. Explainers compare the
+            first two parts (the context must be theirs); ``local_effects``
+            compares all three (the result must come from these exact rows, in
+            this order). A model refitted in place after ``prepare`` is not
+            detected: prepare again after refitting.
 
     """
 
@@ -183,7 +199,7 @@ class GeoContext:
             baseline=baseline,
             predictions=predictions,
             units=SpatialUnits.from_frame(frame, spatial_unit_id),
-            signature=(id(model.model), spec),
+            signature=(id(model.model), spec, _fingerprint(model_input, predictions)),
         )
 
     @property

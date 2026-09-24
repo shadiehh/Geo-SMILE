@@ -184,3 +184,14 @@ def test_unweighted_glm_surrogates_are_rejected() -> None:
     assert (
         GeoSMILEConfig(surrogate_type="baylime").surrogate_type is SurrogateType.BAYLIME
     )
+
+
+def test_result_rejects_same_model_on_reordered_rows(model, data) -> None:
+    """A context with the same model and spec but shuffled rows is refused."""
+    explainer = make_explainer(model, num_perturbations=64)
+    context = explainer.prepare(data[0])
+    result = explainer.explain(context, "feature")
+    shuffled = explainer.prepare(data[0].sample(frac=1.0, random_state=0))
+    assert explainer.explain(shuffled, "feature").coefficients.shape == (3,)
+    with pytest.raises(GeoSMILEValueError, match="different context"):
+        explainer.local_effects(shuffled, result)

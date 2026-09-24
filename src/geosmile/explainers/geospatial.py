@@ -188,7 +188,7 @@ class GeoSMILEExplainer(BaseExplainer):
 
         """
         if isinstance(instance, GeoContext):
-            if instance.signature != self._signature():
+            if instance.signature[:2] != self._signature():
                 raise GeoSMILEValueError(
                     "This GeoContext was prepared for a different model or "
                     "specification; call prepare() on the data with this explainer."
