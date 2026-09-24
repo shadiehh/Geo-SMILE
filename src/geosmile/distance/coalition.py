@@ -12,7 +12,7 @@ from __future__ import annotations
 import numpy as np
 
 from geosmile._typing import Array
-from geosmile.core.types import Branch
+from geosmile.enums import Branch
 
 
 def kept_fraction_distance(masks: Array) -> Array:

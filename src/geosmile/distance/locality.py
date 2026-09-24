@@ -9,10 +9,14 @@ data matrix is ever built. Cardinality-based distances are deliberately absent.
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import numpy as np
 
 from geosmile._typing import Array
-from geosmile.core.context import GeoContext
+
+if TYPE_CHECKING:
+    from geosmile.core.context import GeoContext
 
 
 def feature_distance_variants(context: GeoContext, masks: Array) -> dict[str, Array]:
@@ -81,8 +85,8 @@ def geo_distance_variants(context: GeoContext, masks: Array) -> dict[str, Array]
 
     """
     units = context.units
-    coords = context.frame[context.spatial_columns].to_numpy(dtype=float)
-    base = context.baseline[context.spatial_columns].to_numpy(dtype=float)
+    coords = context.frame[list(context.spatial_columns)].to_numpy(dtype=float)
+    base = context.baseline[list(context.spatial_columns)].to_numpy(dtype=float)
     mean, sd = coords.mean(axis=0), coords.std(axis=0) + 1e-12
     z, zb = (coords - mean) / sd, (base - mean) / sd
 

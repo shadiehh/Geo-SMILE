@@ -8,7 +8,10 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from geosmile._defaults import GEO_SELECTION_FLOOR, GEO_SELECTION_FRACTION
 from geosmile._typing import Array
+from geosmile.exceptions import GeoSMILEValueError
+from geosmile.logger import logger
 from geosmile.perturbation.base import BasePerturbation
 from geosmile.spatial.units import SpatialUnits
 
@@ -17,14 +20,15 @@ def selection_bounds(
     n_players: int,
     min_sel: int | None = None,
     max_sel: int | None = None,
-    fraction: tuple[float, float] = (0.05, 0.10),
-    floor: tuple[int, int] = (5, 10),
+    fraction: tuple[float, float] = GEO_SELECTION_FRACTION,
+    floor: tuple[int, int] = GEO_SELECTION_FLOOR,
 ) -> tuple[int, int]:
     """How many geo players a coalition masks, as ``(low, high)``.
 
-    By default a coalition masks 5-10% of the players (at least 5 and 10), so
-    it neutralises the same *share* of the study area whatever the spatial unit
-    is: 5-10 of 100 KMeans groups, or 40-80 of 795 census tracts.
+    By default a coalition masks 5-10% of the players, but at least 5 and 10:
+    5-10 of 100 KMeans groups, 40-80 of 795 census tracts. Below 200 players the
+    floors dominate, so a coalition masks a larger share (5-10 of 12 units is
+    42-83%); a warning says so.
 
     Args:
         n_players: Number of geo players.
@@ -34,22 +38,59 @@ def selection_bounds(
         floor: Minimum ``(low, high)`` counts.
 
     Returns:
-        tuple[int, int]: Bounds clipped to ``1 <= low <= high <= n_players``.
+        tuple[int, int]: ``(low, high)`` with ``1 <= low <= high <= n_players``
+        and ``low < n_players``.
+
+    Raises:
+        GeoSMILEValueError: On invalid explicit bounds, or when every coalition
+            would mask every player (the design then carries no information).
 
     """
-    if min_sel is None:
-        min_sel = max(floor[0], round(fraction[0] * n_players))
-    if max_sel is None:
-        max_sel = max(floor[1], round(fraction[1] * n_players))
-    max_sel = min(max_sel, n_players)
-    min_sel = min(min_sel, max_sel)
-    return min_sel, max_sel
+    if n_players < 2:
+        raise GeoSMILEValueError("The geo branch needs at least two spatial units.")
+    for name, value in (("min_sel", min_sel), ("max_sel", max_sel)):
+        if value is not None and not 1 <= value <= n_players:
+            raise GeoSMILEValueError(f"{name} must be between 1 and {n_players}.")
+    if min_sel is not None and max_sel is not None and min_sel > max_sel:
+        raise GeoSMILEValueError("min_sel cannot exceed max_sel.")
+    low = (
+        min_sel
+        if min_sel is not None
+        else max(floor[0], round(fraction[0] * n_players))
+    )
+    high = (
+        max_sel
+        if max_sel is not None
+        else max(floor[1], round(fraction[1] * n_players))
+    )
+    high = min(high, n_players)
+    low = min(low, high)
+    if low >= n_players:
+        raise GeoSMILEValueError(
+            f"With {n_players} spatial units every coalition would mask all of them; "
+            "pass smaller min_sel/max_sel or use finer units."
+        )
+    if min_sel is None and max_sel is None and high > 2 * fraction[1] * n_players:
+        logger.warning(
+            "Geo branch: %d units, so the floors of %s mask %d-%d units per coalition "
+            "(%.0f-%.0f%%), not %.0f-%.0f%%.",
+            n_players,
+            floor,
+            low,
+            high,
+            100 * low / n_players,
+            100 * high / n_players,
+            100 * fraction[0],
+            100 * fraction[1],
+        )
+    return low, high
 
 
 class SpatialCoalitionPerturbation(BasePerturbation[pd.DataFrame, Array, pd.DataFrame]):
     """Mask random sets of spatial units by moving their rows to the baseline.
 
-    Coalition masks use ``1`` = unit MASKED (the opposite of the feature branch).
+    Coalition masks are unit-level and use ``1`` = unit MASKED, the opposite of
+    the feature branch (and of XWhy's perturbations); see ``mismatch.md``.
     """
 
     def __init__(
@@ -101,7 +142,7 @@ class SpatialCoalitionPerturbation(BasePerturbation[pd.DataFrame, Array, pd.Data
         *args: Any,  # noqa: ANN401
         **kwargs: Any,  # noqa: ANN401
     ) -> Array:
-        """Draw ``n_perturb`` coalitions as a mask matrix (``1`` = masked).
+        """Draw ``n_perturb`` coalitions as a unit-level mask matrix.
 
         Args:
             n_perturb: Number of coalitions.
@@ -110,13 +151,25 @@ class SpatialCoalitionPerturbation(BasePerturbation[pd.DataFrame, Array, pd.Data
             **kwargs: Unused.
 
         Returns:
-            Array: ``(n_perturb, n_players)`` int8 masks.
+            Array: ``(n_perturb, n_players)`` int8 masks, ``1`` = masked.
 
         """
         masks = np.zeros((n_perturb, self.units.n_players), dtype=np.int8)
         for j, selected in enumerate(self.iter_coalitions(n_perturb, rng)):
             masks[j, selected] = 1
         return masks
+
+    def masked_rows(self, mask: Array) -> Array:
+        """Rows moved by one coalition.
+
+        Args:
+            mask: One unit-level coalition, ``1`` = masked.
+
+        Returns:
+            Array: Boolean row mask.
+
+        """
+        return self.units.rows_of(np.flatnonzero(mask))
 
     def apply_mask(
         self,
@@ -129,7 +182,8 @@ class SpatialCoalitionPerturbation(BasePerturbation[pd.DataFrame, Array, pd.Data
 
         Args:
             item: Model-input rows, aligned with the units' rows.
-            mask: Boolean row mask (``True`` = row belongs to a masked unit).
+            mask: One unit-level coalition from :meth:`generate` (``1`` =
+                masked).
             *args: Unused.
             **kwargs: Unused.
 
@@ -137,6 +191,19 @@ class SpatialCoalitionPerturbation(BasePerturbation[pd.DataFrame, Array, pd.Data
             pd.DataFrame: The perturbed copy.
 
         """
+        return self.move_rows(item, self.masked_rows(mask))
+
+    def move_rows(self, item: pd.DataFrame, rows: Array) -> pd.DataFrame:
+        """Return a copy of ``item`` with the given rows moved to the baseline.
+
+        Args:
+            item: Model-input rows.
+            rows: Boolean row mask.
+
+        Returns:
+            pd.DataFrame: The perturbed copy.
+
+        """
         perturbed = item.copy()
-        perturbed.loc[mask, self.spatial_columns] = self.baseline_xy
+        perturbed.loc[rows, self.spatial_columns] = self.baseline_xy
         return perturbed

@@ -11,7 +11,7 @@ original ``BranchResult`` (``branch``, ``surrogate``, ``importance``,
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Sequence
+from collections.abc import Hashable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -19,10 +19,10 @@ from typing import Any
 import pandas as pd
 
 from geosmile._typing import Array
-from geosmile.core.types import Branch
+from geosmile.enums import Branch
 from geosmile.exceptions import GeoSMILEKeyError
+from geosmile.explanation import Explanation
 from geosmile.metrics.regression import RegressionMetricResult
-from geosmile.plots.explanation import Explanation
 from geosmile.surrogate.trainer import SurrogateFit
 
 
@@ -58,6 +58,15 @@ class BaseXWhyResult(ABC):
             data=self.data,
             feature_names=self.feature_names,
         )
+
+    def to_shap(self) -> Explanation:
+        """Return :meth:`to_explanation` (deprecated alias kept as in XWhy).
+
+        Returns:
+            Explanation: The same container as :meth:`to_explanation`.
+
+        """
+        return self.to_explanation()
 
     def plot(
         self, save_path: str | Path | None = None, show: bool = True
@@ -100,9 +109,11 @@ class GeoSMILEXWhyResult(BaseXWhyResult):
     ``coefficients`` are the surrogate's coefficients, one per player. ``metrics``
     is XWhy's fidelity suite on the held-out perturbation split; ``fidelity`` is
     Geo-SMILE's original six-number version of the same evaluation.
-    ``raw_data`` holds ``y_target`` / ``y_pred`` / ``weights`` of that split
-    (for :meth:`plot`) plus the full pool (``x_matrix``, ``responses``,
-    ``distances``) and the split indices.
+    ``raw_data`` uses XWhy's keys, and every one of them is row-aligned over
+    the same samples: the held-out perturbations the fidelity is measured on
+    (``x_matrix``, ``y_target``, ``y_pred``, ``weights``, ``distances``), plus
+    ``split`` and ``surrogate_method``. The full perturbation pool is on
+    :attr:`surrogate` (``masks``, ``responses``, ``distances``).
 
     Attributes:
         branch: Which branch produced the result.
@@ -112,6 +123,8 @@ class GeoSMILEXWhyResult(BaseXWhyResult):
         seed: Seed of the perturbation draw and the split.
         all_pert: Feature branch only: the ``(n_masks, n_rows)`` perturbed
             predictions, kept for per-row :func:`local_effects`.
+        context_signature: Signature of the :class:`GeoContext` the result was
+            computed on; checked before the result is reused with a context.
 
     """
 
@@ -120,11 +133,17 @@ class GeoSMILEXWhyResult(BaseXWhyResult):
     n_perturb_requested: int = 0
     seed: int = 42
     all_pert: Array | None = None
+    context_signature: tuple[Hashable, ...] | None = None
 
     @property
     def feature_names(self) -> list[str]:
         """Player names aligned with :attr:`coefficients`."""
         return [] if self.surrogate is None else list(self.surrogate.player_names)
+
+    @property
+    def feature_list(self) -> list[str]:
+        """Alias of :attr:`feature_names`, the attribute XWhy's tabular plots read."""
+        return self.feature_names
 
     @property
     def data(self) -> None:

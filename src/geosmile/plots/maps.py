@@ -12,7 +12,7 @@ value, with the Hull-style colour conventions used in every published figure:
 * an optional keyless basemap (Esri World Gray Canvas via ``contextily``).
 
 ``geopandas`` and ``contextily`` are optional (the ``maps`` extra); point maps
-need only matplotlib.
+need only matplotlib. Values are matched to geometries and points by position.
 """
 
 from __future__ import annotations
@@ -102,8 +102,9 @@ def draw_values(
 
     Args:
         ax: Target axes.
-        values: One value per unit.
-        geometry: A GeoDataFrame/GeoSeries of polygons aligned with ``values``.
+        values: One value per unit, matched to ``geometry``/``coords`` by
+            position (the geometry's index is ignored).
+        geometry: A GeoSeries or GeoDataFrame of polygons.
         coords: ``(n, 2)`` point coordinates, used when ``geometry`` is None.
         cmap: Colour map.
         norm: Normalisation.
@@ -122,8 +123,10 @@ def draw_values(
             raise GeoSMILEValueError("geometry and values must have the same length.")
         import geopandas as gpd
 
+        series = getattr(geometry, "geometry", geometry)
         shapes = gpd.GeoDataFrame(
-            {"value": values}, geometry=getattr(geometry, "geometry", geometry)
+            {"value": values},
+            geometry=gpd.GeoSeries(np.asarray(series.values), crs=series.crs),
         )
         if missing.any():
             shapes[missing].plot(
@@ -158,8 +161,13 @@ def draw_values(
                 rasterized=True,
             )
         valid = np.flatnonzero(~missing)
-        # Extremes drawn last so the near-neutral majority does not bury them.
-        order = valid[np.argsort(np.abs(np.asarray(norm(values[valid])) - 0.5))]
+        # Most intense colours drawn last, so the pale majority does not bury them:
+        # distance from the neutral centre on a diverging scale, the value itself
+        # on a sequential one.
+        position = np.asarray(norm(values[valid]), dtype=float)
+        centred = isinstance(norm, mcolors.TwoSlopeNorm)
+        priority = np.abs(position - 0.5) if centred else position
+        order = valid[np.argsort(priority, kind="stable")]
         ax.scatter(
             coords[order, 0],
             coords[order, 1],
@@ -177,22 +185,30 @@ def draw_values(
     ax.set_aspect("equal")
 
 
-def _looks_mislabelled_geographic(ax: Axes, crs: str) -> bool:
-    """Whether a geographic CRS is paired with an extent that cannot be degrees."""
+def _crs_is_geographic(crs: str) -> bool | None:
     try:
         from pyproj import CRS
 
-        if not CRS.from_user_input(crs).is_geographic:
-            return False
-    except Exception:  # pyproj missing or CRS unparsable: let the tiles try
-        return False
+        return bool(CRS.from_user_input(crs).is_geographic)
+    except Exception:  # pyproj missing or CRS unparsable: undecidable
+        return None
+
+
+def _extent_fits_degrees(ax: Axes) -> bool:
     x0, x1 = ax.get_xlim()
     y0, y1 = ax.get_ylim()
-    return max(abs(x0), abs(x1)) > 180.0 or max(abs(y0), abs(y1)) > 90.0
+    return max(abs(x0), abs(x1)) <= 180.0 and max(abs(y0), abs(y1)) <= 90.0
 
 
 def add_basemap(ax: Axes, crs: str | None) -> bool:
     """Add a keyless gray basemap under the data, if ``contextily`` is available.
+
+    The CRS label is checked against the data extent first, in both directions:
+    a geographic CRS whose extent cannot be degrees (a projected file labelled
+    EPSG:4326 - the Chicago data has this fault) and a projected CRS whose extent
+    looks like degrees. Either way the tiles would land elsewhere, so the basemap
+    is skipped with an explanation. For geographic data the aspect is corrected
+    for latitude.
 
     Args:
         ax: Axes already holding the data, in ``crs`` coordinates.
@@ -206,7 +222,9 @@ def add_basemap(ax: Axes, crs: str | None) -> bool:
     """
     if crs is None:
         return False
-    if _looks_mislabelled_geographic(ax, crs):
+    geographic = _crs_is_geographic(crs)
+    fits_degrees = _extent_fits_degrees(ax)
+    if geographic and not fits_degrees:
         logger.warning(
             "Basemap skipped: the CRS %s is geographic (degrees) but the data extent "
             "is far outside +/-180/90, so the coordinates are projected and the CRS "
@@ -214,6 +232,17 @@ def add_basemap(ax: Axes, crs: str | None) -> bool:
             crs,
         )
         return False
+    if geographic is False and fits_degrees:
+        logger.warning(
+            "Basemap skipped: the CRS %s is projected but the data extent fits within "
+            "+/-180/90, so the coordinates look like degrees and the CRS label is "
+            "wrong. Set the correct CRS on the data first.",
+            crs,
+        )
+        return False
+    if geographic:
+        mid_lat = float(np.mean(ax.get_ylim()))
+        ax.set_aspect(1.0 / max(float(np.cos(np.radians(mid_lat))), 1e-6))
     try:
         import contextily as ctx
 
@@ -225,7 +254,7 @@ def add_basemap(ax: Axes, crs: str | None) -> bool:
             zorder=0,
             alpha=0.55,
         )
-    except Exception as exc:
+    except Exception as exc:  # tiles are optional decoration
         logger.warning("Basemap skipped (%s).", type(exc).__name__)
         return False
     return True
@@ -242,14 +271,20 @@ def plot_unit_map(
     crs: str | None = None,
     norm: mcolors.Normalize | None = None,
     footer: str | None = None,
+    ax: Axes | None = None,
     save_path: str | Path | None = None,
-    show: bool = False,
-) -> Figure:
+    show: bool = True,
+) -> str | None:
     """Map one value per spatial unit.
 
+    Follows XWhy's plotting convention: ``show`` defaults to ``True`` and the
+    saved path is returned. Pass ``ax`` to draw into an existing figure (it is
+    then left open for the caller).
+
     Args:
-        values: One value per unit; NaN units are drawn as gray context.
-        geometry: Polygons aligned with ``values`` (requires ``geopandas``).
+        values: One value per unit, matched by position; NaN units are drawn as
+            gray context.
+        geometry: Polygons (a GeoSeries or GeoDataFrame; requires ``geopandas``).
         coords: ``(n, 2)`` point coordinates, used when ``geometry`` is None.
         signed: Diverging scale centred on 0 (``True``) or a sequential
             magnitude scale (``False``).
@@ -258,18 +293,23 @@ def plot_unit_map(
         crs: CRS of the coordinates; enables the basemap.
         norm: Custom normalisation (default: 98th-percentile cap).
         footer: Optional note printed under the map.
+        ax: Axes to draw on (default: a new figure).
         save_path: Optional path to save the figure (PDF if it ends in .pdf).
         show: If True, display the figure.
 
     Returns:
-        Figure: The matplotlib figure (closed after saving unless shown).
+        str | None: The absolute saved path, or ``None`` if not saved.
 
     """
     values = np.asarray(values, dtype=float)
     cmap = DIVERGING if signed else SEQUENTIAL
     norm = norm or (signed_norm(values) if signed else unsigned_norm(values))
+    owns_figure = ax is None
     with plt.style.context("default"):
-        fig, ax = plt.subplots(figsize=(7.2, 9.0))
+        if ax is None:
+            fig, ax = plt.subplots(figsize=(7.2, 9.0))
+        else:
+            fig = _figure_of(ax)
         draw_values(ax, values, geometry=geometry, coords=coords, cmap=cmap, norm=norm)
         add_basemap(ax, crs)
         ax.set_axis_off()
@@ -280,11 +320,20 @@ def plot_unit_map(
         bar.set_label(cbar_label, fontsize=9)
         if footer:
             fig.text(0.5, 0.02, footer, ha="center", va="bottom", fontsize=7, wrap=True)
+        saved = None
         if save_path is not None:
             Path(save_path).parent.mkdir(parents=True, exist_ok=True)
             fig.savefig(save_path, dpi=300, bbox_inches="tight", facecolor="white")
+            saved = str(Path(save_path).resolve())
         if show:
             plt.show()
-        else:
+        if owns_figure:
             plt.close(fig)
-    return fig
+    return saved
+
+
+def _figure_of(ax: Axes) -> Figure:
+    fig = ax.get_figure()
+    if fig is None:  # pragma: no cover - an Axes always belongs to a figure
+        raise GeoSMILEValueError("The axes are not attached to a figure.")
+    return fig  # type: ignore[return-value]

@@ -18,33 +18,33 @@ That procedure is the published method and is reproduced here exactly.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 import pandas as pd
 from sklearn.metrics import r2_score
 
+from geosmile._defaults import (
+    MIN_WEIGHT,
+    RIDGE_ALPHA,
+    TRAIN_FRACTION,
+    VALIDATION_FRACTION,
+)
 from geosmile._typing import Array
 from geosmile.exceptions import GeoSMILEValueError
+from geosmile.logger import logger
 from geosmile.metrics.regression import (
     RegressionMetricResult,
     RegressionMetrics,
     fidelity_metrics,
 )
+from geosmile.surrogate.base import BaseSurrogate
 from geosmile.surrogate.factory import SurrogateFactory
-from geosmile.surrogate.kernels import (
-    KERNEL_TYPES,
-    KernelType,
-    apply_kernel,
-    kernel_bandwidth,
-)
-from geosmile.surrogate.types import SurrogateType
+from geosmile.surrogate.kernels import KERNEL_TYPES, apply_kernel, kernel_bandwidth
+from geosmile.surrogate.types import KernelType, SurrogateType
 
-TRAIN_FRACTION = 0.6
-VALIDATION_FRACTION = 0.2
-# Test-split weights are clipped away from zero so a far perturbation cannot
-# vanish from the weighted fidelity metrics.
-_MIN_TEST_WEIGHT = 1e-8
+# Held-out responses whose range is below this are treated as constant.
+_CONSTANT_RESPONSE = 1e-12
 
 
 @dataclass(frozen=True)
@@ -146,7 +146,7 @@ class KernelSelectingTrainer:
         seed: int,
         kernels: Sequence[str | KernelType] = KERNEL_TYPES,
         surrogate_type: SurrogateType | str = SurrogateType.LIME_RIDGE,
-        ridge_alpha: float = 1.0,
+        ridge_alpha: float = RIDGE_ALPHA,
         train_fraction: float = TRAIN_FRACTION,
         validation_fraction: float = VALIDATION_FRACTION,
     ) -> TrainedSurrogate:
@@ -170,8 +170,10 @@ class KernelSelectingTrainer:
             the split and the test predictions/weights.
 
         Raises:
-            GeoSMILEValueError: On shape mismatches, an empty kernel list or a
-                non-linear surrogate type.
+            GeoSMILEValueError: On shape mismatches, non-finite responses, an
+                empty kernel list, or a surrogate that is not a kernel-weighted
+                linear model (XWhy fits ``GLM_*`` types unweighted, so they are
+                rejected rather than silently given kernel weights).
 
         """
         x = np.asarray(x)
@@ -181,21 +183,26 @@ class KernelSelectingTrainer:
             raise GeoSMILEValueError("x, y and distances must have the same length.")
         if x.shape[1] != len(player_names):
             raise GeoSMILEValueError("player_names must match the columns of x.")
+        if not np.isfinite(y).all():
+            raise GeoSMILEValueError(
+                f"{int((~np.isfinite(y)).sum())} responses are not finite; "
+                "check the model's predictions for NaN or inf."
+            )
         kernel_list = [KernelType.from_str(k) for k in kernels]
         if not kernel_list:
             raise GeoSMILEValueError("At least one kernel is required.")
         method = SurrogateType.from_str(surrogate_type)
-        if not method.is_linear_model:
+        if not method.is_locally_weighted_linear:
             raise GeoSMILEValueError(
-                "Geo-SMILE attributions are surrogate coefficients; "
-                f"'{method.value}' is not a linear surrogate."
+                "Geo-SMILE attributions are kernel-weighted linear coefficients; "
+                f"'{method.value}' is not a locally weighted linear surrogate."
             )
 
         split = MaskSplit.from_seed(len(x), seed, train_fraction, validation_fraction)
         tr, va, te = split.train, split.validation, split.test
         sigma = kernel_bandwidth(distances[tr], x.shape[1])
 
-        def build() -> object:
+        def build() -> BaseSurrogate:
             return SurrogateFactory.create(
                 method=method, seed=seed, ridge_alpha=ridge_alpha
             )
@@ -203,11 +210,9 @@ class KernelSelectingTrainer:
         scores: dict[str, float] = {}
         for kernel in kernel_list:
             model = build()
-            model.fit(  # type: ignore[attr-defined]
-                x[tr], y[tr], apply_kernel(distances[tr], kernel, sigma)
-            )
+            model.fit(x[tr], y[tr], apply_kernel(distances[tr], kernel, sigma))
             scores[kernel.value] = (
-                float(r2_score(y[va], model.predict(x[va])))  # type: ignore[attr-defined]
+                float(r2_score(y[va], model.predict(x[va])))
                 if len(va) > 1
                 else float("nan")
             )
@@ -216,17 +221,26 @@ class KernelSelectingTrainer:
 
         trva = split.train_validation
         final = build()
-        final.fit(  # type: ignore[attr-defined]
-            x[trva], y[trva], apply_kernel(distances[trva], best, sigma)
-        )
-        coefficients = np.asarray(final.coefficients())  # type: ignore[attr-defined]
+        final.fit(x[trva], y[trva], apply_kernel(distances[trva], best, sigma))
+        coefficients = np.asarray(final.coefficients())
 
-        w_te = np.clip(apply_kernel(distances[te], best, sigma), _MIN_TEST_WEIGHT, None)
-        pred_te = np.asarray(final.predict(x[te]))  # type: ignore[attr-defined]
+        w_te = np.clip(apply_kernel(distances[te], best, sigma), MIN_WEIGHT, None)
+        pred_te = np.asarray(final.predict(x[te]))
         fidelity = fidelity_metrics(y[te], pred_te, w_te) if len(te) > 1 else {}
         metrics = RegressionMetrics.calculate(
             y_true=y[te], y_pred=pred_te, weights=w_te, num_features=x.shape[1]
         )
+        if len(te) > 1 and np.ptp(y[te]) <= _CONSTANT_RESPONSE:
+            # A constant held-out response has no variance to explain: R2 is
+            # undefined, and sklearn's 1.0 for a perfect constant fit would read
+            # as perfect fidelity.
+            logger.warning(
+                "Held-out responses are constant; fidelity R2 is undefined (NaN)."
+            )
+            fidelity = {**fidelity, "R2": float("nan"), "Weighted_R2": float("nan")}
+            metrics = replace(
+                metrics, weighted_r2=float("nan"), weighted_adj_r2=float("nan")
+            )
 
         fit = SurrogateFit(
             coefficients=coefficients,

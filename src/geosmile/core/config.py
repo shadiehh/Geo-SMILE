@@ -8,11 +8,21 @@ extends it the way XWhy's ``TabularConfig`` does, with the geospatial settings.
 
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from typing import Any
 
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from geosmile._defaults import (
+    GEO_SELECTION_FLOOR,
+    GEO_SELECTION_FRACTION,
+    NUM_PERTURBATIONS,
+    TRAIN_FRACTION,
+    VALIDATION_FRACTION,
+)
 from geosmile.distance.types import DistanceType
-from geosmile.surrogate.kernels import KERNEL_TYPES, KernelType
-from geosmile.surrogate.types import SurrogateType
+from geosmile.logger import logger
+from geosmile.surrogate.kernels import KERNEL_TYPES
+from geosmile.surrogate.types import KernelType, SurrogateType
 
 
 class ExplainerConfig(BaseModel):
@@ -33,9 +43,11 @@ class GeoSMILEConfig(ExplainerConfig):
     """Configuration for :class:`~geosmile.explainers.GeoSMILEExplainer`.
 
     Inherited fields keep XWhy's meaning. ``kernel_width``, ``epsilon`` and
-    ``min_valid_ratio`` are accepted but unused: Geo-SMILE sets the kernel
-    bandwidth from the data and every perturbation yields a finite W1 response
-    (see ``mismatch.md``).
+    ``min_valid_ratio`` exist for field parity but are unused: Geo-SMILE sets
+    the kernel bandwidth from the data and rejects non-finite responses instead
+    of filtering them. Setting them logs a warning (see ``mismatch.md``).
+    ``surrogate_type`` must be a kernel-weighted linear surrogate (``LIME``,
+    ``LIME_RIDGE`` or ``BAYLIME``); strings are coerced to the enums.
 
     Attributes:
         num_perturbations: Perturbations per branch (Geo-SMILE default 4,000).
@@ -61,16 +73,26 @@ class GeoSMILEConfig(ExplainerConfig):
         str_strip_whitespace=True,
     )
 
-    num_perturbations: int = Field(default=4000, gt=0)
+    num_perturbations: int = Field(default=NUM_PERTURBATIONS, ge=2)
     surrogate_type: SurrogateType | str = SurrogateType.LIME_RIDGE
     use_best_surrogate: bool = False
 
     kernels: tuple[KernelType, ...] = KERNEL_TYPES
     distance_type: DistanceType | str = DistanceType.WASSERSTEIN
-    train_fraction: float = Field(default=0.6, gt=0.0, lt=1.0)
-    validation_fraction: float = Field(default=0.2, gt=0.0, lt=1.0)
-    geo_selection_fraction: tuple[float, float] = (0.05, 0.10)
-    geo_selection_floor: tuple[int, int] = (5, 10)
+    train_fraction: float = Field(default=TRAIN_FRACTION, gt=0.0, lt=1.0)
+    validation_fraction: float = Field(default=VALIDATION_FRACTION, gt=0.0, lt=1.0)
+    geo_selection_fraction: tuple[float, float] = GEO_SELECTION_FRACTION
+    geo_selection_floor: tuple[int, int] = GEO_SELECTION_FLOOR
+
+    @field_validator("surrogate_type", mode="before")
+    @classmethod
+    def _coerce_surrogate(cls, value: Any) -> SurrogateType:  # noqa: ANN401
+        return SurrogateType.from_str(value)
+
+    @field_validator("distance_type", mode="before")
+    @classmethod
+    def _coerce_distance(cls, value: Any) -> DistanceType:  # noqa: ANN401
+        return DistanceType.from_str(value)
 
     @model_validator(mode="after")
     def _check_consistency(self) -> GeoSMILEConfig:
@@ -91,7 +113,17 @@ class GeoSMILEConfig(ExplainerConfig):
                 "use_best_surrogate is not supported: Geo-SMILE attributions are "
                 "the coefficients of a linear surrogate."
             )
-        if not SurrogateType.from_str(self.surrogate_type).is_linear_model:
-            raise ValueError("surrogate_type must be a linear surrogate.")
-        DistanceType.from_str(self.distance_type)
+        if not SurrogateType.from_str(self.surrogate_type).is_locally_weighted_linear:
+            raise ValueError(
+                "surrogate_type must be a kernel-weighted linear surrogate "
+                "(lime_ols, lime_ridge or baylime)."
+            )
+        base = ExplainerConfig.model_fields
+        unused = [
+            name
+            for name in ("kernel_width", "epsilon", "min_valid_ratio")
+            if getattr(self, name) != base[name].default
+        ]
+        if unused:
+            logger.warning("GeoSMILEConfig ignores the XWhy fields %s.", unused)
         return self

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 import numpy as np
@@ -18,21 +18,26 @@ class SpatialUnits:
     """The geo branch's players and each row's player.
 
     Attributes:
-        players: Player ids, sorted. With a unit-id column these are the unit
-            ids as strings; without one, the row positions ``0..n-1``.
-        row_to_player: For each row, the index of its player in ``players``.
+        players: Player names, always strings. With a unit-id column these are
+            the unit ids (``astype(str)``), sorted; without one, the row
+            positions ``"0" .. "n-1"`` in row order.
+        row_to_player: For each row, the index of its player in ``players``
+            (read-only).
+        per_row: Whether every row is its own player (no unit-id column).
 
     """
 
-    players: list[str] | list[int]
+    players: tuple[str, ...]
     row_to_player: Array
+    per_row: bool = False
 
     @classmethod
     def from_frame(cls, frame: pd.DataFrame, unit_id: str | None) -> SpatialUnits:
         """Derive players from a unit-id column, or one player per row.
 
         A unit id should name an areal partition (census tracts, LSOAs, KMeans
-        groups). Without one, each row is its own spatial player.
+        groups). Ids are compared as strings; float ids therefore get names such
+        as ``"101.0"``.
 
         Args:
             frame: The explained rows.
@@ -43,21 +48,32 @@ class SpatialUnits:
 
         Raises:
             GeoSMILEKeyError: If ``unit_id`` is not a column of ``frame``.
+            GeoSMILEValueError: If the unit-id column has missing values.
 
         """
         if unit_id is None:
-            return cls(list(range(len(frame))), np.arange(len(frame)))
+            n = len(frame)
+            index = np.arange(n)
+            index.flags.writeable = False
+            return cls(tuple(str(i) for i in range(n)), index, per_row=True)
         if unit_id not in frame.columns:
             raise GeoSMILEKeyError(f"spatial_unit_id {unit_id!r} is not a column.")
+        if frame[unit_id].isna().any():
+            raise GeoSMILEValueError(
+                f"spatial_unit_id {unit_id!r} has missing values; "
+                "every row needs a unit."
+            )
         unit = frame[unit_id].astype(str).to_numpy()
         players = sorted(set(unit.tolist()))
-        index = {p: i for i, p in enumerate(players)}
-        return cls(players, np.array([index[u] for u in unit]))
+        position = {p: i for i, p in enumerate(players)}
+        row_to_player = np.array([position[u] for u in unit])
+        row_to_player.flags.writeable = False
+        return cls(tuple(players), row_to_player)
 
     @property
     def names(self) -> list[str]:
-        """Player ids as strings (the surrogate's feature names)."""
-        return [str(p) for p in self.players]
+        """Player names (the surrogate's feature names)."""
+        return list(self.players)
 
     @property
     def n_players(self) -> int:
@@ -81,18 +97,25 @@ class SpatialUnits:
         """
         return np.isin(self.row_to_player, np.asarray(selected))
 
-    def indices_of(self, names: Sequence[str]) -> list[int]:
-        """Positions of named players, silently skipping unknown names.
+    def indices_of(self, names: Iterable[str | int]) -> list[int]:
+        """Positions of named players.
 
         Args:
-            names: Player ids as strings.
+            names: Player names; non-strings are compared as ``str(name)``.
 
         Returns:
-            list[int]: Their indices in :attr:`players`.
+            list[int]: Their indices in :attr:`players`, in the given order.
+
+        Raises:
+            GeoSMILEKeyError: If a name is not a geo player.
 
         """
-        index = {name: i for i, name in enumerate(self.names)}
-        return [index[name] for name in names if name in index]
+        position = {name: i for i, name in enumerate(self.players)}
+        keys = [str(name) for name in names]
+        unknown = [k for k in keys if k not in position]
+        if unknown:
+            raise GeoSMILEKeyError(f"Unknown geo players: {unknown[:10]}")
+        return [position[k] for k in keys]
 
 
 def kmeans_spatial_groups(
@@ -118,13 +141,14 @@ def kmeans_spatial_groups(
         Array: One group label per row.
 
     Raises:
-        GeoSMILEValueError: If ``n_groups`` exceeds the number of rows.
+        GeoSMILEValueError: If ``n_groups`` is not between 1 and the number of
+            rows.
 
     """
     from sklearn.cluster import KMeans
 
-    if n_groups > len(frame):
-        raise GeoSMILEValueError("n_groups cannot exceed the number of rows.")
+    if not 1 <= n_groups <= len(frame):
+        raise GeoSMILEValueError("n_groups must be between 1 and the number of rows.")
     coords = StandardScaler().fit_transform(
         frame[list(spatial_columns)].to_numpy(dtype=float)
     )

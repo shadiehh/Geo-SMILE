@@ -13,9 +13,9 @@ along two branches:
   random subset of them to their baseline, holding the coordinates at each row's
   true value. The response is W1 between the original and perturbed prediction
   distributions over all rows.
-* **Geo branch.** Players are spatial units. A coalition masks the coordinates
-  of 5-10% of the units to the baseline location. The response is W1 over the
-  masked units' rows only.
+* **Geo branch.** Players are spatial units. A coalition moves the coordinates
+  of 5-10% of the units (at least 5-10 units) to the baseline location. The
+  response is W1 over the moved units' rows only.
 
 Each pool is fitted with a kernel-weighted linear surrogate
 (:class:`~geosmile.surrogate.trainer.KernelSelectingTrainer`) whose coefficients
@@ -29,28 +29,30 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+from sklearn.metrics import r2_score
 
+from geosmile._defaults import MIN_WEIGHT
 from geosmile._typing import Array
 from geosmile.core.config import GeoSMILEConfig
 from geosmile.core.context import GeoContext
 from geosmile.core.explainer import BaseExplainer
 from geosmile.core.result import GeoSMILEXWhyResult
-from geosmile.core.types import Branch
 from geosmile.distance.calculator import get_distance
 from geosmile.distance.coalition import coalition_distance
 from geosmile.distance.types import DistanceType
-from geosmile.exceptions import GeoSMILEValueError
+from geosmile.enums import Branch
+from geosmile.exceptions import GeoSMILETypeError, GeoSMILEValueError
 from geosmile.logger import logger
 from geosmile.models.adapter import GeoModelAdapter
 from geosmile.perturbation.feature import FeatureMaskPerturbation
 from geosmile.perturbation.spatial import SpatialCoalitionPerturbation, selection_bounds
 from geosmile.surrogate.factory import SurrogateFactory
-from geosmile.surrogate.kernels import KERNEL_TYPES, KernelType, apply_kernel
+from geosmile.surrogate.kernels import apply_kernel
 from geosmile.surrogate.trainer import KernelSelectingTrainer, MaskSplit
-from geosmile.surrogate.types import SurrogateType
+from geosmile.surrogate.types import KernelType, SurrogateType
 
-# Local-effect weights are clipped away from zero, as the held-out fidelity weights are.
-_MIN_LOCAL_WEIGHT = 1e-8
+_FEATURE_OPTIONS = frozenset({"num_perturbations", "seed", "keep_perturbations"})
+_GEO_OPTIONS = frozenset({"num_perturbations", "seed", "min_sel", "max_sel"})
 
 
 class GeoSMILEExplainer(BaseExplainer):
@@ -58,6 +60,12 @@ class GeoSMILEExplainer(BaseExplainer):
 
     The model is the unified black box trained on ``feature_columns +
     spatial_columns`` together; Geo-SMILE never fits a model per branch.
+
+    Unlike XWhy's explainers, :meth:`explain` takes a dataset, not an instance,
+    and explains one branch per call, so the class is not a drop-in replacement
+    where XWhy code expects an instance explainer (see ``mismatch.md``). The
+    typed :meth:`explain_feature_branch` and :meth:`explain_geo_branch` are the
+    primary API; :meth:`explain` routes to them.
 
     Example:
         >>> explainer = GeoSMILEExplainer(
@@ -67,9 +75,9 @@ class GeoSMILEExplainer(BaseExplainer):
         ...     spatial_unit_id="zone",
         ...     num_perturbations=500,
         ... )
-        >>> feature = explainer.explain(frame, branch="feature")
-        >>> geo = explainer.explain(frame, branch="geo")
-        >>> feature.importance.head()
+        >>> context = explainer.prepare(frame)
+        >>> feature = explainer.explain(context, branch="feature")
+        >>> geo = explainer.explain(context, branch="geo")
 
     """
 
@@ -78,34 +86,36 @@ class GeoSMILEExplainer(BaseExplainer):
     def __init__(
         self,
         model: Any,  # noqa: ANN401
-        feature_columns: Sequence[str],
-        spatial_columns: Sequence[str],
         config: GeoSMILEConfig | None = None,
         *,
+        feature_columns: Sequence[str],
+        spatial_columns: Sequence[str],
         spatial_unit_id: str | None = None,
         player_groups: Mapping[str, Sequence[str]] | None = None,
         baseline: pd.Series | None = None,
-        num_perturbations: int = 4000,
-        seed: int = 42,
-        ridge_alpha: float = 1.0,
-        kernels: Sequence[str | KernelType] = KERNEL_TYPES,
-        surrogate_type: str | SurrogateType = SurrogateType.LIME_RIDGE,
-        distance_type: str | DistanceType = DistanceType.WASSERSTEIN,
-        train_fraction: float = 0.6,
-        validation_fraction: float = 0.2,
-        geo_selection_fraction: tuple[float, float] = (0.05, 0.10),
-        geo_selection_floor: tuple[int, int] = (5, 10),
+        num_perturbations: int | None = None,
+        seed: int | None = None,
+        ridge_alpha: float | None = None,
+        kernels: Sequence[str | KernelType] | None = None,
+        surrogate_type: str | SurrogateType | None = None,
+        distance_type: str | DistanceType | None = None,
+        train_fraction: float | None = None,
+        validation_fraction: float | None = None,
+        geo_selection_fraction: tuple[float, float] | None = None,
+        geo_selection_floor: tuple[int, int] | None = None,
     ) -> None:
         """Initialize the explainer.
 
-        As in XWhy, the keyword arguments build a :class:`GeoSMILEConfig` when
-        ``config`` is ``None``; when a config is passed they are ignored.
+        As in XWhy's ``TabularExplainer``, ``config`` comes second and the
+        method keyword arguments build a :class:`GeoSMILEConfig` when it is
+        ``None``. Unset keyword arguments take the config's defaults; passing
+        both a config and method keyword arguments is an error.
 
         Args:
             model: Fitted black box with ``predict(DataFrame)``, or a callable.
+            config: Explainer configuration.
             feature_columns: Non-spatial model inputs.
             spatial_columns: Coordinate model inputs.
-            config: Explainer configuration.
             spatial_unit_id: Column grouping rows into geo players; ``None`` makes
                 every row its own player.
             player_groups: Feature players as ``{name: columns}``; default one
@@ -115,26 +125,39 @@ class GeoSMILEExplainer(BaseExplainer):
             seed: Seed of the perturbation draws and the surrogate split.
             ridge_alpha: Ridge penalty of the surrogate.
             kernels: Candidate locality kernels.
-            surrogate_type: Linear surrogate to fit.
+            surrogate_type: Kernel-weighted linear surrogate to fit.
             distance_type: Response distance.
             train_fraction: Share of the pool used to fit candidate surrogates.
             validation_fraction: Share used to choose the kernel.
             geo_selection_fraction: Share of geo players masked per coalition.
             geo_selection_floor: Minimum geo players masked per coalition.
 
+        Raises:
+            GeoSMILEValueError: If both ``config`` and method keyword arguments
+                are given.
+
         """
+        overrides = {
+            "num_perturbations": num_perturbations,
+            "seed": seed,
+            "ridge_alpha": ridge_alpha,
+            "kernels": None if kernels is None else tuple(kernels),
+            "surrogate_type": surrogate_type,
+            "distance_type": distance_type,
+            "train_fraction": train_fraction,
+            "validation_fraction": validation_fraction,
+            "geo_selection_fraction": geo_selection_fraction,
+            "geo_selection_floor": geo_selection_floor,
+        }
+        given: dict[str, Any] = {
+            name: value for name, value in overrides.items() if value is not None
+        }
         if config is None:
-            config = GeoSMILEConfig(
-                num_perturbations=num_perturbations,
-                seed=seed,
-                ridge_alpha=ridge_alpha,
-                kernels=tuple(KernelType.from_str(k) for k in kernels),
-                surrogate_type=SurrogateType.from_str(surrogate_type),
-                distance_type=DistanceType.from_str(distance_type),
-                train_fraction=train_fraction,
-                validation_fraction=validation_fraction,
-                geo_selection_fraction=geo_selection_fraction,
-                geo_selection_floor=geo_selection_floor,
+            config = GeoSMILEConfig(**given)
+        elif given:
+            raise GeoSMILEValueError(
+                "Pass either a config or method keyword arguments, not both: "
+                f"{sorted(given)}"
             )
         super().__init__(config)
         self.model = GeoModelAdapter(model)
@@ -148,17 +171,34 @@ class GeoSMILEExplainer(BaseExplainer):
     # ------------------------------------------------------------------ data
 
     def prepare(self, instance: pd.DataFrame | GeoContext) -> GeoContext:
-        """Prepare (or pass through) the context for a dataset.
+        """Prepare the context for a dataset, or check a prepared one.
 
         Args:
-            instance: Rows to explain, or an already prepared context.
+            instance: Rows to explain, or a context prepared by this explainer
+                (or by one with the same model and specification).
 
         Returns:
             GeoContext: Rows, predictions, baseline and spatial units.
 
+        Raises:
+            GeoSMILETypeError: If ``instance`` is neither a DataFrame nor a
+                GeoContext.
+            GeoSMILEValueError: If a context was built for another model or
+                specification; its predictions would not be this model's.
+
         """
         if isinstance(instance, GeoContext):
+            if instance.signature != self._signature():
+                raise GeoSMILEValueError(
+                    "This GeoContext was prepared for a different model or "
+                    "specification; call prepare() on the data with this explainer."
+                )
             return instance
+        if not isinstance(instance, pd.DataFrame):
+            raise GeoSMILETypeError(
+                "Geo-SMILE explains a dataset: pass a pandas DataFrame (or a "
+                f"GeoContext), not {type(instance).__name__}."
+            )
         return GeoContext.build(
             instance,
             self.model,
@@ -168,6 +208,21 @@ class GeoSMILEExplainer(BaseExplainer):
             player_groups=self.player_groups,
             baseline=self.baseline,
         )
+
+    def _signature(self) -> tuple[object, ...]:
+        """Return the signature :meth:`GeoContext.build` gives this explainer."""
+        groups = (
+            {c: [c] for c in self.feature_columns}
+            if self.player_groups is None
+            else {str(k): list(v) for k, v in self.player_groups.items()}
+        )
+        spec = (
+            tuple(self.feature_columns),
+            tuple(self.spatial_columns),
+            tuple((name, tuple(cols)) for name, cols in groups.items()),
+            self.spatial_unit_id,
+        )
+        return (id(self.model.model), spec)
 
     # --------------------------------------------------------------- explain
 
@@ -183,18 +238,32 @@ class GeoSMILEExplainer(BaseExplainer):
             instance: Rows to explain (the whole dataset), or a prepared
                 :class:`GeoContext` to reuse across branches.
             branch: ``"feature"`` or ``"geo"``.
-            **kwargs: Per-call overrides: ``num_perturbations``, ``seed``;
-                feature branch ``keep_perturbations``; geo branch ``min_sel``
-                and ``max_sel``.
+            **kwargs: Options of the chosen branch (``num_perturbations``,
+                ``seed``; feature: ``keep_perturbations``; geo: ``min_sel``,
+                ``max_sel``). ``fidelity_plot=True`` shows the fidelity plot, as
+                in XWhy. Other keyword arguments (e.g. XWhy's ``feature_names``)
+                are ignored and logged at debug level.
 
         Returns:
             GeoSMILEXWhyResult: Coefficients, fidelity and the perturbation pool.
 
         """
         context = self.prepare(instance)
-        if Branch.from_str(branch) is Branch.FEATURE:
-            return self.explain_feature_branch(context, **kwargs)
-        return self.explain_geo_branch(context, **kwargs)
+        fidelity_plot = bool(kwargs.pop("fidelity_plot", False))
+        chosen = Branch.from_str(branch)
+        allowed = _FEATURE_OPTIONS if chosen is Branch.FEATURE else _GEO_OPTIONS
+        ignored = sorted(set(kwargs) - allowed)
+        if ignored:
+            logger.debug("GeoSMILEExplainer.explain ignores %s.", ignored)
+        options = {k: v for k, v in kwargs.items() if k in allowed}
+        result = (
+            self.explain_feature_branch(context, **options)
+            if chosen is Branch.FEATURE
+            else self.explain_geo_branch(context, **options)
+        )
+        if fidelity_plot:
+            result.plot(show=True)
+        return result
 
     def explain_feature_branch(
         self,
@@ -217,9 +286,14 @@ class GeoSMILEExplainer(BaseExplainer):
         Returns:
             GeoSMILEXWhyResult: The feature-branch explanation.
 
+        Raises:
+            GeoSMILEValueError: If there are no feature players.
+
         """
-        n_perturb = num_perturbations or self.config.num_perturbations
-        seed = self.config.seed if seed is None else seed
+        context = self.prepare(context)
+        n_perturb, seed = self._resolve(num_perturbations, seed)
+        if not context.players:
+            raise GeoSMILEValueError("The feature branch needs at least one player.")
         perturbation = FeatureMaskPerturbation(context.player_groups, context.baseline)
         masks = perturbation.generate(n_perturb, np.random.default_rng(seed))
         logger.info(
@@ -242,6 +316,7 @@ class GeoSMILEExplainer(BaseExplainer):
             responses[j] = self._distance.compute(context.predictions, pert)
 
         return self._fit(
+            context,
             Branch.FEATURE,
             masks,
             responses,
@@ -274,8 +349,8 @@ class GeoSMILEExplainer(BaseExplainer):
             GeoSMILEXWhyResult: The geo-branch explanation.
 
         """
-        n_perturb = num_perturbations or self.config.num_perturbations
-        seed = self.config.seed if seed is None else seed
+        context = self.prepare(context)
+        n_perturb, seed = self._resolve(num_perturbations, seed)
         units = context.units
         bounds = selection_bounds(
             units.n_players,
@@ -294,14 +369,12 @@ class GeoSMILEExplainer(BaseExplainer):
             *bounds,
         )
 
+        masks = perturbation.generate(n_perturb, np.random.default_rng(seed))
         model_input = context.model_input
-        masks = np.zeros((n_perturb, units.n_players), dtype=np.int8)
         responses = np.zeros(n_perturb, dtype=float)
-        rng = np.random.default_rng(seed)
-        for j, selected in enumerate(perturbation.iter_coalitions(n_perturb, rng)):
-            masks[j, selected] = 1
-            rows = units.rows_of(selected)
-            pred = self.model.predict(perturbation.apply_mask(model_input, rows))
+        for j, mask in enumerate(masks):
+            rows = perturbation.masked_rows(mask)
+            pred = self.model.predict(perturbation.move_rows(model_input, rows))
             responses[j] = (
                 self._distance.compute(context.predictions[rows], pred[rows])
                 if rows.any()
@@ -309,11 +382,24 @@ class GeoSMILEExplainer(BaseExplainer):
             )
 
         return self._fit(
-            Branch.GEO, masks, responses, units.names, n_perturb, seed, None
+            context, Branch.GEO, masks, responses, units.names, n_perturb, seed, None
         )
+
+    def _resolve(
+        self, num_perturbations: int | None, seed: int | None
+    ) -> tuple[int, int]:
+        n_perturb = (
+            self.config.num_perturbations
+            if num_perturbations is None
+            else num_perturbations
+        )
+        if n_perturb < 2:
+            raise GeoSMILEValueError("num_perturbations must be at least 2.")
+        return n_perturb, self.config.seed if seed is None else seed
 
     def _fit(
         self,
+        context: GeoContext,
         branch: Branch,
         masks: Array,
         responses: Array,
@@ -336,18 +422,17 @@ class GeoSMILEExplainer(BaseExplainer):
             validation_fraction=self.config.validation_fraction,
         )
         fit = trained.fit
+        test = trained.split.test
         raw_data: dict[str, Any] = {
-            "x_matrix": masks,
-            "responses": responses,
-            "distances": distances,
-            "y_target": responses[trained.split.test],
+            # XWhy keys, all row-aligned over the held-out perturbations.
+            "x_matrix": masks[test],
+            "y_target": responses[test],
             "y_pred": trained.test_predictions,
             "weights": trained.test_weights,
-            "split": trained.split,
-            "best_kernel": fit.best_kernel,
-            "sigma": fit.sigma,
-            "validation_r2_by_kernel": fit.validation_r2_by_kernel,
+            "distances": distances[test],
             "surrogate_method": SurrogateType.from_str(self.config.surrogate_type),
+            # Geo-SMILE addition: the split that defines the held-out rows.
+            "split": trained.split,
         }
         return GeoSMILEXWhyResult(
             coefficients=fit.coefficients,
@@ -358,6 +443,7 @@ class GeoSMILEExplainer(BaseExplainer):
             n_perturb_requested=n_perturb,
             seed=seed,
             all_pert=all_pert,
+            context_signature=context.signature,
         )
 
     # --------------------------------------------------------- local effects
@@ -370,8 +456,8 @@ class GeoSMILEExplainer(BaseExplainer):
     ) -> tuple[pd.DataFrame, pd.Series]:
         """Fit one kernel-weighted surrogate per row: signed per-row player effects.
 
-        Reuses the branch's mask pool, chosen kernel and bandwidth, so the local
-        surrogates sit on exactly the geometry of the global one.
+        Reuses the branch's mask pool, chosen kernel, bandwidth and split, so the
+        local surrogates sit on exactly the geometry of the global one.
 
         SIGN. Masks are ``1`` = kept and the response is ``perturbed[i] -
         prediction[i]``, so coefficient ``j`` is the change from keeping player
@@ -382,14 +468,15 @@ class GeoSMILEExplainer(BaseExplainer):
         Args:
             context: The context the result was computed on.
             result: A feature-branch result that kept its perturbations.
-            seed: Split seed (default: the result's).
+            seed: Split seed (default: the result's own split).
 
         Returns:
             tuple[pd.DataFrame, pd.Series]: ``(n_rows, n_players)`` effects and
             per-row held-out R2 (NaN where the held-out response is constant).
 
         Raises:
-            GeoSMILEValueError: If ``result`` has no retained perturbations.
+            GeoSMILEValueError: If ``result`` has no retained perturbations or was
+                computed on a different context.
 
         """
         if result.all_pert is None or result.surrogate is None:
@@ -397,20 +484,32 @@ class GeoSMILEExplainer(BaseExplainer):
                 "local_effects requires a feature-branch result carrying `all_pert`; "
                 "the geo branch perturbs a different row subset per mask."
             )
-        from sklearn.metrics import r2_score
+        context = self.prepare(context)
+        if (
+            result.context_signature is not None
+            and result.context_signature != context.signature
+        ) or result.all_pert.shape[1] != context.n_rows:
+            raise GeoSMILEValueError(
+                "This result was computed on a different context than the one given."
+            )
 
         fit = result.surrogate
-        seed = result.seed if seed is None else seed
-        split = MaskSplit.from_seed(
-            len(fit.masks),
-            seed,
-            self.config.train_fraction,
-            self.config.validation_fraction,
+        split_seed = result.seed if seed is None else seed
+        stored = result.raw_data.get("split")
+        split = (
+            stored
+            if isinstance(stored, MaskSplit) and split_seed == result.seed
+            else MaskSplit.from_seed(
+                len(fit.masks),
+                split_seed,
+                self.config.train_fraction,
+                self.config.validation_fraction,
+            )
         )
         trva, te = split.train_validation, split.test
         weights = np.clip(
             apply_kernel(fit.distances[trva], fit.best_kernel, fit.sigma),
-            _MIN_LOCAL_WEIGHT,
+            MIN_WEIGHT,
             None,
         )
         masks_trva, masks_te = fit.masks[trva], fit.masks[te]
@@ -421,7 +520,7 @@ class GeoSMILEExplainer(BaseExplainer):
             response = result.all_pert[:, i].astype(float) - context.predictions[i]
             surrogate = SurrogateFactory.create(
                 method=self.config.surrogate_type,
-                seed=seed,
+                seed=split_seed,
                 ridge_alpha=self.config.ridge_alpha,
             )
             surrogate.fit(masks_trva, response[trva], weights)
@@ -454,6 +553,7 @@ class GeoSMILEExplainer(BaseExplainer):
             rows; geo: the masked units' rows, ``0.0`` if none).
 
         """
+        context = self.prepare(context)
         model_input = context.model_input
         if Branch.from_str(branch) is Branch.FEATURE:
             perturbation = FeatureMaskPerturbation(
@@ -461,11 +561,11 @@ class GeoSMILEExplainer(BaseExplainer):
             )
             pred = self.model.predict(perturbation.mask_players(model_input, players))
             return self._distance.compute(context.predictions, pred)
-        rows = context.units.rows_of(context.units.indices_of(list(players)))
+        rows = context.units.rows_of(context.units.indices_of(players))
         if not rows.any():
             return 0.0
         spatial = SpatialCoalitionPerturbation(
             context.units, context.spatial_columns, context.baseline, (1, 1)
         )
-        pred = self.model.predict(spatial.apply_mask(model_input, rows))
+        pred = self.model.predict(spatial.move_rows(model_input, rows))
         return self._distance.compute(context.predictions[rows], pred[rows])

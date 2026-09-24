@@ -5,12 +5,18 @@ prediction distribution, so each explanation needs the rows, the model's
 predictions on them, the masking baseline and the spatial units. Computing them
 once in a :class:`GeoContext` keeps both branches, the evaluation metrics and the
 local effects on exactly the same reference.
+
+A context is only valid for the model and specification that built it: its
+``predictions`` are that model's. Every context therefore carries a
+:attr:`GeoContext.signature`, and explainers refuse a context whose signature is
+not theirs.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Hashable, Mapping, Sequence
 from dataclasses import dataclass
+from types import MappingProxyType
 
 import pandas as pd
 
@@ -20,29 +26,84 @@ from geosmile.models.adapter import GeoModelAdapter
 from geosmile.spatial.units import SpatialUnits
 
 
+def validate_spec(
+    feature_columns: list[str],
+    spatial_columns: list[str],
+    groups: Mapping[str, list[str]],
+) -> None:
+    """Check the column and player specification of an explainer.
+
+    Args:
+        feature_columns: Non-spatial model inputs.
+        spatial_columns: Coordinate model inputs.
+        groups: Feature players and their columns.
+
+    Raises:
+        GeoSMILEValueError: On duplicated or overlapping columns, empty players,
+            a column owned by two players, or columns the model does not use.
+
+    """
+    for label, cols in (
+        ("feature_columns", feature_columns),
+        ("spatial_columns", spatial_columns),
+    ):
+        duplicated = sorted({c for c in cols if cols.count(c) > 1})
+        if duplicated:
+            raise GeoSMILEValueError(f"{label} lists columns twice: {duplicated}")
+    overlap = sorted(set(feature_columns) & set(spatial_columns))
+    if overlap:
+        raise GeoSMILEValueError(
+            f"Columns cannot be both features and coordinates: {overlap}"
+        )
+    if not spatial_columns:
+        raise GeoSMILEValueError("At least one spatial column is required.")
+    empty = [name for name, cols in groups.items() if not cols]
+    if empty:
+        raise GeoSMILEValueError(f"player_groups has players without columns: {empty}")
+    seen: dict[str, str] = {}
+    for name, cols in groups.items():
+        for col in cols:
+            if col in seen:
+                raise GeoSMILEValueError(
+                    f"Column {col!r} belongs to two players ({seen[col]!r}, {name!r})."
+                )
+            seen[col] = name
+    unknown = sorted(set(seen) - set(feature_columns) - set(spatial_columns))
+    if unknown:
+        raise GeoSMILEValueError(
+            f"player_groups reference columns the model does not use: {unknown}"
+        )
+
+
 @dataclass(frozen=True)
 class GeoContext:
     """Everything a branch needs about the explained rows.
 
     Attributes:
         frame: All explained rows (index reset); may hold extra columns such as
-            the spatial unit id.
+            the spatial unit id. Integer coordinate columns are stored as float,
+            so they can take the (fractional) median baseline.
         feature_columns: Non-spatial model inputs.
         spatial_columns: Coordinate model inputs.
-        player_groups: Feature-branch player -> the columns it masks together.
+        player_groups: Feature-branch player -> the columns it masks together
+            (read-only).
         baseline: Value each column is masked to (default: its median).
-        predictions: The model's predictions on :attr:`model_input`.
+        predictions: The model's predictions on :attr:`model_input`
+            (read-only).
         units: Geo-branch players.
+        signature: Identity of the model and the specification (columns,
+            players, unit id) that built this context.
 
     """
 
     frame: pd.DataFrame
-    feature_columns: list[str]
-    spatial_columns: list[str]
-    player_groups: dict[str, list[str]]
+    feature_columns: tuple[str, ...]
+    spatial_columns: tuple[str, ...]
+    player_groups: Mapping[str, tuple[str, ...]]
     baseline: pd.Series
     predictions: Array
     units: SpatialUnits
+    signature: tuple[Hashable, ...]
 
     @classmethod
     def build(
@@ -75,49 +136,60 @@ class GeoContext:
             GeoContext: The prepared context.
 
         Raises:
-            GeoSMILEKeyError: If a model column is missing from ``frame``.
-            GeoSMILEValueError: If ``player_groups`` names columns the model
-                does not use, or ``frame`` is empty.
+            GeoSMILEKeyError: If a model or baseline column is missing.
+            GeoSMILEValueError: On an empty frame, overlapping or duplicated
+                columns, or invalid ``player_groups``.
 
         """
-        frame = frame.reset_index(drop=True)
-        feature_columns = list(feature_columns)
-        spatial_columns = list(spatial_columns)
-        all_columns = feature_columns + spatial_columns
+        features = list(feature_columns)
+        spatial = list(spatial_columns)
+        groups = (
+            {c: [c] for c in features}
+            if player_groups is None
+            else {str(name): list(cols) for name, cols in player_groups.items()}
+        )
+        validate_spec(features, spatial, groups)
         if frame.empty:
             raise GeoSMILEValueError("Cannot explain an empty frame.")
+        all_columns = features + spatial
         missing = [c for c in all_columns if c not in frame.columns]
         if missing:
             raise GeoSMILEKeyError(f"Model columns missing from the data: {missing}")
 
-        groups = (
-            {c: [c] for c in feature_columns}
-            if player_groups is None
-            else {name: list(cols) for name, cols in player_groups.items()}
-        )
-        unknown = sorted(
-            {c for cols in groups.values() for c in cols} - set(all_columns)
-        )
-        if unknown:
-            raise GeoSMILEValueError(
-                f"player_groups reference columns the model does not use: {unknown}"
-            )
-
+        frame = frame.reset_index(drop=True)
+        integer_coords = [c for c in spatial if pd.api.types.is_integer_dtype(frame[c])]
+        if integer_coords:
+            frame = frame.astype(dict.fromkeys(integer_coords, float))
         model_input = frame[all_columns]
+        if baseline is None:
+            baseline = model_input.median()
+        else:
+            absent = [c for c in all_columns if c not in baseline.index]
+            if absent:
+                raise GeoSMILEKeyError(f"baseline has no value for columns: {absent}")
+        predictions = model.predict(model_input)
+        predictions.flags.writeable = False
+        spec = (
+            tuple(features),
+            tuple(spatial),
+            tuple((name, tuple(cols)) for name, cols in groups.items()),
+            spatial_unit_id,
+        )
         return cls(
             frame=frame,
-            feature_columns=feature_columns,
-            spatial_columns=spatial_columns,
-            player_groups=groups,
-            baseline=baseline if baseline is not None else model_input.median(),
-            predictions=model.predict(model_input),
+            feature_columns=tuple(features),
+            spatial_columns=tuple(spatial),
+            player_groups=MappingProxyType({n: tuple(c) for n, c in groups.items()}),
+            baseline=baseline,
+            predictions=predictions,
             units=SpatialUnits.from_frame(frame, spatial_unit_id),
+            signature=(id(model.model), spec),
         )
 
     @property
     def all_columns(self) -> list[str]:
         """Model inputs, in the order the model was fitted on."""
-        return self.feature_columns + self.spatial_columns
+        return [*self.feature_columns, *self.spatial_columns]
 
     @property
     def players(self) -> list[str]:

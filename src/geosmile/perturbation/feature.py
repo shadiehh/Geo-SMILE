@@ -9,6 +9,8 @@ import numpy as np
 import pandas as pd
 
 from geosmile._typing import Array
+from geosmile.exceptions import GeoSMILEKeyError, GeoSMILEValueError
+from geosmile.logger import logger
 from geosmile.perturbation.base import BasePerturbation
 
 
@@ -27,11 +29,26 @@ def mask_pool(n_masks: int, n_players: int, rng: np.random.Generator) -> Array:
     Returns:
         Array: ``(<= n_masks, n_players)`` int8 matrix, rows sorted.
 
+    Raises:
+        GeoSMILEValueError: If ``n_masks < 2`` or ``n_players < 1``.
+
     """
+    if n_masks < 2 or n_players < 1:
+        raise GeoSMILEValueError("mask_pool needs n_masks >= 2 and n_players >= 1.")
     masks = rng.integers(0, 2, size=(n_masks, n_players), dtype=np.int8)
     masks[0] = 1
     masks[1] = 0
-    return np.unique(masks, axis=0)
+    pool = np.unique(masks, axis=0)
+    if len(pool) < n_masks // 2:
+        logger.warning(
+            "Feature branch: only %d distinct coalitions exist for %d players, so "
+            "%d requested perturbations collapse to %d.",
+            2**n_players,
+            n_players,
+            n_masks,
+            len(pool),
+        )
+    return pool
 
 
 class FeatureMaskPerturbation(BasePerturbation[pd.DataFrame, Array, pd.DataFrame]):
@@ -109,7 +126,13 @@ class FeatureMaskPerturbation(BasePerturbation[pd.DataFrame, Array, pd.DataFrame
         Returns:
             pd.DataFrame: The perturbed copy.
 
+        Raises:
+            GeoSMILEKeyError: If a player name is unknown.
+
         """
+        unknown = [p for p in players if p not in self.player_groups]
+        if unknown:
+            raise GeoSMILEKeyError(f"Unknown feature players: {unknown}")
         perturbed = item.copy()
         for player in players:
             for col in self.player_groups[player]:

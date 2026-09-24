@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 
 from geosmile._typing import Array
-from geosmile.exceptions import GeoSMILEError
+from geosmile.exceptions import GeoSMILETypeError, GeoSMILEValueError
 
 
 class GeoModelAdapter:
@@ -29,11 +29,11 @@ class GeoModelAdapter:
                 taking a DataFrame.
 
         Raises:
-            GeoSMILEError: If ``model`` has neither ``predict`` nor ``__call__``.
+            GeoSMILETypeError: If ``model`` has neither ``predict`` nor ``__call__``.
 
         """
         if not (callable(getattr(model, "predict", None)) or callable(model)):
-            raise GeoSMILEError(
+            raise GeoSMILETypeError(
                 f"The model of type '{type(model).__name__}' is not supported: "
                 "it needs a `.predict()` method or must be callable."
             )
@@ -48,7 +48,19 @@ class GeoModelAdapter:
         Returns:
             Array: ``(n_rows,)`` float predictions.
 
+        Raises:
+            GeoSMILEValueError: If the output is not one value per row.
+
         """
         predict = getattr(self.model, "predict", None)
-        raw = predict(frame) if callable(predict) else self.model(frame)
-        return np.asarray(raw, dtype=float).ravel()
+        raw = np.asarray(
+            predict(frame) if callable(predict) else self.model(frame), dtype=float
+        )
+        if raw.ndim == 2 and raw.shape[1] == 1:
+            raw = raw[:, 0]
+        if raw.ndim != 1 or len(raw) != len(frame):
+            raise GeoSMILEValueError(
+                f"The model must return one prediction per row; got shape {raw.shape} "
+                f"for {len(frame)} rows."
+            )
+        return raw

@@ -15,9 +15,9 @@ Before the refactor Geo-SMILE was a single module, ``geosmile.py``, used as::
     result = explainer.explain_feature_branch(n_perturb=4000)
 
 Every public name of that module is re-exported from the package root and
-behaves as before: the case-study scripts run unchanged, and the regression
-tests check that the numbers are identical. New code should use
-:class:`~geosmile.explainers.GeoSMILEExplainer`.
+behaves as before: the case-study pipelines run unchanged, and the regression
+tests check that the numbers are identical. This is a frozen compatibility
+surface; new code should use :class:`~geosmile.explainers.GeoSMILEExplainer`.
 """
 
 from __future__ import annotations
@@ -28,21 +28,19 @@ from typing import Any, Literal
 import numpy as np
 import pandas as pd
 
+from geosmile import _defaults
 from geosmile._typing import Array
 from geosmile.core.config import GeoSMILEConfig
-from geosmile.core.context import GeoContext
+from geosmile.core.context import GeoContext, validate_spec
 from geosmile.core.result import GeoSMILEXWhyResult
-from geosmile.core.types import Branch
+from geosmile.enums import Branch
+from geosmile.evaluation import att
 from geosmile.exceptions import GeoSMILEValueError
 from geosmile.explainers.geospatial import GeoSMILEExplainer
-from geosmile.metrics import att
 from geosmile.metrics.regression import fidelity_metrics, weighted_r2_score
-from geosmile.models.adapter import GeoModelAdapter
-from geosmile.perturbation.feature import FeatureMaskPerturbation, mask_pool
+from geosmile.perturbation.feature import mask_pool
 from geosmile.surrogate.kernels import apply_kernel
 from geosmile.surrogate.trainer import (
-    TRAIN_FRACTION,
-    VALIDATION_FRACTION,
     KernelSelectingTrainer,
     MaskSplit,
     SurrogateFit,
@@ -51,11 +49,11 @@ from geosmile.surrogate.trainer import (
 KernelName = Literal["rbf", "laplace", "inverse"]
 KERNELS: tuple[KernelName, ...] = ("rbf", "laplace", "inverse")
 
-RANDOM_SEED_DEFAULT = 42
-N_PERTURB_DEFAULT = 4000
-RIDGE_ALPHA = 1.0
-TRAIN_FRAC, VAL_FRAC = TRAIN_FRACTION, VALIDATION_FRACTION
-GEO_SEL_FRAC = (0.05, 0.10)
+RANDOM_SEED_DEFAULT = _defaults.SEED
+N_PERTURB_DEFAULT = _defaults.NUM_PERTURBATIONS
+RIDGE_ALPHA = _defaults.RIDGE_ALPHA
+TRAIN_FRAC, VAL_FRAC = _defaults.TRAIN_FRACTION, _defaults.VALIDATION_FRACTION
+GEO_SEL_FRAC = _defaults.GEO_SELECTION_FRACTION
 
 #: The original name of a branch explanation.
 BranchResult = GeoSMILEXWhyResult
@@ -73,6 +71,7 @@ __all__ = [
     "KernelName",
     "SurrogateFit",
     "apply_kernel",
+    "as_context",
     "fidelity_metrics",
     "fit_weighted_ridge_surrogate",
     "mask_pool",
@@ -89,15 +88,11 @@ def split_masks(n: int, seed: int) -> tuple[Array, Array, Array]:
         seed: Permutation seed.
 
     Returns:
-        tuple[Array, Array, Array]: Train, validation and test
-        indices.
+        tuple[Array, Array, Array]: Train, validation and test indices.
 
     """
     split = MaskSplit.from_seed(n, seed)
     return split.train, split.validation, split.test
-
-
-_split_indices = split_masks
 
 
 def fit_weighted_ridge_surrogate(
@@ -113,7 +108,8 @@ def fit_weighted_ridge_surrogate(
 
     ``distances`` defaults to ``1 - masks.mean(axis=1)``, which is correct only
     for ``1`` = player KEPT masks. Geo-branch masks mark masked units with ``1``
-    and must pass ``distances=masks.mean(axis=1)``.
+    and must pass ``distances=masks.mean(axis=1)``; the explainers do this via
+    :func:`geosmile.distance.coalition_distance`.
 
     Args:
         masks: ``(n, n_players)`` masks.
@@ -181,7 +177,8 @@ class GeoSMILE:
 
         Raises:
             GeoSMILEValueError: If neither ``model`` nor ``estimator`` is given,
-                or ``player_groups`` names columns the model does not use.
+                or the column / player specification is invalid (checked before
+                any fitting).
 
         """
         if model is None and estimator is None:
@@ -196,20 +193,13 @@ class GeoSMILE:
         self.all_columns = self.feature_columns + self.spatial_columns
         self.spatial_unit_id = spatial_unit_id
         self.seed = seed
-        groups = (
+        self.player_groups = (
             {c: [c] for c in self.feature_columns}
             if player_groups is None
             else {name: list(cols) for name, cols in player_groups.items()}
         )
-        unknown = sorted(
-            {c for cols in groups.values() for c in cols} - set(self.all_columns)
-        )
-        if unknown:
-            raise GeoSMILEValueError(
-                f"player_groups reference columns the model does not use: {unknown}"
-            )
-        self.player_groups = groups
-        self.players = list(groups)
+        validate_spec(self.feature_columns, self.spatial_columns, self.player_groups)
+        self.players = list(self.player_groups)
 
         if model is not None:
             self.model = model
@@ -219,11 +209,11 @@ class GeoSMILE:
 
         self.explainer = GeoSMILEExplainer(
             self.model,
-            self.feature_columns,
-            self.spatial_columns,
-            GeoSMILEConfig(num_perturbations=N_PERTURB_DEFAULT, seed=seed),
+            GeoSMILEConfig(seed=seed),
+            feature_columns=self.feature_columns,
+            spatial_columns=self.spatial_columns,
             spatial_unit_id=spatial_unit_id,
-            player_groups=groups,
+            player_groups=self.player_groups,
             baseline=baseline,
         )
         self.context = self.explainer.prepare(self.X)
@@ -318,22 +308,23 @@ class GeoSMILE:
         return self.explainer.local_effects(self.context, result, seed)
 
     def _geo_players(self) -> tuple[list[Any], Array]:
-        """Return ``(player ids, row -> player index)`` for the geo branch."""
-        units = self.context.units
-        return list(units.players), units.row_to_player
+        """Return ``(player ids, row -> player index)`` for the geo branch.
 
-    def _perturb_feature(self, mask_row: Array) -> Array:
-        perturbation = FeatureMaskPerturbation(self.player_groups, self.baseline)
-        return GeoModelAdapter(self.model).predict(
-            perturbation.apply_mask(self.X[self.all_columns], mask_row)
+        As in the original module, per-row players are the integers ``0..n-1``;
+        unit ids are strings.
+        """
+        units = self.context.units
+        players: list[Any] = (
+            list(range(units.n_players)) if units.per_row else list(units.players)
         )
+        return players, units.row_to_player
 
     # ---- evaluation ---------------------------------------------------------
 
     @staticmethod
     def accuracy(
         result: GeoSMILEXWhyResult, reference_players: set[str], k: int | None = None
-    ) -> dict[str, float]:
+    ) -> dict[str, float | int]:
         """ATT accuracy against a reference set (see :func:`att.accuracy`).
 
         Args:
@@ -342,7 +333,7 @@ class GeoSMILE:
             k: Size of the predicted top set.
 
         Returns:
-            dict[str, float]: Accuracy, F1, AUROC and top-k overlap metrics.
+            dict[str, float | int]: Accuracy, F1, AUROC and top-k overlap metrics.
 
         """
         return att.accuracy(result, reference_players, k)

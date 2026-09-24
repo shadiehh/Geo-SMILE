@@ -8,6 +8,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from geosmile._typing import Array
+from geosmile.exceptions import GeoSMILEValueError
 from geosmile.metrics.regression import RegressionMetricResult
 
 
@@ -33,12 +34,19 @@ def plot_fidelity(
         show: If True, display the figure.
 
     Returns:
-        str | None: The saved path, or ``None`` if not saved.
+        str | None: The absolute saved path, or ``None`` if not saved.
+
+    Raises:
+        GeoSMILEValueError: If the three arrays differ in length.
 
     """
     y_target = np.asarray(y_target, dtype=float)
     y_pred = np.asarray(y_pred, dtype=float)
     weights = np.asarray(weights, dtype=float)
+    if not len(y_target) == len(y_pred) == len(weights):
+        raise GeoSMILEValueError(
+            "y_target, y_pred and weights must have the same length."
+        )
     fig, ax = plt.subplots(figsize=(5.0, 5.0))
     size = 8 + 40 * weights / max(float(weights.max(initial=0.0)), 1e-12)
     ax.scatter(y_target, y_pred, s=size, alpha=0.6, color="#2a78d6", linewidths=0)
@@ -54,7 +62,7 @@ def plot_fidelity(
     saved = None
     if save_path is not None:
         fig.savefig(save_path, dpi=200, bbox_inches="tight")
-        saved = str(save_path)
+        saved = str(Path(save_path).resolve())
     if show:
         plt.show()
     plt.close(fig)
