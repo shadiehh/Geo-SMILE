@@ -13,6 +13,7 @@ The black box is XGBoost in both cities, as in Li's studies.
 ## Setup
 
 ```bash
+pip install -e ..        # the geosmile package (from the repository root)
 pip install -r requirements.txt
 pytest tests            # 36 regression tests for the core and evaluation suite
 ```
@@ -21,8 +22,8 @@ pytest tests            # 36 regression tests for the core and evaluation suite
 
 | File | Role |
 |---|---|
-| `geosmile.py` | GeoSMILE core: perturbation masks, kernel weighting, weighted Ridge surrogate, feature and geo branches, ATT metrics |
-| `geosmile_eval.py` | Evaluation suite: surrogate comparison, kernel selection, convergence, distance ablation, consistency, sparsity |
+| `geosmile` (package) | The GeoSMILE core now lives in the repository's installable package (`src/geosmile`, `pip install -e ..`). `import geosmile` gives the same API the old `geosmile.py` had, with identical results |
+| `geosmile_eval.py` | Evaluation suite (surrogate comparison, convergence, distance ablation, consistency, sparsity), re-exported from the package |
 | `city_data.py` | One loader for both datasets (`load_city("chicago" \| "seattle")`) |
 | `models.py` | Black-box candidates for model selection |
 | `geosmile_modelselect.py` | Stage 1 (black-box predictive benchmark) and Stage 2 (surrogate fidelity) |
