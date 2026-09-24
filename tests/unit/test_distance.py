@@ -4,7 +4,6 @@ import numpy as np
 import pytest
 from scipy.stats import wasserstein_distance
 
-from geosmile.core.types import Branch
 from geosmile.distance import (
     DistanceType,
     WassersteinDistance,
@@ -13,6 +12,7 @@ from geosmile.distance import (
     kept_fraction_distance,
     masked_fraction_distance,
 )
+from geosmile.enums import Branch
 from geosmile.exceptions import GeoSMILEValueError
 
 

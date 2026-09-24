@@ -38,7 +38,7 @@ def test_feature_perturbation_masks_player_groups_together() -> None:
 
 @pytest.mark.parametrize(
     ("n_players", "expected"),
-    [(100, (5, 10)), (795, (40, 80)), (7, (5, 7)), (3, (3, 3))],
+    [(100, (5, 10)), (795, (40, 80)), (7, (5, 7)), (12, (5, 10))],
 )
 def test_selection_bounds_mask_a_constant_share(
     n_players: int, expected: tuple[int, int]
@@ -63,7 +63,15 @@ def test_spatial_perturbation_moves_only_selected_units() -> None:
     )
     rows = units.rows_of([0])
     assert rows.tolist() == [True, True, False, False]
-    assert pert.apply_mask(frame[["x", "f"]], rows)["x"].tolist() == [
+    assert pert.move_rows(frame[["x", "f"]], rows)["x"].tolist() == [
+        0.0,
+        0.0,
+        5.0,
+        9.0,
+    ]
+    unit_mask = np.array([1, 0, 0])
+    moved = pert.apply_mask(frame[["x", "f"]], unit_mask)
+    assert moved["x"].tolist() == [
         0.0,
         0.0,
         5.0,
@@ -74,12 +82,14 @@ def test_spatial_perturbation_moves_only_selected_units() -> None:
     assert (masks.sum(axis=1) == 1).all()
 
 
-def test_units_without_id_are_rows_and_unknown_names_skip() -> None:
+def test_units_without_id_are_rows_and_unknown_names_raise() -> None:
     frame = pd.DataFrame({"x": [0.0, 1.0, 2.0]})
     units = SpatialUnits.from_frame(frame, None)
-    assert units.players == [0, 1, 2]
+    assert units.players == ("0", "1", "2")
     assert units.names == ["0", "1", "2"]
-    assert units.indices_of(["2", "missing"]) == [2]
+    assert units.indices_of(["2", 1]) == [2, 1]
+    with pytest.raises(GeoSMILEKeyError):
+        units.indices_of(["missing"])
     with pytest.raises(GeoSMILEKeyError):
         SpatialUnits.from_frame(frame, "zone")
 

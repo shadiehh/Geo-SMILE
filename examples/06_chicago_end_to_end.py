@@ -22,7 +22,7 @@ import pandas as pd
 from sklearn.ensemble import RandomForestRegressor
 
 from geosmile import GeoSMILEExplainer
-from geosmile.metrics import att
+from geosmile.evaluation import att
 from geosmile.plots import plot_unit_map
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -63,8 +63,8 @@ model.fit(frame[[*features, "x_coord", "y_coord"]], y)
 
 explainer = GeoSMILEExplainer(
     model,
-    features,
-    ["x_coord", "y_coord"],
+    feature_columns=features,
+    spatial_columns=["x_coord", "y_coord"],
     spatial_unit_id="tract_id",
     num_perturbations=N,
     seed=42,
@@ -97,5 +97,6 @@ plot_unit_map(
     cbar_label="Signed geo SMILE coefficient",
     footer=f"{len(values)} tracts, one geo player each; N = {N}. Not causal effects.",
     save_path=OUT / "chicago_geo_signed.png",
+    show=False,
 )
 print("Wrote", OUT / "chicago_geo_signed.png")

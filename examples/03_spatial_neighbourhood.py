@@ -37,7 +37,9 @@ masks = perturbation.generate(5, np.random.default_rng(0))
 print("\nUnits masked by the first 5 coalitions:", masks.sum(axis=1).tolist())
 
 rows = units.rows_of(np.flatnonzero(masks[0]))
-moved = perturbation.apply_mask(sales[["utm_x", "utm_y"]], rows)
+moved = perturbation.apply_mask(
+    sales[["utm_x", "utm_y"]], masks[0]
+)  # unit-level coalition
 print(
     f"Coalition 0 moves {rows.sum()} sales to the median location "
     f"({baseline['utm_x']:.0f}, {baseline['utm_y']:.0f}); "

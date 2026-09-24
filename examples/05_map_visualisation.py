@@ -32,7 +32,11 @@ target = frame["f"] + np.exp(-((frame["x"] - 70) ** 2 + (frame["y"] - 30) ** 2) 
 model = RandomForestRegressor(150, random_state=0).fit(frame[["f", "x", "y"]], target)
 
 explainer = GeoSMILEExplainer(
-    model, ["f"], ["x", "y"], spatial_unit_id="zone_id", num_perturbations=600
+    model,
+    feature_columns=["f"],
+    spatial_columns=["x", "y"],
+    spatial_unit_id="zone_id",
+    num_perturbations=600,
 )
 context = explainer.prepare(frame)
 geo = explainer.explain(context, branch="geo")
@@ -49,15 +53,19 @@ plot_unit_map(
     title="Geo sensitivity (signed)",
     cbar_label="Signed geo SMILE coefficient",
     save_path=OUT / "geo_signed.png",
+    show=False,
 )
+# The magnitude view is a companion only: geo units are RANKED by the signed
+# coefficient, because |coef| also rewards large units whose rows barely move.
 plot_unit_map(
     np.abs(per_row),
     coords=coords,
     signed=False,
-    title="Geo sensitivity (absolute)",
+    title="Geo sensitivity (magnitude; ranking uses the signed map)",
     cbar_label="|Geo SMILE coefficient|",
     save_path=OUT / "geo_abs.png",
+    show=False,
 )
-plot_importance(geo, top_k=10, save_path=OUT / "geo_top10.png")
+plot_importance(geo, top_k=10, save_path=OUT / "geo_top10.png", show=False)
 geo.plot(save_path=OUT / "geo_fidelity.png", show=False)
 print("Wrote:", *sorted(p.name for p in OUT.glob("geo_*.png")))

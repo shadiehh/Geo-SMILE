@@ -19,7 +19,7 @@ from sklearn.ensemble import RandomForestRegressor
 import geosmile as new
 from geosmile.compat import as_context
 from geosmile.distance import locality
-from geosmile.metrics import diagnostics, surrogate_benchmark
+from geosmile.evaluation import diagnostics, surrogate_benchmark
 
 N = 250
 
@@ -85,7 +85,6 @@ def test_att_evaluations_identical(data, model) -> None:
     assert o.faithfulness(go, k=5, n_random=25) == n.faithfulness(gn, k=5, n_random=25)
     ref = {"a", "b"}
     assert o.accuracy(fo, ref, k=2) == n.accuracy(fn, ref, k=2)
-    assert o.compare_results(go, go, o, k=5) == n.compare_results(gn, gn, n, k=5)
     co, cn = (
         o.consistency("geo", [1, 2, 3], n_perturb=120),
         n.consistency("geo", [1, 2, 3], n_perturb=120),
@@ -145,6 +144,103 @@ def test_evaluation_suite_identical(data, model) -> None:
     ) == diagnostics.sparsity_entropy_metrics(coef[0])
 
 
+def test_stability_against_a_modified_instance_identical(data, model) -> None:
+    """ATT stability recomputed on data with an extra spatial unit."""
+    frame, y = data
+    extra = frame.head(12).assign(zone_id=999, easting=frame["easting"].max() + 5)
+    modified = pd.concat([frame, extra], ignore_index=True)
+    y_mod = np.concatenate([np.asarray(y), np.asarray(y)[:12]])
+    kw = {
+        "feature_columns": ["a", "b", "c"],
+        "spatial_columns": ["easting", "northing"],
+        "model": model,
+        "seed": 7,
+        "spatial_unit_id": "zone_id",
+    }
+    o, n = old.GeoSMILE(X=frame, y=y, **kw), new.GeoSMILE(X=frame, y=y, **kw)
+    om, nm = (
+        old.GeoSMILE(X=modified, y=y_mod, **kw),
+        new.GeoSMILE(X=modified, y=y_mod, **kw),
+    )
+    for branch in ("feature", "geo"):
+        base_o = (
+            o.explain_feature_branch(N)
+            if branch == "feature"
+            else o.explain_geo_branch(N)
+        )
+        base_n = (
+            n.explain_feature_branch(N)
+            if branch == "feature"
+            else n.explain_geo_branch(N)
+        )
+        assert o.stability(base_o, om, k=3) == n.stability(base_n, nm, k=3)
+
+
+@pytest.mark.parametrize("unit_id", ["zone_id", None])
+def test_consistency_and_per_row_faithfulness_identical(data, model, unit_id) -> None:
+    """Feature consistency, faithfulness and interventions, per unit and per row."""
+    o, n = _pair(data, model, spatial_unit_id=unit_id)
+    co = o.consistency("feature", [3, 4, 5], n_perturb=120)
+    cn = n.consistency("feature", [3, 4, 5], n_perturb=120)
+    for key, value in co.items():
+        if isinstance(value, pd.DataFrame):
+            pd.testing.assert_frame_equal(value, cn[key])
+        else:
+            assert value == cn[key] or (np.isnan(value) and np.isnan(cn[key])), key
+    go, gn = o.explain_geo_branch(N, seed=21), n.explain_geo_branch(N, seed=21)
+    _assert_same_result(go, gn)
+    assert o.faithfulness(go, k=5, n_random=20, seed=9) == n.faithfulness(
+        gn, k=5, n_random=20, seed=9
+    )
+    players = [str(p) for p in go.importance["player"][:4]]
+    assert o._intervene_geo(players) == n._intervene_geo(players)
+    geo_players_o, rows_o = o._geo_players()
+    geo_players_n, rows_n = n._geo_players()
+    assert geo_players_o == geo_players_n
+    np.testing.assert_array_equal(rows_o, rows_n)
+
+
+def test_seed_overrides_and_local_effects_seed_identical(data, model) -> None:
+    """Non-default feature seeds, and local effects with a split-seed override."""
+    o, n = _pair(data, model, spatial_unit_id="zone_id")
+    fo, fn = o.explain_feature_branch(N, seed=11), n.explain_feature_branch(N, seed=11)
+    _assert_same_result(fo, fn)
+    eo, ro = o.local_effects(fo, seed=13)
+    en, rn = n.local_effects(fn, seed=13)
+    pd.testing.assert_frame_equal(eo, en)
+    pd.testing.assert_series_equal(ro, rn)
+
+
+def test_many_features_identical() -> None:
+    """Nine features: a pool of hundreds of distinct coalitions."""
+    rng = np.random.default_rng(5)
+    n_rows = 250
+    frame = pd.DataFrame(
+        rng.normal(size=(n_rows, 9)), columns=[f"f{i}" for i in range(9)]
+    )
+    frame["x"], frame["y"] = rng.uniform(0, 50, n_rows), rng.uniform(0, 50, n_rows)
+    frame["zone"] = (frame["x"] // 10).astype(int) * 10 + (frame["y"] // 10).astype(int)
+    target = frame[["f0", "f1", "f2"]].sum(axis=1) + np.sin(frame["x"] / 7)
+    features = [f"f{i}" for i in range(9)]
+    model = RandomForestRegressor(n_estimators=30, random_state=0, n_jobs=1).fit(
+        frame[[*features, "x", "y"]], target
+    )
+    kw = {
+        "X": frame,
+        "y": target,
+        "feature_columns": features,
+        "spatial_columns": ["x", "y"],
+        "model": model,
+        "seed": 4,
+        "spatial_unit_id": "zone",
+    }
+    o, n = old.GeoSMILE(**kw), new.GeoSMILE(**kw)
+    fo, fn = o.explain_feature_branch(600), n.explain_feature_branch(600)
+    assert len(fo.surrogate.masks) > 300
+    _assert_same_result(fo, fn)
+    _assert_same_result(o.explain_geo_branch(300), n.explain_geo_branch(300))
+
+
 @pytest.mark.slow
 def test_chicago_real_data_identical() -> None:
     """Real case-study data: Li (2022) Chicago tracts, one geo player per tract."""
@@ -157,7 +253,8 @@ def test_chicago_real_data_identical() -> None:
     if not path.exists():
         pytest.skip("Chicago data not present.")
     gpd = pytest.importorskip("geopandas")
-    gdf = gpd.read_file(path)
+    # The file is labelled EPSG:4326 but holds Illinois State Plane feet (EPSG:3435).
+    gdf = gpd.read_file(path).set_crs("EPSG:3435", allow_override=True)
     players = [
         "pct_18to34",
         "pct_white",

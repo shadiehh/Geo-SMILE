@@ -105,7 +105,7 @@ def test_trainer_validation() -> None:
         KernelSelectingTrainer.fit(
             x=masks, y=np.ones(10), distances=np.ones(10), player_names=["a"], seed=0
         )
-    with pytest.raises(GeoSMILEValueError, match="not a linear surrogate"):
+    with pytest.raises(GeoSMILEValueError, match="not a locally weighted linear"):
         KernelSelectingTrainer.fit(
             x=masks,
             y=np.ones(10),

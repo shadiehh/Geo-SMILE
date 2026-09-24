@@ -6,14 +6,9 @@ import pytest
 from sklearn.metrics import r2_score
 
 from geosmile.core.config import ExplainerConfig, GeoSMILEConfig
+from geosmile.evaluation import faithfulness_correlation, sparsity_entropy_metrics
 from geosmile.exceptions import GeoSMILEValueError
-from geosmile.metrics import (
-    RegressionMetrics,
-    faithfulness_correlation,
-    fidelity_metrics,
-    sparsity_entropy_metrics,
-    weighted_r2_score,
-)
+from geosmile.metrics import RegressionMetrics, fidelity_metrics, weighted_r2_score
 from geosmile.surrogate import SurrogateType
 
 

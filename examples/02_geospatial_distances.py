@@ -47,7 +47,11 @@ print(
 
 # 2. Locality distances of a geo pool.
 explainer = GeoSMILEExplainer(
-    model, ["f"], ["x", "y"], spatial_unit_id="zone_id", num_perturbations=300
+    model,
+    feature_columns=["f"],
+    spatial_columns=["x", "y"],
+    spatial_unit_id="zone_id",
+    num_perturbations=300,
 )
 context = explainer.prepare(frame)
 geo = explainer.explain(context, branch="geo")

@@ -9,7 +9,7 @@ Run:  python examples/04_surrogate_explanation.py
 import numpy as np
 
 from geosmile.distance import kept_fraction_distance
-from geosmile.metrics import surrogate_comparison
+from geosmile.evaluation import surrogate_comparison
 from geosmile.perturbation import mask_pool
 from geosmile.surrogate import KernelSelectingTrainer, SurrogateFactory, SurrogateType
 
