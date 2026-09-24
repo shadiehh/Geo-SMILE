@@ -331,13 +331,15 @@ def test_boundary_cluster_is_the_edge_unit_and_its_nearest_neighbours():
 
 
 def test_figure_style_does_not_shadow_the_core_module():
-    """figure_style adds the repo root to sys.path for viz_style; that root also holds a
-    pre-v3 geosmile.py. Inserting it at the front silently swapped the core module out
-    from under every later import, so the order is locked here."""
+    """figure_style adds the parent folder to sys.path for viz_style; a stray geosmile.py
+    there must not replace the core. The core is now the installed `geosmile` package
+    (src/geosmile), and geosmile_eval is this folder's re-export of its evaluation suite."""
     import figure_style  # noqa: F401  (import for its side effect on sys.path)
     import importlib
 
-    assert Path(importlib.import_module("geosmile").__file__).parent == ROOT
+    core = importlib.import_module("geosmile")
+    assert Path(core.__file__).name == "__init__.py" and Path(core.__file__).parent.name == "geosmile"
+    assert hasattr(core, "GeoSMILEExplainer") and hasattr(core, "GeoSMILE")
     assert Path(importlib.import_module("geosmile_eval").__file__).parent == ROOT
 
 
