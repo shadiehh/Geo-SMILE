@@ -195,3 +195,35 @@ def test_result_rejects_same_model_on_reordered_rows(model, data) -> None:
     assert explainer.explain(shuffled, "feature").coefficients.shape == (3,)
     with pytest.raises(GeoSMILEValueError, match="different context"):
         explainer.local_effects(shuffled, result)
+
+
+def test_unknown_explain_options_are_visible(model, data, caplog) -> None:
+    """Typos in explain() options are logged at WARNING; XWhy's are silent."""
+    import logging
+
+    explainer = make_explainer(model, num_perturbations=40)
+    context = explainer.prepare(data[0])
+    with caplog.at_level(logging.WARNING, logger="geosmile"):
+        explainer.explain(context, "feature", feature_names=["x"])
+        assert "unknown options" not in caplog.text
+        explainer.explain(context, "feature", sead=3)
+    assert "unknown options ['sead']" in caplog.text
+
+
+def test_invalid_explainer_settings_are_geosmile_errors(model) -> None:
+    """Invalid keyword settings surface as GeoSMILEValueError, not pydantic."""
+    for bad in (
+        {"surrogate_type": "xgb"},
+        {"distance_type": "kl"},
+        {"train_fraction": 0.9, "validation_fraction": 0.2},
+    ):
+        with pytest.raises(GeoSMILEValueError, match="Invalid explainer settings"):
+            make_explainer(model, **bad)
+
+
+def test_context_is_bound_to_its_baseline(model, data) -> None:
+    """An explainer with its own baseline refuses another explainer's context."""
+    context = make_explainer(model).prepare(data[0])
+    custom = make_explainer(model, baseline=data[0][FEATURES + SPATIAL].mean())
+    with pytest.raises(GeoSMILEValueError, match="specification"):
+        custom.prepare(context)

@@ -335,4 +335,101 @@ The revision is commits `2f04129`, `1fbbd48`, `25ea259` and `940c1f1`.
 
 ## 7. Final verification
 
-_To be completed after the reviewers' verification pass._
+Each reviewer re-checked its own critical and major findings against the revision
+and looked for new problems. The follow-up fixes are commits `142edc1`,
+`716ac82` and the final commit on the branch.
+
+### Reviewer 1: Architecture
+
+**Result:** 9 of 11 fully resolved, 2 partly (M2, M8). All rejected and deferred
+decisions accepted (A13, A22, A23, A28, A31, A34), with a request to keep tracking
+typed ATT results and mypy on tests.
+
+**New issues:**
+- **N1 (major):** `explain()` ignored unknown options at DEBUG level, so a typo
+  like `sead=3` passed silently.
+  - **Fixed:** XWhy's `feature_names` stays tolerated; anything else now logs a
+    WARNING naming the valid options (tested). R2-C2 rules out raising, since XWhy
+    callers pass extra options.
+- **M2 remainder:** invalid explainer keyword settings raised a pydantic
+  `ValidationError`.
+  - **Fixed:** they now raise `GeoSMILEValueError` (tested). Constructing
+    `GeoSMILEConfig` directly with invalid values still raises pydantic's
+    `ValidationError`, which is a `ValueError`, as in XWhy. `exceptions.py`
+    documents this.
+- **N2 (minor):** the baseline was missing from the context signature, and models
+  are identified by `id()`.
+  - **Fixed:** the baseline is now in the signature (tested). The `id()` reuse
+    and in-place refit limitations are documented.
+- **N3 (minor):** the package docstring still passed columns positionally.
+  - **Fixed**, and a `CHANGELOG.md` was added.
+- **N4 (minor):** `metrics.att` moved to `evaluation.att` with no alias.
+  - **Accepted:** the package is unreleased, and the move is noted in the
+    changelog.
+- **N5 (minor):** integer coordinates are cast to float without documentation.
+  - **Fixed:** documented in `GeoContext` and the changelog.
+
+**Verdict:** "Yes, conditionally: with N1 fixed and config errors wrapped, this is
+acceptable as a serious research-software contribution to a maintained
+open-source library." Both conditions are now met.
+
+### Reviewer 2: XWhy compatibility
+
+**Result:** both critical findings resolved. R2-M1..M5 and M7 resolved, M6 partly
+(convention kept, rng pattern deferred), and M8 rejected with documentation. No
+new integration problems.
+
+**Corrections:**
+- Two first-round rationales were wrong:
+  - "The geo branch needs unequal-length W1" is false: every call compares
+    equal-length vectors.
+  - "The per-call rng keeps the draw order exact" is false: an owned rng
+    reseeded per call draws identically.
+- **Fixed:** both corrected in `mismatch.md`, the `WassersteinDistance`
+  docstring, the README and the table above (A13, A17).
+
+**Remaining test gaps:** non-literal defaults compare as `<expr>`, enum properties
+are checked for existence only, and `Explanation` slicing is compared by name, not
+behaviour. None contradicts a current claim.
+
+**Verdict:** "Future merge difficulty: moderate. What remains is two documented
+design decisions for XWhy (dataset-level explanation; kernel-selecting / held-out
+training) plus mechanical renames and convention flips at the boundary. No hidden
+structural traps."
+
+### Reviewer 3: Scientific and geospatial correctness
+
+**Result:** R3-M1, M3, M4 and M6 resolved; M5 partly, which is acceptable as a
+documented option. The deliberate behaviour changes were judged scientifically
+sound, and A36 was accepted.
+
+**New issue:**
+- **R3-M2 remainder (major):** `local_effects` accepted a context built by the
+  same model on reordered rows, which misaligns per-row effects.
+  - **Fixed in `716ac82`:** the signature now includes a data fingerprint (a hash
+    of the model-input rows and the predictions).
+  - Reviewer 3 re-ran its probe and confirmed: "R3-M2 is resolved … I have
+    nothing that would make me withhold approval."
+
+**Accepted limitations:**
+- A model refitted in place after `prepare` is not detected.
+- The CRS guard gives a false positive on small local grids labelled with a
+  projected CRS. It only skips the basemap, with a warning.
+
+**Verdict:** "Yes, the refactor has preserved the research method (oracle tests
+and 36 pipeline tests pass); the geospatial extensions are now technically sound."
+
+### State at completion
+
+| Check | Result |
+|---|---|
+| Package tests (with XWhy parity, oracle regression, Chicago data) | 126 passed |
+| Case-study tests (`chicago_seattle/tests`) | 36 passed |
+| Examples 01-06 | all run |
+| `ruff check` / `ruff format --check` (XWhy rule set) | clean |
+| `mypy --strict` on `src/geosmile` | clean (51 files) |
+| Every submodule importable first in a fresh interpreter | yes |
+| Published numbers | bit-identical to the pre-refactor code (oracle tests) |
+
+All three reviewers' critical and major concerns are resolved, or were rejected or
+deferred with reasons they accepted. The open items are listed in section 6.

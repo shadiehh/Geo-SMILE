@@ -1,7 +1,11 @@
 """Exception hierarchy.
 
 Mirrors ``xwhy.core.exceptions.XWhyError``: every error raised on purpose by
-Geo-SMILE derives from :class:`GeoSMILEError`. The value/key variants also derive
+Geo-SMILE derives from :class:`GeoSMILEError`. The one exception is constructing
+:class:`~geosmile.core.config.GeoSMILEConfig` directly with invalid values,
+which raises pydantic's ``ValidationError`` (itself a ``ValueError``), as XWhy's
+configs do; the explainer's keyword arguments are wrapped in
+:class:`GeoSMILEValueError`. The value/key variants also derive
 from the matching built-in, so code written against the original Geo-SMILE API,
 which raised plain ``ValueError``, keeps catching them.
 """

@@ -5,7 +5,10 @@ New API (XWhy-style)::
     from geosmile import GeoSMILEExplainer
 
     explainer = GeoSMILEExplainer(
-        model, feature_columns, spatial_columns, spatial_unit_id="tract_id"
+        model,
+        feature_columns=["income", "density"],
+        spatial_columns=["easting", "northing"],
+        spatial_unit_id="tract_id",
     )
     feature = explainer.explain(frame, branch="feature")
     geo = explainer.explain(frame, branch="geo")

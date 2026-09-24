@@ -29,12 +29,13 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+from pydantic import ValidationError
 from sklearn.metrics import r2_score
 
 from geosmile._defaults import MIN_WEIGHT
 from geosmile._typing import Array
 from geosmile.core.config import GeoSMILEConfig
-from geosmile.core.context import GeoContext
+from geosmile.core.context import GeoContext, baseline_key
 from geosmile.core.explainer import BaseExplainer
 from geosmile.core.result import GeoSMILEXWhyResult
 from geosmile.distance.calculator import get_distance
@@ -53,6 +54,8 @@ from geosmile.surrogate.types import KernelType, SurrogateType
 
 _FEATURE_OPTIONS = frozenset({"num_perturbations", "seed", "keep_perturbations"})
 _GEO_OPTIONS = frozenset({"num_perturbations", "seed", "min_sel", "max_sel"})
+# Keyword arguments XWhy callers pass to ``explain`` that have no meaning here.
+_XWHY_TOLERATED = frozenset({"feature_names"})
 
 
 class GeoSMILEExplainer(BaseExplainer):
@@ -134,7 +137,7 @@ class GeoSMILEExplainer(BaseExplainer):
 
         Raises:
             GeoSMILEValueError: If both ``config`` and method keyword arguments
-                are given.
+                are given, or the keyword arguments are invalid.
 
         """
         overrides = {
@@ -153,7 +156,10 @@ class GeoSMILEExplainer(BaseExplainer):
             name: value for name, value in overrides.items() if value is not None
         }
         if config is None:
-            config = GeoSMILEConfig(**given)
+            try:
+                config = GeoSMILEConfig(**given)
+            except ValidationError as err:
+                raise GeoSMILEValueError(f"Invalid explainer settings: {err}") from err
         elif given:
             raise GeoSMILEValueError(
                 "Pass either a config or method keyword arguments, not both: "
@@ -221,6 +227,7 @@ class GeoSMILEExplainer(BaseExplainer):
             tuple(self.spatial_columns),
             tuple((name, tuple(cols)) for name, cols in groups.items()),
             self.spatial_unit_id,
+            baseline_key(self.baseline),
         )
         return (id(self.model.model), spec)
 
@@ -241,8 +248,9 @@ class GeoSMILEExplainer(BaseExplainer):
             **kwargs: Options of the chosen branch (``num_perturbations``,
                 ``seed``; feature: ``keep_perturbations``; geo: ``min_sel``,
                 ``max_sel``). ``fidelity_plot=True`` shows the fidelity plot, as
-                in XWhy. Other keyword arguments (e.g. XWhy's ``feature_names``)
-                are ignored and logged at debug level.
+                in XWhy. XWhy's ``feature_names`` is accepted and ignored; any other
+                keyword argument is ignored with a WARNING log, so typos are
+                visible.
 
         Returns:
             GeoSMILEXWhyResult: Coefficients, fidelity and the perturbation pool.
@@ -252,9 +260,20 @@ class GeoSMILEExplainer(BaseExplainer):
         fidelity_plot = bool(kwargs.pop("fidelity_plot", False))
         chosen = Branch.from_str(branch)
         allowed = _FEATURE_OPTIONS if chosen is Branch.FEATURE else _GEO_OPTIONS
-        ignored = sorted(set(kwargs) - allowed)
-        if ignored:
-            logger.debug("GeoSMILEExplainer.explain ignores %s.", ignored)
+        tolerated = sorted(set(kwargs) & _XWHY_TOLERATED)
+        if tolerated:
+            logger.debug(
+                "GeoSMILEExplainer.explain ignores XWhy options %s.", tolerated
+            )
+        unknown = sorted(set(kwargs) - allowed - _XWHY_TOLERATED)
+        if unknown:
+            logger.warning(
+                "GeoSMILEExplainer.explain ignores unknown options %s (valid for the "
+                "%s branch: %s).",
+                unknown,
+                chosen.value,
+                sorted(allowed),
+            )
         options = {k: v for k, v in kwargs.items() if k in allowed}
         result = (
             self.explain_feature_branch(context, **options)

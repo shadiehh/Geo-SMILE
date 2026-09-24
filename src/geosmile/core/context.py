@@ -76,6 +76,13 @@ def validate_spec(
         )
 
 
+def baseline_key(baseline: pd.Series | None) -> tuple[tuple[str, float], ...] | None:
+    """Hashable form of a user-supplied baseline (``None``: the data's medians)."""
+    if baseline is None:
+        return None
+    return tuple((str(k), float(v)) for k, v in baseline.items())
+
+
 def _fingerprint(model_input: pd.DataFrame, predictions: Array) -> str:
     """Hash of the explained rows (values and order) and the model's predictions."""
     digest = hashlib.sha1(usedforsecurity=False)
@@ -103,12 +110,15 @@ class GeoContext:
             (read-only).
         units: Geo-branch players.
         signature: ``(model id, specification, data fingerprint)``: the model
-            and the columns / players / unit id that built this context, and a
+            and the columns / players / unit id / user baseline that built this
+            context, and a
             hash of its model-input rows and predictions. Explainers compare the
             first two parts (the context must be theirs); ``local_effects``
             compares all three (the result must come from these exact rows, in
             this order). A model refitted in place after ``prepare`` is not
-            detected: prepare again after refitting.
+            detected, and the model is identified by ``id()``, which Python may
+            reuse after garbage collection: prepare again after refitting or
+            replacing a model.
 
     """
 
@@ -177,6 +187,7 @@ class GeoContext:
         if integer_coords:
             frame = frame.astype(dict.fromkeys(integer_coords, float))
         model_input = frame[all_columns]
+        user_baseline = baseline
         if baseline is None:
             baseline = model_input.median()
         else:
@@ -190,6 +201,7 @@ class GeoContext:
             tuple(spatial),
             tuple((name, tuple(cols)) for name, cols in groups.items()),
             spatial_unit_id,
+            baseline_key(user_baseline),
         )
         return cls(
             frame=frame,
