@@ -1,0 +1,91 @@
+[build-system]
+requires = ["uv_build>=0.11.26,<0.12"]
+build-backend = "uv_build"
+
+[project]
+name = "geosmile"
+version = "0.1.0"
+description = "Geo-SMILE: spatially aware SMILE explanations with a Feature and a Geo branch, aligned with XWhy"
+readme = "README.md"
+requires-python = ">=3.12, <3.14"
+license = { text = "MIT" }
+authors = [{ name = "Shadi Mohammadi Kazaj" }]
+keywords = ["explainable-ai", "xwhy", "smile", "geospatial", "interpretability"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Scientific/Engineering :: GIS",
+]
+dependencies = [
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "scipy>=1.13",
+    "scikit-learn>=1.5",
+    "pydantic>=2.7",
+    "matplotlib>=3.9",
+]
+
+[project.optional-dependencies]
+maps = ["geopandas>=1.0", "contextily>=1.6"]
+dev = ["pytest>=8.0", "pytest-cov>=5.0", "ruff>=0.6", "mypy>=1.10", "pandas-stubs"]
+
+[project.urls]
+Repository = "https://github.com/shadiehh/Geo-SMILE"
+"XWhy (reference architecture)" = "https://github.com/Dependable-Intelligent-Systems-Lab/xwhy"
+
+[tool.uv.build-backend]
+module-name = "geosmile"
+module-root = "src"
+
+################################################################################
+# Ruff (same rule set as XWhy)
+################################################################################
+
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+src = ["src"]
+extend-exclude = ["chicago_seattle", "hull", "tests/regression/reference"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "C4", "PERF", "RUF", "N", "ANN", "D", "NPY", "PT"]
+ignore = ["D203", "D213"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["ANN", "D100", "D103", "N802", "N803", "N806"]
+"examples/**" = ["D100", "D103", "N806", "T201"]
+# Legacy public API keeps its historical upper-case argument name `X`.
+"src/geosmile/compat.py" = ["N803", "N806"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"
+docstring-code-format = true
+
+################################################################################
+# mypy
+################################################################################
+
+[tool.mypy]
+strict = true
+ignore_missing_imports = true
+files = ["src/geosmile"]
+
+################################################################################
+# pytest
+################################################################################
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = ["--strict-config", "--strict-markers"]
+markers = ["slow: real-data regression checks (deselect with -m 'not slow')"]
+
+[tool.coverage.run]
+source = ["src/geosmile"]
+branch = true
