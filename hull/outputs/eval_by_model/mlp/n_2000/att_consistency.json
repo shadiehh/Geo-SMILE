@@ -1,0 +1,32 @@
+{
+  "n_perturb": 2000,
+  "n_repeats": 5,
+  "seed_base": 100,
+  "seeds": [
+    100,
+    101,
+    102,
+    103,
+    104
+  ],
+  "feature": {
+    "Rank Spearman Mean": 0.6216685205784205,
+    "Rank Spearman Std": 0.06195397228301659,
+    "Score Pearson Mean": 0.8134872375531146,
+    "Score Pearson Std": 0.03511759532741738,
+    "Top-20% Jaccard Mean": 0.5642857142857143,
+    "Top-20% Jaccard Std": 0.09819805060619657,
+    "Fidelity R2 Mean": 0.09016865573695301,
+    "Fidelity R2 Std": 0.027180382558197477
+  },
+  "geo": {
+    "Rank Spearman Mean": 0.9741538056600241,
+    "Rank Spearman Std": 0.0035832192544887303,
+    "Score Pearson Mean": 0.9830770491388968,
+    "Score Pearson Std": 0.0018013026127698824,
+    "Top-20% Jaccard Mean": 0.7955708745182429,
+    "Top-20% Jaccard Std": 0.04995021893903989,
+    "Fidelity R2 Mean": 0.9416960447317188,
+    "Fidelity R2 Std": 0.006058302823942642
+  }
+}

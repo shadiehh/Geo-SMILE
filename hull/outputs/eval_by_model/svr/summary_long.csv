@@ -1,0 +1,13 @@
+n_perturb,branch,metric,value
+2000,Feature,accuracy,0.8
+2000,Feature,fidelity_r2,0.9436078247036171
+2000,Feature,faithfulness_top_minus_random,2.5887448604729837
+2000,Feature,att_stability_jaccard,0.9090909090909092
+2000,Feature,att_consistency_rank_spearman,0.8755061179087875
+2000,Feature,att_consistency_top20pct_jaccard,0.8
+2000,Geo,accuracy,0.8809523809523809
+2000,Geo,fidelity_r2,0.9296146356499921
+2000,Geo,faithfulness_top_minus_random,7.557624574990426
+2000,Geo,att_stability_jaccard,0.9047619047619048
+2000,Geo,att_consistency_rank_spearman,0.9581483693643988
+2000,Geo,att_consistency_top20pct_jaccard,0.8588186682923524

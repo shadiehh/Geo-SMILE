@@ -1,0 +1,31 @@
+\begin{table}[H]
+\centering
+\caption{Stage 1, held-out predictive performance for candidate models (all features, including coordinates), Chicago}
+\label{tab:sel_pred_chicago}
+\small
+\begin{tabular}{llrrr}
+\toprule
+Family & Model & MAE & RMSE & $R^2$ \\
+\midrule
+\multirow{1}{*}{Linear}
+ & Linear regression  & 0.6705 & 0.8188 & 0.7660 \\
+\midrule
+\multirow{4}{*}{Tree ensemble}
+ & XGBoost            & 0.6033 & 0.7680 & 0.7941 \\
+ & LightGBM           & 0.6609 & 0.8506 & 0.7474 \\
+ & CatBoost           & 0.6209 & 0.8061 & 0.7732 \\
+ & Random forest      & 0.6019 & 0.7653 & 0.7955 \\
+\midrule
+\multirow{2}{*}{Kernel}
+ & Gaussian process   & 0.6417 & 0.8041 & 0.7743 \\
+ & SVR                & 0.7052 & 0.9277 & 0.6996 \\
+\midrule
+\multirow{5}{*}{Neural}
+ & ANN                & 0.6379 & 0.8334 & 0.7576 \\
+ & CNN                & 0.8062 & 1.0305 & 0.6293 \\
+ & MLP                & 0.6705 & 0.8375 & 0.7552 \\
+ & Transformer        & 0.8624 & 1.1007 & 0.5771 \\
+ & Keras (deep)       & 0.6559 & 0.8304 & 0.7593 \\
+\bottomrule
+\end{tabular}
+\end{table}

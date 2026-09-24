@@ -1,0 +1,9 @@
+{
+  "R2": 0.8356721790087425,
+  "aicc": 1039.3442127109004,
+  "n": 795,
+  "kernel": "bisquare",
+  "adaptive": true,
+  "standardised": true,
+  "software": "mgwr 2.2.1"
+}

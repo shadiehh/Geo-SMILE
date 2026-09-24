@@ -1,0 +1,65 @@
+\begin{table}[htbp]
+\centering
+\caption{ATT evaluation, Seattle: every reported attribution-quality measure in one place. Accuracy is omitted, the dataset carrying no ground-truth attribution to score against. Stability is reported with the hold-out anchored on the edge-most boundary unit.}
+\label{tab:att-seattle}
+\small
+\begin{tabular}{lllr}
+\toprule
+Property & Branch & Measure & Value \\
+\midrule
+Fidelity & Feature-A & held-out R2 & 0.918 \\
+ & Feature-A & held-out weighted R2 & 0.916 \\
+ & Feature-A & held-out WMAE & 0.003 \\
+ & Feature-A & held-out WRMSE & 0.004 \\
+ & Feature-A & median local R2 & 0.994 \\
+\midrule
+Faithfulness & Feature-A & top-3 minus random-3 response & 0.032 \\
+ & Feature-A & top-3 minus bottom-3 response & 0.054 \\
+ & Feature-A & empirical p (1,000 random draws) & 0.023 \\
+\midrule
+Consistency & Feature-A & across-seed SD, mean over players & 2.82e-04 \\
+ & Feature-A & across-seed SD, max over players & 3.98e-04 \\
+ & Feature-A & mean pairwise rank Spearman & 1.000 \\
+ & Feature-A & mean pairwise top-20 pct Jaccard & 1.000 \\
+ & Feature-A & local effects, mean rank Spearman & 0.956 \\
+\midrule
+Fidelity & Feature-B & held-out R2 & 0.963 \\
+ & Feature-B & held-out weighted R2 & 0.963 \\
+ & Feature-B & held-out WMAE & 0.010 \\
+ & Feature-B & held-out WRMSE & 0.012 \\
+ & Feature-B & median local R2 & 0.992 \\
+\midrule
+Faithfulness & Feature-B & top-3 minus random-3 response & 0.102 \\
+ & Feature-B & top-3 minus bottom-3 response & 0.161 \\
+ & Feature-B & empirical p (1,000 random draws) & 0.036 \\
+\midrule
+Consistency & Feature-B & across-seed SD, mean over players & 5.24e-04 \\
+ & Feature-B & across-seed SD, max over players & 8.14e-04 \\
+ & Feature-B & mean pairwise rank Spearman & 0.968 \\
+ & Feature-B & mean pairwise top-20 pct Jaccard & 1.000 \\
+ & Feature-B & local effects, mean rank Spearman & 0.954 \\
+\midrule
+Fidelity & Geo & held-out R2 & 0.924 \\
+ & Geo & held-out weighted R2 & 0.922 \\
+ & Geo & held-out WMAE & 0.010 \\
+ & Geo & held-out WRMSE & 0.014 \\
+\midrule
+Faithfulness & Geo & top-20 minus random-20 response & 0.186 \\
+ & Geo & top-20 minus bottom-20 response & 0.313 \\
+ & Geo & empirical p (1,000 random draws) & 9.99e-04 \\
+\midrule
+Consistency & Geo & across-seed SD, mean over players & 9.79e-04 \\
+ & Geo & across-seed SD, max over players & 0.002 \\
+ & Geo & mean pairwise rank Spearman & 0.996 \\
+ & Geo & mean pairwise top-20 pct Jaccard & 0.897 \\
+\midrule
+Stability & Feature & top-3 Jaccard, mean of 4 directions & 1.000 \\
+ & Feature & rank Spearman, mean of 4 directions & 1.000 \\
+ & Geo & top-20 Jaccard, mean of 4 directions & 0.883 \\
+ & Geo & rank Spearman, mean of 4 directions & 0.996 \\
+ & Geo & added player's rank, mean of 4 directions & 38.000 \\
+ & Geo & directions where the added player enters the top 20 & 1.000 \\
+ & Both & units held out per direction & 166.000 \\
+\bottomrule
+\end{tabular}
+\end{table}

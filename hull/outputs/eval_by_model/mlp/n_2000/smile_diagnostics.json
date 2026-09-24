@@ -1,0 +1,35 @@
+{
+  "feature": {
+    "best_kernel": "rbf",
+    "validation_r2_by_kernel": {
+      "rbf": -0.4105426082012529,
+      "laplace": -0.4567711508434009,
+      "inverse": -0.4948597499887448
+    },
+    "test_r2": 0.07946049766738938,
+    "n_unique_masks": 2000,
+    "response": "wasserstein_1_prediction_distribution",
+    "kernel_distance": "hamming_fraction_features_masked"
+  },
+  "geo": {
+    "method": "per_lsoa_location_masking_no_kmeans",
+    "n_spatial_units": 168,
+    "n_perturbations": 2000,
+    "n_sampled_lsoas": 168,
+    "n_extra_lsoas": 0,
+    "extra_inclusion_rate": 0.0,
+    "min_lsoas_per_perturbation": 5,
+    "max_lsoas_per_perturbation": 10,
+    "best_kernel": "inverse",
+    "validation_r2_by_kernel": {
+      "rbf": 0.9330154422397838,
+      "laplace": 0.9330574026637554,
+      "inverse": 0.9333511150552609
+    },
+    "test_r2": 0.9347319325526595,
+    "response": "wasserstein_1_on_affected_lsoa_month_predictions",
+    "kernel_distance": "fraction of frozen Hull LSOAs masked",
+    "perturbation": "replace easting/northing of selected LSOAs with training median",
+    "extra_perturbation": "none"
+  }
+}

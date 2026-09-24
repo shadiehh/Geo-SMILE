@@ -1,0 +1,234 @@
+\section{Evaluation of attribution quality}
+\label{sec:att-eval}
+
+Geo-SMILE's outputs are explanations, not predictions, so ordinary held-out error says nothing
+about whether they can be trusted. Following the attribution-quality framework applied in the
+Hull experiment, three properties are evaluated for both cities, using identical protocols and
+identical hyper-parameters so that the two case studies are directly comparable: \emph{fidelity}
+(does the surrogate reproduce the black box's behaviour on perturbations it never saw?),
+\emph{stability} (do the rankings survive a change to the study area?), and \emph{consistency}
+(do independent runs of a stochastic procedure agree?). \emph{Faithfulness}, the fourth internal
+property, is reported beside each city's own ranking (Sections~\ref{sec:sea-geo}
+and~\ref{sec:chi-geo}), where the intervention it performs---masking the top-ranked players and
+measuring the resulting shift---belongs with the ranking it tests. A fifth property of that
+framework, \emph{accuracy} against an expert reference, is not reported at all: neither the King
+County sales records nor the Chicago ride-hailing counts carry a ground-truth attribution to
+validate against, and inventing one would test the invention rather than the method. Every
+property reported below is internal, requiring no external reference.
+
+Every figure in this section comes from the same configuration in both cities: $N = 4{,}000$
+perturbations per branch, Ridge penalty $\alpha = 1$, a 60/20/20 train/validation/test split of
+the coalition pool, one kernel selected on validation $R^2$ and then refitted on
+train\,+\,validation, and seed 42. Two branches are evaluated here: the feature branch, whose
+players are the attributes of each unit, and the geo branch, whose players are each city's own
+spatial units---100 KMeans groups of sales in Seattle, and each of the 795 census tracts in
+Chicago. The feature pools are small enough that the 4{,}000 draws saturate their mask
+spaces---256 distinct masks over Seattle's eight players, 511 over Chicago's nine---while both
+geo pools return 4{,}000 distinct masks, which is the asymmetry behind most of what follows.
+
+\subsubsection{Fidelity}
+\label{sec:att-fidelity}
+
+Fidelity asks whether the weighted Ridge surrogate is an adequate stand-in for the black box
+over the coalition space. It is measured on the held-out 20\% of the perturbation pool, which is
+touched neither during kernel selection nor during the final fit, so it is an honest out-of-sample
+figure rather than a training-set residual. Both the unweighted $R^2$ and the kernel-weighted
+$R^2$ are reported: the weighted version is the quantity the surrogate actually optimises, and
+agreement between the two indicates that fidelity is not concentrated in the heavily weighted,
+lightly perturbed coalitions.
+
+\begin{table}[htbp]
+\centering
+\caption{ATT Fidelity: surrogate accuracy on the held-out 20\% of the perturbation pool, both
+branches, both cities. $R^2$ is comparable across every row; WMAE and WRMSE are on each branch's
+own Wasserstein-response scale (Seattle in $\log_{10}$ price, Chicago in $\log(1+\text{trips})$)
+and are comparable only down a column within a city.}
+\label{tab:att-fidelity}
+\small
+\begin{tabular}{llcccc}
+\toprule
+City & Branch & $R^2$ & Weighted $R^2$ & WMAE & WRMSE \\
+\midrule
+\multirow{2}{*}{Seattle}
+ & Feature                  & 0.918 & 0.916 & 0.0035 & 0.0043 \\
+ & Geo (100 spatial groups) & 0.924 & 0.922 & 0.0098 & 0.0144 \\
+\midrule
+\multirow{2}{*}{Chicago}
+ & Feature                 & 0.988 & 0.989 & 0.0251 & 0.0303 \\
+ & Geo (795 census tracts) & 0.929 & 0.929 & 0.0090 & 0.0118 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All four surrogates exceed $R^2 = 0.91$, and in every case the weighted and unweighted values
+agree to within 0.003, so the linear surrogate is not merely fitting the near-original coalitions
+well and the rest badly. The two cities sit at similar levels despite very different data: 795
+census tracts with a count-based target against 16{,}581 individual sales on a log-price target.
+The weakest surrogate in each city is a different branch. In Chicago it is the geo branch
+(0.929), as expected when 795 players are sampled by 4{,}000 coalitions and the response is a
+distributional shift over the masked tracts rather than a change in a single prediction. In
+Seattle it is the feature branch (0.918), the pool from which the dominant location signal is
+withheld, leaving eight building attributes to account for a whole-sample shift; its geo branch
+reaches 0.924. The per-unit local surrogates, which supply every map and local attribution in
+this chapter, are stronger than either: the median local $R^2$ is 0.994 in Seattle and 0.968 in
+Chicago, every single unit exceeds $R^2 = 0.5$, and no unit produced a constant response. The geo
+branch fits no local surrogates, its response being defined over groups of units rather than
+over one unit at a time.
+
+\subsubsection{Stability}
+\label{sec:att-stability}
+
+Stability asks whether the explanation survives a change in the study area, which is the form of
+perturbation a spatial analyst is most likely to encounter in practice: a boundary redrawn, a
+neighbouring area annexed, a new tranche of records arriving. The Hull protocol adds one genuine
+spatial unit per cardinal direction from beyond the study boundary and checks whether the
+existing rankings move. Neither city has such external units with matching attributes, so the
+test is reconstructed as a \emph{boundary hold-out}, set out in
+Figure~\ref{fig:att-stability-schematic}: for each of north, south, east and west, an anchor unit
+and its nearest neighbours are removed, sized to exactly one geo player (one tract in Chicago,
+166 sales in Seattle); the black box is retrained on the retained units alone; both branches are
+explained on that reduced study area; and the held-out cluster is then added back as one new geo
+player. The added unit is thus genuinely unseen by the model whose explanation it perturbs, and
+the manipulation is an addition of real spatial units rather than synthetic noise. Critically,
+the retrained model and the masking baseline are \emph{shared} between the two explainer
+instances, so any difference in rankings is attributable to the added unit and not to a
+differently-fitted black box; the prediction-rank control of 1.000 in all eight runs confirms
+that the two instances' rows remain aligned, and is a correctness check rather than a finding.
+
+\begin{figure}[htbp]
+    \centering
+    \makebox[\textwidth][c]{\includegraphics[width=170mm]{Chapter4/Figs/stability_schematic.pdf}}
+    \caption{The boundary hold-out protocol. The feature players are the same set before and
+    after and the retrained black box is shared between the two explanations, so the feature
+    ranking is the test's control rather than a null result; the geo branch is the side that must
+    absorb a genuinely new player.}
+    \label{fig:att-stability-schematic}
+\end{figure}
+
+The test carries one design choice the Hull protocol does not face. Hull's added unit came from
+outside the study area and was whatever happened to lie there; here the cluster is taken from
+inside, so the choice of anchor decides how much signal the test removes and then re-admits. An
+important location removed and added back will move the ranking for a substantive reason, which
+is not what a stability test is asking about. The anchor is therefore the quietest cluster along
+each edge---the units the baseline geo ranking scores closest to zero---searched over a band that
+starts at the outer tenth of the study area in that direction and widens until the cluster it
+finds is quieter than the median unit in the city. Every run reported here removes between
+$0.01\times$ and $0.54\times$ the median geo coefficient, so what is added back really is the
+minor perturbation the test assumes; Table~\ref{tab:att-stability} records that multiple run by
+run, and Figure~\ref{fig:att-holdout-maps} shows which units each of the eight runs takes out.
+
+\begin{figure}[htbp]
+    \centering
+    \makebox[\textwidth][c]{\includegraphics[width=170mm]{Chapter4/Figs/stability_holdout_maps.pdf}}
+    \caption{The units each direction removes: Seattle's 166-sale clusters on the left, Chicago's
+    single tracts on the right, with the anchor unit ringed and every other unit drawn as
+    context. The clusters sit at the quiet parts of each edge rather than at its extreme tip,
+    which is what the anchor rule selects for.}
+    \label{fig:att-holdout-maps}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{ATT Stability under boundary hold-out: agreement between the rankings computed on the
+reduced study area and on the same area with the held-out cluster added back as one new geo
+player. ``Removed'' is the mean $|$coefficient$|$ of the held-out cluster as a multiple of the
+city's median geo player, i.e.\ how much signal that run took out. Feature rankings are compared
+on the top 3 of 8 (Seattle) or 9 (Chicago) players; geo rankings on the top 20 of 101 (Seattle)
+or 795 (Chicago). ``Added rank'' is the position of the new player in the geo ranking.}
+\label{tab:att-stability}
+\small
+\begin{tabular}{lcccccc}
+\toprule
+Direction & Removed & Feature $J@3$ & Feature $\rho$ & Geo $J@20$ & Geo $\rho$ & Added rank \\
+\midrule
+\multicolumn{7}{l}{\textit{Seattle} --- 166 sales held out per run, 101 geo players} \\
+\midrule
+North & $0.01\times$ & 1.000 & 1.000 & 0.905 & 0.996 & 56 \\
+South & $0.54\times$ & 1.000 & 1.000 & 0.905 & 0.997 & 34 \\
+East  & $0.07\times$ & 1.000 & 1.000 & 0.739 & 0.996 & 47 \\
+West  & $0.07\times$ & 1.000 & 1.000 & 0.905 & 0.997 & 37 \\
+\textit{Mean} & \textit{0.17}$\times$ & \textit{1.000} & \textit{1.000} & \textit{0.863} & \textit{0.997} & \textit{43.5} \\
+\midrule
+\multicolumn{7}{l}{\textit{Chicago} --- 1 tract held out per run, 795 geo players} \\
+\midrule
+North & $0.06\times$ & 1.000 & 1.000 & 0.818 & 0.925 & 419 \\
+South & $0.01\times$ & 1.000 & 1.000 & 0.739 & 0.949 & 142 \\
+East  & $0.14\times$ & 1.000 & 1.000 & 0.739 & 0.967 & 85 \\
+West  & $0.11\times$ & 1.000 & 1.000 & 0.818 & 0.972 & 239 \\
+\textit{Mean} & \textit{0.08}$\times$ & \textit{1.000} & \textit{1.000} & \textit{0.779} & \textit{0.953} & \textit{221.2} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The feature-level conclusion is unaffected by the manipulation in every one of the eight runs:
+the top-3 Jaccard and the full-ranking Spearman are both 1.000 throughout, in both cities and in
+all four directions. Since the feature players are the same set before and after and the
+retrained black box is shared between the two explanations, this is the test's control passing
+rather than a null result---the ranking had the opportunity to move and did not. At the geo
+level, where the added player is by construction new, rank agreement remains at $\rho = 0.997$ in
+Seattle and $\rho = 0.953$ in Chicago, and the top-20 set is 86\% (Seattle) to 78\% (Chicago)
+preserved. The added player itself behaves as a marginal location should: it lands at mean rank
+43.5 of 101 in Seattle and 221.2 of 795 in Chicago, enters the top 20 in none of the eight runs,
+and takes a negative coefficient in three of them, consistent with peripheral units whose masked
+predictions move less than average.
+
+Chicago's added tract is placed far less precisely than Seattle's group, with a standard
+deviation of 146 ranks against Seattle's 10. This is a cost of the per-tract design rather than a
+defect in the test: with one player per tract, a single tract's coefficient is estimated from the
+few coalitions that happen to mask it, so the position of any one newly added tract is noisy even
+though the ranking as a whole is preserved. Seattle's 100 grouped players each pool roughly 166
+sales and are correspondingly better determined.
+
+\subsubsection{Consistency}
+\label{sec:att-consistency}
+
+Both branches draw a random pool of coalitions, so the explanation is a random variable and its
+run-to-run spread must be quantified before any ranking is interpreted. Each branch is therefore
+recomputed five times from independent seeds (42, 52, 62, 72, 82), holding the data, the model
+and every hyper-parameter fixed. The primary measure follows Hull's: the across-run standard
+deviation of each player's coefficient, summarised over players. Two supplementary measures
+report the consequences for the ranking itself, averaged over all ten run pairs: rank Spearman
+and the Jaccard overlap of the top 20\% of players.
+
+\begin{table}[htbp]
+\centering
+\caption{ATT Consistency across five independently seeded runs per branch. SD is the across-run
+standard deviation of a player's surrogate coefficient, on the branch's own response scale.
+Rank $\rho$ and $J@20\%$ are means over all ten pairs of runs.}
+\label{tab:att-consistency}
+\small
+\begin{tabular}{llcccc}
+\toprule
+City & Branch & SD (mean) & SD (max) & Rank $\rho$ & $J@20\%$ \\
+\midrule
+\multirow{2}{*}{Seattle}
+ & Feature & $2.8\times10^{-4}$ & $4.0\times10^{-4}$ & 1.000 & 1.000 \\
+ & Geo     & $9.8\times10^{-4}$ & $2.2\times10^{-3}$ & 0.996 & 0.897 \\
+\midrule
+\multirow{2}{*}{Chicago}
+ & Feature & $1.5\times10^{-3}$ & $2.4\times10^{-3}$ & 0.990 & 1.000 \\
+ & Geo     & $7.5\times10^{-4}$ & $1.6\times10^{-3}$ & 0.947 & 0.891 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Run-to-run spread is one to two orders of magnitude below the coefficients being interpreted. In
+Seattle the largest across-run SD in the feature branch is $4.0\times10^{-4}$ against a leading
+coefficient of $-0.028$ for \textit{grade} and $-0.018$ for \textit{sqft\_living}; in Chicago it
+is $2.4\times10^{-3}$ against $-0.388$ for \textit{TripMiles\_mean} and $-0.334$ for
+\textit{pct\_bachelorORhigher}. The practical consequence is that no reported feature ordering is
+seed-dependent: the top 20\% of players is identical across all five runs in both feature
+branches, and the rank correlation is 1.000 in Seattle and 0.990 in Chicago.
+
+The two geo branches are where the seeds disagree at all, and they disagree in the way a
+near-tied ranking does rather than in the coefficients themselves. Their largest across-run SDs,
+$2.2\times10^{-3}$ in Seattle and $1.6\times10^{-3}$ in Chicago, are around a tenth of the
+coefficient sitting at rank 20 (0.019 and 0.014 respectively)---which is exactly where the
+top-20\% boundary falls, so the membership of that set shuffles at its edge while the ordering as
+a whole is reproduced. Seattle's geo top-20\% Jaccard of 0.897 accordingly sits against a rank
+correlation of 0.996 whose weakest single pair is 0.994. Chicago's geo branch is looser on both
+measures (0.891 and 0.947, weakest pair 0.944), for the same reason its added hold-out player is
+placed imprecisely: 795 per-tract players sampled by 4{,}000 coalitions leaves each tract's
+coefficient resting on a small share of the pool. The per-unit local attributions, which underpin
+every map, are reproducible in both cities: mean pairwise rank agreement is 0.956 in Seattle and
+0.994 in Chicago, with top-20\% overlaps of 0.987 and 0.983.

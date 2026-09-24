@@ -1,0 +1,33 @@
+\begin{table}[H]
+\centering
+\caption{Stage 1, held-out predictive performance for candidate models (all features, including coordinates), Seattle}
+\label{tab:sel_pred_seattle}
+\small
+\begin{tabular}{llrrr}
+\toprule
+Family & Model & MAE & RMSE & $R^2$ \\
+\midrule
+\multirow{1}{*}{Linear}
+ & Linear regression  & 0.0862 & 0.1101 & 0.7657 \\
+\midrule
+\multirow{4}{*}{Tree ensemble}
+ & XGBoost            & 0.0544 & 0.0742 & 0.8938 \\
+ & LightGBM           & 0.0535 & 0.0733 & 0.8964 \\
+ & CatBoost           & 0.0538 & 0.0731 & 0.8967 \\
+ & Random forest      & 0.0562 & 0.0778 & 0.8830 \\
+\midrule
+\multirow{2}{*}{Kernel}
+ & Gaussian process$^\dagger$ & 0.0729 & 0.0977 & 0.8156 \\
+ & SVR                & 0.0617 & 0.0852 & 0.8598 \\
+\midrule
+\multirow{5}{*}{Neural}
+ & ANN                & 0.0588 & 0.0785 & 0.8809 \\
+ & CNN                & 0.0621 & 0.0832 & 0.8663 \\
+ & MLP                & 0.0573 & 0.0769 & 0.8858 \\
+ & Transformer        & 0.1161 & 0.1469 & 0.5831 \\
+ & Keras (deep)       & 0.0554 & 0.0762 & 0.8879 \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+{\footnotesize $^\dagger$Gaussian process trained on a random 1,000 of the 10,611 training rows (exact inference is $O(n^3)$); scored on the same 3,317-row test set as every other model.}
+\end{table}

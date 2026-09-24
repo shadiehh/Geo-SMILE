@@ -1,0 +1,49 @@
+Branch,Category,Metric,Value
+Feature-A,Setup,players,9
+Feature-A,Setup,distinct perturbations,511
+Feature-A,Setup,best kernel,inverse
+Feature-A,Setup,sigma,0.4444444444444444
+Feature-A,Fidelity,R2,0.98798711572446
+Feature-A,Fidelity,Weighted_R2,0.9886793550602839
+Feature-A,Fidelity,MAE,0.025656443967518233
+Feature-A,Fidelity,WMAE,0.025115291815808
+Feature-A,Fidelity,RMSE,0.031102008380297294
+Feature-A,Fidelity,WRMSE,0.03034235903714444
+Feature-A,Local fidelity,median R2,0.9682593927542439
+Feature-A,Local fidelity,mean R2,0.9597406089800182
+Feature-A,Local fidelity,share R2 > 0.5,1.0
+Feature-A,Local fidelity,units with constant response,0
+Feature-A,Sparsity,global hoyer,0.4929482048086007
+Feature-A,Sparsity,global gini,0.5746707583688155
+Feature-A,Sparsity,global entropy,1.5952687662491996
+Feature-A,Sparsity,global nonzero,9
+Feature-A,Sparsity,global n,9
+Feature-A,Sparsity,mean-local hoyer,0.31417841550262093
+Feature-A,Sparsity,mean-local gini,0.39636997631649384
+Feature-A,Sparsity,mean-local entropy,1.9248678894336044
+Feature-A,Sparsity,mean-local nonzero,9
+Feature-A,Sparsity,mean-local n,9
+Feature-A,Faithfulness (ATT),top_response,0.9715909100178652
+Feature-A,Faithfulness (ATT),bottom_response,0.05802912982004993
+Feature-A,Faithfulness (ATT),random_mean,0.4150295570757404
+Feature-A,Faithfulness (ATT),top_minus_random,0.5565613529421248
+Feature-A,Faithfulness (ATT),top_minus_bottom,0.9135617801978153
+Feature-A,Faithfulness (ATT),empirical_p,0.01898101898101898
+Feature-A,Faithfulness (ATT),n_random,1000
+Feature-A,Faithfulness (ATT),random_ci95_low,0.06812623221919221
+Feature-A,Faithfulness (ATT),random_ci95_high,0.9561587753535817
+Feature-A,Faithfulness (ATT),k,3
+Feature-A,Consistency (ATT),variance_mean,2.596353276929011e-06
+Feature-A,Consistency (ATT),variance_median,1.908461808144625e-06
+Feature-A,Consistency (ATT),sd_mean,0.0015420471484594532
+Feature-A,Consistency (ATT),sd_median,0.0013814708857390462
+Feature-A,Consistency (ATT),sd_max,0.0024170518828081733
+Feature-A,Consistency (ATT),rank_spearman_mean,0.99
+Feature-A,Consistency (ATT),score_pearson_mean,0.9999058142603332
+Feature-A,Consistency (ATT),top_20pct_jaccard_mean,1.0
+Feature-A,Consistency (local effects),Rank Spearman Mean,0.9941484186027146
+Feature-A,Consistency (local effects),Rank Spearman Std,0.0008021817734027628
+Feature-A,Consistency (local effects),Score Pearson Mean,0.9997641244308413
+Feature-A,Consistency (local effects),Score Pearson Std,3.670229378279137e-05
+Feature-A,Consistency (local effects),Top-20% Jaccard Mean,0.9826842672766581
+Feature-A,Consistency (local effects),Top-20% Jaccard Std,0.0025518322292069394

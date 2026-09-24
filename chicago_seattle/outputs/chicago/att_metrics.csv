@@ -1,0 +1,45 @@
+city,property,branch,metric,value,anchor
+chicago,Fidelity,Feature-A,held-out R2,0.98798711572446,
+chicago,Fidelity,Feature-A,held-out weighted R2,0.9886793550602839,
+chicago,Fidelity,Feature-A,held-out WMAE,0.025115291815808,
+chicago,Fidelity,Feature-A,held-out WRMSE,0.03034235903714444,
+chicago,Fidelity,Feature-A,median local R2,0.9682593927542439,
+chicago,Faithfulness,Feature-A,top-3 minus random-3 response,0.5565613529421248,
+chicago,Faithfulness,Feature-A,top-3 minus bottom-3 response,0.9135617801978153,
+chicago,Faithfulness,Feature-A,"empirical p (1,000 random draws)",0.01898101898101898,
+chicago,Consistency,Feature-A,"across-seed SD, mean over players",0.0015420471484594532,
+chicago,Consistency,Feature-A,"across-seed SD, max over players",0.0024170518828081733,
+chicago,Consistency,Feature-A,mean pairwise rank Spearman,0.99,
+chicago,Consistency,Feature-A,mean pairwise top-20 pct Jaccard,1.0,
+chicago,Consistency,Feature-A,"local effects, mean rank Spearman",0.9941484186027146,
+chicago,Fidelity,Feature-B,held-out R2,0.9683666436684835,
+chicago,Fidelity,Feature-B,held-out weighted R2,0.9683804778548672,
+chicago,Fidelity,Feature-B,held-out WMAE,0.037857773617176585,
+chicago,Fidelity,Feature-B,held-out WRMSE,0.050572024305729726,
+chicago,Fidelity,Feature-B,median local R2,0.9595563345102015,
+chicago,Faithfulness,Feature-B,top-3 minus random-3 response,0.546594894288621,
+chicago,Faithfulness,Feature-B,top-3 minus bottom-3 response,0.823118473748741,
+chicago,Faithfulness,Feature-B,"empirical p (1,000 random draws)",0.017982017982017984,
+chicago,Consistency,Feature-B,"across-seed SD, mean over players",0.0016950298329451868,
+chicago,Consistency,Feature-B,"across-seed SD, max over players",0.002802091881271832,
+chicago,Consistency,Feature-B,mean pairwise rank Spearman,0.9878787878787879,
+chicago,Consistency,Feature-B,mean pairwise top-20 pct Jaccard,1.0,
+chicago,Consistency,Feature-B,"local effects, mean rank Spearman",0.9956046131035967,
+chicago,Fidelity,Geo,held-out R2,0.9291435641949719,
+chicago,Fidelity,Geo,held-out weighted R2,0.9290345402361693,
+chicago,Fidelity,Geo,held-out WMAE,0.009045081428984936,
+chicago,Fidelity,Geo,held-out WRMSE,0.011849552722234378,
+chicago,Faithfulness,Geo,top-20 minus random-20 response,1.0521137993812562,
+chicago,Faithfulness,Geo,top-20 minus bottom-20 response,1.015140748023987,
+chicago,Faithfulness,Geo,"empirical p (1,000 random draws)",0.000999000999000999,
+chicago,Consistency,Geo,"across-seed SD, mean over players",0.0007459597004034046,
+chicago,Consistency,Geo,"across-seed SD, max over players",0.0015873486773153214,
+chicago,Consistency,Geo,mean pairwise rank Spearman,0.9471976129877083,
+chicago,Consistency,Geo,mean pairwise top-20 pct Jaccard,0.890846624172006,
+chicago,Stability,Feature,"top-3 Jaccard, mean of 4 directions",1.0,unimportant
+chicago,Stability,Feature,"rank Spearman, mean of 4 directions",1.0,unimportant
+chicago,Stability,Geo,"top-20 Jaccard, mean of 4 directions",0.7786561264822134,unimportant
+chicago,Stability,Geo,"rank Spearman, mean of 4 directions",0.9531476197345568,unimportant
+chicago,Stability,Geo,"added player's rank, mean of 4 directions",221.25,unimportant
+chicago,Stability,Geo,directions where the added player enters the top 20,0.0,unimportant
+chicago,Stability,Both,units held out per direction,1.0,unimportant

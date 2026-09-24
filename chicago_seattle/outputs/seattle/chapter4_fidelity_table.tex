@@ -1,0 +1,20 @@
+\begin{table}[H]
+\centering
+\caption{Held-out fidelity of the selected XGBoost--weighted-Ridge
+explanation pipeline.}
+\label{tab:benchmark_selected_surrogate}
+\small
+\begin{tabular}{llcc}
+\toprule
+City & Branch & $R^2$ & Weighted $R^2$ \\
+\midrule
+Seattle & Coordinate-excluded Feature & 0.9183 & 0.9160 \\
+Seattle & Coordinate-included Feature & 0.9631 & 0.9629 \\
+Seattle & Geo & 0.9241 & 0.9221 \\
+\midrule
+Chicago & Coordinate-excluded Feature & 0.9880 & 0.9887 \\
+Chicago & Coordinate-included Feature & 0.9684 & 0.9684 \\
+Chicago & Geo & 0.9291 & 0.9290 \\
+\bottomrule
+\end{tabular}
+\end{table}

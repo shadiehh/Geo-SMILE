@@ -1,0 +1,207 @@
+% =====================================================================
+% Experiment I: Seattle housing prices
+% Rewritten against the geosmile_v3 Seattle run (outputs/seattle/...):
+%   16,581 King County sales (Li, 2024), XGBoost black box, 4,000
+%   perturbations per branch, geo branch = 100 KMeans groups ranked by the
+%   SIGNED coefficient, every sale explained.
+% Figures: geosmile_v3/outputs/seattle/chapter4_figs/ -> Chapter4/Figs/
+% =====================================================================
+\section{Experiment I: Seattle housing prices}
+\label{sec:seattle}
+
+This first experiment applies Geo-SMILE to a Seattle-area house-price model, a setting in which spatial position is known to be a first-order determinant of value. The black box is an XGBoost regressor trained on 16{,}581 King County sales with eight structural and quality predictors and the two coordinate columns together (test $R^2 = 0.894$, MAE $0.054$ in $\log_{10}$ price, on 3{,}317 held-out sales); every sale in the sample is then explained. The analysis follows the three stages used for both experiments: the coordinate-excluded branch first attributes the removal response across the non-spatial players (Section~\ref{sec:sea-importance}); the geo branch then isolates where predictions are most contingent on position (Section~\ref{sec:sea-geo}); and the coordinate-included branch finally places location on a common scale to locate it in the global ranking (Section~\ref{sec:sea-featb}). Each branch draws 4{,}000 perturbations and fits a kernel-weighted Ridge surrogate whose kernel is selected on a validation split.
+
+\subsection{Player importance and local attribution}
+\label{sec:sea-importance}
+
+With location handled by the geo branch, the coordinate-excluded branch attributes the removal response across the eight structural and quality players.
+
+% Drawn 170 mm wide at 12 pt: placed at its natural size (not scaled to \textwidth),
+% so its labels print at body size. The \makebox lets it overhang 10 mm into each
+% margin; for a figure inside the text block, redraw it with --width-mm 150.
+\begin{figure}[htbp]
+\centering
+\makebox[\textwidth][c]{\includegraphics[width=170mm]{Chapter4/Figs/Local_FI_seattle_location_excluded.pdf}}
+\caption{Beeswarm summary of signed local player attributions, Seattle coordinate-excluded branch (eight non-spatial players, ordered by mean $|$local attribution$|$; all 16{,}581 sales). Pink marks a sale where the player's own value raises the predicted price above the baseline, blue where it lowers it.}
+\label{fig:sea-beeswarm}
+\end{figure}
+
+\FloatBarrier
+Construction grade and living area dominate the ranking (Figure~\ref{fig:sea-beeswarm}; Table~\ref{tab:sea-featb-imp} for the coordinate-included branch ranking that reintroduces location), with the remaining players---age, lot size, condition, view, bathrooms and waterfront---contributing at markedly lower levels: \textit{grade} holds 40.2\% of the absolute global coefficient mass, \textit{sqft\_living} 25.5\%, and the bottom six players a combined 34.3\%.
+
+The two measures of size disagree in an informative way. Ranked by the \emph{global} coefficient---how much of the pooled Wasserstein response the surrogate assigns to each player---\textit{grade} leads; ranked by the mean \emph{magnitude of the local} attribution, \textit{sqft\_living} leads ($0.055$ against $0.038$ in $\log_{10}$ price), which is the order Figure~\ref{fig:sea-beeswarm} uses. The reason is directional consistency rather than size: \textit{grade} is price-raising at 62.6\% of sales and nets $+0.031$ ($+7.4\%$ on price), whereas \textit{sqft\_living} is almost exactly two-sided (50.8\% positive) and nets only $+0.007$, so its large per-sale effects partly cancel in the pooled response. The same contrast returns, sharper, in the coordinate-included branch (Section~\ref{sec:sea-featb}).
+
+The beeswarm of signed local attributions (Figure~\ref{fig:sea-beeswarm}) shows how each player's contribution distributes across the 16{,}581 sales; a player is positive at a sale where its actual value raises the predicted price above the baseline value, and negative where it lowers it. \textit{sqft\_living} shows the widest and most symmetric spread, split almost exactly evenly between the two colours (50.8\% of sales positive), and the split is the expected one: its local attribution tracks the sale's own floor area at Spearman $\rho = 0.989$, so the blue half is the small homes and the pink half the large ones. \textit{grade} is visibly two-lobed---a modest blue group of low-graded homes against a dense pink mass with a long tail reaching $+0.30$ across the full sample ($+99\%$ on price)---and tracks its own feature value just as closely ($\rho = 0.939$). \textit{age}, \textit{condition} and \textit{bathrooms} concentrate more tightly about zero. \textit{view} is the informative exception: although it sits low in the ranking, its attributions are almost entirely one-sided positive and 72\% of its total attribution mass falls on just 5\% of sales, while \textit{waterfront} is effectively null for all but a handful of properties (87\% of its mass on 5\% of sales)---the same small-global/large-local contrast developed for the spatial maps below.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=1\textwidth]{Chapter4/Figs/seattle_feature_maps.png}
+\caption{Spatial distribution of signed local player attributions, Seattle coordinate-excluded branch: per-sale local Ridge coefficients for all eight non-spatial players. Pink indicates that the sale's own value of the player raises its predicted price above the baseline; blue the reverse.}
+\label{fig:sea-localgrid}
+\end{figure}
+\FloatBarrier
+Mapping the local attributions of all eight players (Figure~\ref{fig:sea-localgrid}) shows that this global ranking conceals two quite different kinds of spatial behaviour. The dominant players vary smoothly and region-wide: \textit{sqft\_living} has a coherent east--west structure, commanding its largest positive premium through the Bellevue--Mercer Island--Kirkland corridor (mean $+0.035$ east of Lake Washington in the northern half of the study area) and taking negative local coefficients west of the lake (mean $-0.009$ in the northern half, $-0.012$ in the southern), so that the model prices an additional unit of floor area very differently on the two sides of the lake; \textit{grade} is positive almost everywhere but strongest in the same north-eastern band ($+0.053$, against $+0.012$ in the south-west); and \textit{age}, positive at 74.9\% of sales, is strongest in the central band around the south end of Lake Washington. The lower-ranked players, by contrast, are not uniformly weak so much as \emph{spatially concentrated}: \textit{view} is close to zero across most of the study area and lights up as a thin band along the Puget Sound and Lake Washington shorelines, \textit{waterfront} is effectively null except at a handful of lakefront sales, \textit{bathrooms} holds its negative attributions in a compact Renton--Tukwila--SeaTac cluster, and \textit{sqft\_lot} carries its strongest negative attributions in north-central Seattle, the densest part of the study area (96\% of its 5\% most negative sales fall inside the city). A small share of the global coefficient mass therefore does not imply a small local effect; it can equally reflect a large effect confined to few properties, which is precisely the distinction a global ranking cannot express and a per-player attribution map can. Local fidelity is very high across all 16{,}581 sales (mean $R^2 = 0.984$, median $0.994$, 98.5\% above $0.90$; Table~\ref{tab:eval-localfid}), so these contrasts reflect genuine heterogeneity in the model's local response rather than surrogate noise.
+
+\subsection{Spatial sensitivity (geo branch)}
+\label{sec:sea-geo}
+
+The geo branch resolves where price predictions are most contingent on position. Its players are 100 KMeans groups of sales---individual transactions are not an areal partition, so the coordinates are grouped before masking---and each perturbation moves a random 5--10\% of those groups to the baseline (median) coordinates. Because the response is measured only over the rows actually moved, it is an \emph{intensive} quantity, and the branch therefore ranks groups by the signed coefficient: positive means that masking the group's location shifts its own predictions more than typical, negative that its predictions barely move.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.78\textwidth]{Chapter4/Figs/sea_geo_sensitivity_signed.pdf}
+    \caption{Spatial sensitivity map for the Seattle housing experiment: the signed geo-branch coefficient of each of the 100 spatial groups, drawn on its member sales.}
+    \label{fig:sea-geomap}
+\end{figure}
+
+The resulting surface (Figure~\ref{fig:sea-geomap}) is strongly structured on a north--south axis (Spearman $\rho = -0.64$ with latitude). Sensitivity is highest across south King County---Federal Way, Auburn, Kent and the Des Moines coast, with the top-ranked group \textit{g12} at $+0.043$---and most negative through central and north Seattle, where \textit{g64} (Capitol Hill and the Central District) sits at $-0.044$ and the Ballard--Fremont--Green Lake groups follow closely. Substantively, these southern neighbourhoods are the ones whose predictions move furthest when their properties are relocated to the central baseline coordinates: areas whose price levels the model cannot reproduce from structural attributes alone. The near-zero and negative groups are not \emph{unimportant} locations; they are locations whose members move little relative to the rest of the masked set, which is why the branch reports the signed quantity rather than its magnitude.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.78\textwidth]{Chapter4/Figs/sea_geo_top20.pdf}
+    \caption{The 20 top-ranked geo players drawn in place (3{,}430 sales, 21\% of the sample); the remaining sales are context. This is the set the faithfulness intervention masks and the set the stability test compares as a top-20 Jaccard overlap.}
+    \label{fig:sea-geo-top20}
+\end{figure}
+\FloatBarrier
+The ranking is confirmed by direct intervention rather than by any property of the coalition sampler. Masking the 20 top-ranked groups (Figure~\ref{fig:sea-geo-top20}) produces a Wasserstein shift of $0.331$, against $0.146$ for the mean of 1{,}000 random groups of the same size (95\% interval $0.091$--$0.205$) and $0.019$ for the 20 bottom-ranked groups: an empirical $p = 0.001$, the strongest faithfulness margin of the three Seattle branches (Figure~\ref{fig:sea-att-faith}; Table~\ref{tab:eval-faithfulness}). The surrogate itself remains faithful to the branch response (test $R^2 = 0.924$, weighted $R^2 = 0.922$, inverse kernel), the ranking is reproduced almost exactly across five independently seeded runs (mean rank Spearman $0.996$, top-20\% Jaccard $0.90$), and under the boundary hold-out stability test---retraining the black box with a 166-sale edge cluster removed, then re-admitting it as a new geo player---the retained ranking is preserved (mean Spearman $0.996$, top-20 Jaccard $0.87$) while the re-admitted group enters at rank $41$ of $101$ on average, that is, the branch neither ignores a genuinely new location nor lets it disrupt the existing order. The one run in eight that places the new group inside the top~20 is the southern hold-out anchored on the edge-most sale, which removes a cluster carrying $1.3\times$ the median geo coefficient and so adds back a genuinely expensive location rather than the minor perturbation the test assumes; anchored instead on a quiet southern cluster ($0.5\times$ the median) the same direction returns rank $34$, and across the four quiet-anchored runs the new group averages rank $44$ and never enters the top~20. Figure~\ref{fig:sea-jaccard} gives the distributions behind these two overlap summaries rather than their means alone.
+
+\begin{figure}[htbp]
+    \centering
+    \makebox[\textwidth][c]{\includegraphics[width=170mm]{Chapter4/Figs/sea_jaccard_boxes.pdf}}
+    \caption{Set overlap under the two ATT perturbations, Seattle: the Jaccard distributions
+    behind the summary figures quoted above. The coordinate-excluded branch's top-3 set is
+    identical in all eight hold-out runs; the geo branch's top-20 set overlaps the baseline
+    at a median of $0.905$ under the hold-out and at $0.905$ between independently seeded
+    runs.}
+    \label{fig:sea-jaccard}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{Chapter4/Figs/sea_att_faithfulness.pdf}
+    \caption{ATT faithfulness for the three Seattle branches: the Wasserstein shift produced by masking the top-ranked players, against the mean (and 95\% interval) of 1{,}000 random sets of the same size and against the bottom-ranked set.}
+    \label{fig:sea-att-faith}
+\end{figure}
+\FloatBarrier
+
+\subsection{Location in the global ranking: the coordinate-included branch}
+\label{sec:sea-featb}
+
+The coordinate-included branch reintroduces location---both coordinate columns masked jointly---as a ninth player alongside the eight non-spatial players, and reruns the full SMILE protocol at the same 4{,}000-perturbation budget used throughout. This places location on a common importance scale with the non-spatial players; its absolute-mass global ranking is given in Table~\ref{tab:sea-featb-imp}.
+
+\begin{table}[htbp]
+\centering
+\caption{Coordinate-included branch global player importances (Seattle; nine players including location; absolute Ridge coefficients, share of total coefficient mass).}
+\label{tab:sea-featb-imp}
+\begin{tabular}{lcc}
+\toprule
+Player & $|$Coefficient$|$ & Share \\
+\midrule
+\textbf{location}  & \textbf{0.112} & \textbf{69.9\%} \\
+sqft\_living       & 0.022 & 13.6\% \\
+grade              & 0.018 & 11.4\% \\
+sqft\_lot          & 0.003 & 2.0\% \\
+age                & 0.002 & 1.4\% \\
+view               & 0.002 & 1.1\% \\
+bathrooms          & 0.0005 & 0.3\% \\
+waterfront         & 0.0005 & 0.3\% \\
+condition          & 0.00004 & 0.03\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The result is a striking pattern: location does not merely register a material share, it \emph{dominates} the Seattle ranking outright, holding 69.9\% of the absolute global coefficient mass---nearly three times \textit{sqft\_living} and \textit{grade} combined (13.6\% and 11.4\%). Admitting location as a player also redistributes the pooled mass among the structural players, and unevenly: \textit{condition}'s global coefficient collapses by two orders of magnitude ($0.0040$ to $0.00004$), \textit{age}'s falls fourfold and \textit{bathrooms}' threefold, while \textit{sqft\_living}'s is, if anything, slightly larger than in the coordinate-excluded branch. The players that lose most are those whose pooled contribution was partly standing in for position; the \emph{local} attributions of all of them are essentially unchanged (mean magnitudes within 20\% of Section~\ref{sec:sea-importance} throughout), so what collapses is the share of the pooled response they can claim once the coordinates are on the board, not their effect at individual properties. The branch loses nothing in fidelity for the extra player---if anything it gains, reaching test $R^2 = 0.963$ (weighted $R^2 = 0.963$, Laplace kernel) against $0.918$ for the coordinate-excluded branch (Table~\ref{tab:eval-featb-both})---and its own intervention test confirms the ranking: masking its three top-ranked players shifts the prediction distribution by $0.171$ against a random-triple mean of $0.069$ ($p = 0.036$).
+
+\begin{figure}[t]
+    \centering
+    \makebox[\textwidth][c]{\includegraphics[width=170mm]{Chapter4/Figs/sea_global_feature_importance.pdf}}
+    \caption{Signed global player attributions for the Seattle coordinate-included
+    branch (nine players including location): the net mean local attribution of each
+    player across the sample, with the players in the magnitude order of
+    Table~\ref{tab:sea-featb-imp}. Pink marks a player that raises the predicted price
+    on average, blue one that lowers it; a player whose bar is short relative to its
+    place in that order is one whose local effects cancel. \textit{bathrooms} and
+    \textit{waterfront} are three orders of magnitude below \textit{location} and are
+    drawn at a minimum bar length so that they register at all; every bar is labelled
+    with its exact value.}
+    \label{fig:sea-signed-global}
+\end{figure}
+\FloatBarrier
+
+The absolute-mass ranking captures how \emph{large} each player's contribution is, but not its \emph{direction}. Figure~\ref{fig:sea-signed-global} reports the complementary signed view---the net mean local attribution of each coordinate-included player, with the players left in the magnitude order of Table~\ref{tab:sea-featb-imp} so that the two rankings can be read against each other. Three features stand out. First, location remains the largest attribution by a wide margin in this signed view as well ($-0.140$), and it retains 89\% of its mean magnitude ($0.156$) when the sign is kept; because so little is lost, its contribution is directionally consistent rather than merely large. The negative sign is a statement about the baseline: coordinates are masked to the sample median position (47.58\,N, 122.29\,W, in the central Mercer Island--Seward Park area), and 80.6\% of sales sit at coordinates the model prices \emph{below} that central reference---the median location effect is $-0.124$, or $-25\%$ on price, and the first percentile $-0.379$, or $-58\%$---with a minority of premium Eastside and near-lake locations carrying positive location effects up to $+0.134$ ($+36\%$). \textit{grade} behaves similarly on a smaller scale, its net $+0.032$ preserving 82\% of its magnitude and confirming construction quality as a consistently price-raising attribute. Second, and in sharp contrast, \textit{sqft\_living}---second by absolute importance at 13.6\%---almost vanishes in the signed view (net $+0.007$ against a mean magnitude of $0.058$, 12\% retained): its large local effects are so evenly split between price-raising and price-lowering sales that they nearly cancel in the mean, precisely the wide two-sided spread already visible in the beeswarm of Figure~\ref{fig:sea-beeswarm}. \textit{view} sits at the opposite extreme, its signed net ($+0.005$) coinciding almost exactly with its mean magnitude because its non-zero attributions are nearly all positive. The gap between a player's magnitude and its signed net thus serves as a compact measure of how one-sided its local effects are, adding a directional dimension that the magnitude ranking alone cannot convey.
+
+The coordinate-included branch is also the point at which Geo-SMILE's location attribution can be checked against an external spatial explainer: across all 16{,}581 sales, its per-sale location effect and the GEO component of GeoShapley agree at Spearman $\rho = 0.990$, computed on the same fitted model. The two branches of the Geo-SMILE explanation are, in addition, mutually corroborating: the location effect and the geo-branch sensitivity rank the sample almost identically up to sign (Spearman $-0.952$ signed, $+0.919$ between $|$location effect$|$ and sensitivity), although they are fitted on separate perturbation pools with separate surrogates.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=1.0\textwidth]{Chapter4/Figs/sea_geo_sens_vs_location_effect.pdf}
+    \caption[Location effect versus geo-branch sensitivity across Seattle]{%
+        The local \emph{location effect} on predicted price (left) beside the
+        \emph{geo-branch sensitivity} (right, signed geo coefficient) across the
+        Seattle housing sample. The two agree closely at metro scale but are not
+        interchangeable: the right panel is constant within each of the 100 spatial
+        groups, whereas the left resolves every sale. Two sales in a single group are
+        annotated. Sale~\#9828 (Kirkland) carries a location effect of $+0.081$
+        ($+21\%$ on price, 98th percentile of the sample); sale~\#3681 (Kenmore),
+        5\,km north and in the same group, carries $-0.105$ ($-21\%$, 55th percentile).
+        The geo branch assigns both the same value ($-0.019$, rank 83 of 100).}
+    \label{fig:seattle-effect-vs-sensitivity}
+\end{figure}
+
+Figure~\ref{fig:seattle-effect-vs-sensitivity} separates the two geospatial quantities that Geo-SMILE reports for every property: the \emph{location effect}, a local attribution measuring how much a property's own coordinates shift its own predicted price, and the \emph{geo-branch sensitivity}, a signed measure of how strongly the geo surrogate responds where it sits. The agreement between them at metro scale is a result in its own right---two independently fitted branches recover the same spatial structure---but the two maps answer different questions, and the difference is structural rather than incidental. Geo-branch sensitivity is a group-level quantity: 96.7\% of the variance in the location effect lies between the 100 groups, and the remaining 3.3\% is invisible to the geo branch by construction. The annotated pair makes that residual concrete. Sale~\#9828 in Kirkland and sale~\#3681 in Kenmore fall in the same group, \textit{g48}, and therefore receive one and the same geo coefficient ($-0.019$, rank 83 of 100); yet the coordinate-included branch puts the first at $+0.081$---top 2\% of the sample, its coordinates adding some 21\% to its predicted price---and the second, 5\,km north, at $-0.105$, mid-pack and negative. A stakeholder asking \emph{which parts of the region does this model lean on} is answered by the right panel; one asking \emph{what are this property's coordinates doing to its price} is answered only by the left. Reporting either map in isolation would therefore obscure a real dimension of the model's spatial behaviour, motivating the joint presentation used throughout this section.
+
+Finally, both feature branches are highly reproducible. Across five independently seeded reruns the coordinate-excluded branch recovers its player ranking exactly (mean rank Spearman $1.000$; per-sale local effects at $0.956 \pm 0.003$, top-20\% Jaccard $0.987$) and the coordinate-included branch almost exactly ($0.968$ and $0.954$, Jaccard $0.989$), and under the boundary hold-out test the feature ranking is identical in every direction (top-3 Jaccard $1.000$, Spearman $1.000$)---consistent with location being such a strong, well-separated signal that adding it as a player leaves little room for rank ambiguity elsewhere in the surrogate.
+\FloatBarrier
+
+\subsection{Diagnostic: the choice of locality distance}
+\label{sec:sea-distance}
+
+Every surrogate in this chapter is a Ridge fit weighted by a kernel over a \emph{locality
+distance}: a measure of how far each masked coalition sits from the unperturbed data. The
+pipeline uses cardinality, the share of players masked, which is the simplest available
+choice and the one the SMILE literature assumes. Because that choice is a free parameter
+of the design rather than a property of the data, it is worth asking what it costs. This
+diagnostic re-weights the two Seattle branches under five candidate distances and scores
+each against held-out validation $R^2$, with all three kernels tried for each:
+\emph{cardinality} (the default); the \emph{response} itself, the branch's own Wasserstein
+shift; \emph{Euclidean}, the displacement the masking causes in the standardised data
+(for the geo branch, the mean displacement of the masked units' coordinates); \emph{cosine}, one minus the cosine similarity between the original and
+perturbed data; and a \emph{combined} distance averaging the three data-space measures
+after min--max scaling. Nothing is re-simulated: the mask pools are regenerated from the
+recorded seed, checked against the saved pools, and re-weighted, so the comparison is made
+on exactly the coalitions the reported runs used.
+
+\begin{table}[htbp]
+\centering
+\caption{Locality distance ablation, Seattle: best validation $R^2$ over the three kernels
+for each candidate distance, coordinate-excluded feature branch and geo branch. The kernel
+achieving it is given in brackets. \emph{Cardinality} is the distance used throughout the
+chapter.}
+\label{tab:sea-distance}
+\begin{tabular}{lcc}
+\toprule
+Locality distance & Coordinate-excluded branch & Geo branch \\
+\midrule
+\textbf{Cardinality} (used here) & \textbf{0.9485} (inverse) & \textbf{0.9269} (inverse) \\
+Response ($W_1$) & 0.9457 (inverse) & 0.9219 (inverse) \\
+Euclidean & 0.9490 (inverse) & 0.9253 (inverse) \\
+Cosine & 0.9478 (inverse) & 0.9264 (inverse) \\
+Combined & 0.9486 (inverse) & 0.9262 (inverse) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{Chapter4/Figs/sea_distance_diagnostics.pdf}
+\caption{Locality distance ablation, Seattle: validation $R^2$ for every distance and
+kernel pair, both branches. The axis is zoomed to the data, so the visible spread is
+smaller than it looks: the four data-space distances span only $0.9478$--$0.9490$ in the feature branch and $0.9253$--$0.9269$ in the geo branch.}
+\label{fig:sea-distance}
+\end{figure}
+\FloatBarrier
+
+Three things follow. First, the distance definition barely matters: across the four data-space candidates the best-kernel validation $R^2$ varies by $0.0012$ in the feature branch and $0.0016$ in the geo branch, against fidelity values near $0.95$ and $0.93$. Second, cardinality---the simplest choice, and the one used throughout---is never the loser: it trails the best distance by $0.0005$ in the feature branch and is itself the best in the geo branch. There is therefore no accuracy argument for replacing it with a distance that requires the data matrix to compute. Third, the kernel matters more than the distance, though still slightly: holding the distance fixed, moving between kernels costs up to $0.0109$ (the combined distance in the geo branch), and the inverse kernel wins every row of Table~\ref{tab:sea-distance}, which is the kernel the pipeline selects on validation $R^2$ in any case.
+
+The response-based distance is reported for completeness and should not be adopted. It scores worst of the five in both branches ($0.9457$ and $0.9219$), but the objection to it is structural rather than empirical: weighting each coalition by the response and then regressing that same response uses the answer to decide which points the surrogate should fit well. Its poor showing here is a convenience, not the reason to reject it.
+\FloatBarrier

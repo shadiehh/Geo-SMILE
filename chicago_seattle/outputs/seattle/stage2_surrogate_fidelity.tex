@@ -1,0 +1,33 @@
+\begin{table}[H]
+\centering
+\caption{Stage 2, surrogate fidelity on a fixed perturbation pool, Seattle}
+\label{tab:sel_surrogate_seattle}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Surrogate & $R^2$ & Weighted $R^2$ & RMSE \\
+\midrule
+\multicolumn{4}{l}{\textit{Candidate surrogates}} \\
+Weighted OLS             & 0.9155 & 0.9137 & 0.0044 \\
+Weighted Ridge           & 0.9183 & 0.9160 & 0.0043 \\
+Bayesian ridge           & 0.9158 & 0.9139 & 0.0044 \\
+Linear regression        & 0.9188 & 0.9165 & 0.0043 \\
+Ridge (unweighted)       & 0.9203 & 0.9176 & 0.0042 \\
+Elastic net (weak)       & 0.9111 & 0.9084 & 0.0045 \\
+Random forest            & 0.9905 & 0.9895 & 0.0015 \\
+Hist. grad. boosting     & 0.9887 & 0.9873 & 0.0016 \\
+Kernel ridge (RBF)       & 0.8955 & 0.8958 & 0.0049 \\
+Tweedie GLM              & 0.5209 & 0.5653 & 0.0104 \\
+Poisson GLM              & 0.7241 & 0.7399 & 0.0079 \\
+\midrule
+\multicolumn{4}{l}{\textit{Controls}} \\
+Unweighted OLS           & 0.9188 & 0.9165 & 0.0043 \\
+Ridge alpha = 0          & 0.9155 & 0.9137 & 0.0044 \\
+Shallow tree             & 0.8398 & 0.8373 & 0.0060 \\
+\midrule
+\multicolumn{4}{l}{\textit{Null baseline}} \\
+Null (permuted mean)     & -0.0352 & -0.0310 & 0.0191 \\
+Null (permuted SD)       & 0.0499 & 0.0471 & 0.0014 \\
+\bottomrule
+\end{tabular}
+\end{table}

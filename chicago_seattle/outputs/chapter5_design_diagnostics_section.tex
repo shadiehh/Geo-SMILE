@@ -1,0 +1,377 @@
+\subsection{Design diagnostics: kernel, locality weighting, surrogate and budget}
+\label{sec:evaluation}
+
+Chapter~3 fixes four configuration choices that every result in this chapter rests on: the
+shape of the locality kernel, the distance that drives it, the surrogate family, and the
+size of the perturbation pool. This subsection reports what the two runs say about each of
+them, in both cities and in both reported branches, so that the configuration is shown to
+be selected rather than assumed. Every value below is a \emph{validation} $R^2$: kernel,
+distance and budget are decided on the 20\% validation partition of each branch's coalition
+pool, and the untouched test partition is scored once, for the fidelity figures of
+Section~\ref{sec:att-eval}. The surrogate comparison is the exception and is reported on the
+test partition, since it is a comparison of fitted families rather than a selection made
+during fitting. Two further diagnostics close the subsection: the fidelity of the per-unit
+local surrogates, which every map in this chapter rests on, and faithfulness, the one
+attribution-quality property whose test is an intervention on the ranking rather than a
+property of the surrogate. The coordinate-included diagnostic branch is evaluated separately
+and is not carried here.
+
+\subsubsection{Kernel selection}
+\label{sec:eval-kernel}
+
+The kernel converts a coalition's distance from the unperturbed original into the weight it
+receives in the surrogate fit. Three shapes are compared on the validation partition of each
+branch, and the winner is refitted on train\,+\,validation before the test partition is
+scored.
+
+\begin{table}[htbp]
+\centering
+\caption{Kernel selection: surrogate validation $R^2$ by kernel shape and branch. The
+selected kernel is in bold. The feature branch is the coordinate-excluded one throughout.}
+\label{tab:eval-kernels}
+\small
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{Seattle} & \multicolumn{2}{c}{Chicago} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Kernel & Feature & Geo & Feature & Geo \\
+\midrule
+\textbf{inverse} & \textbf{0.9485} & \textbf{0.9269} & \textbf{0.9885} & \textbf{0.9138} \\
+laplace & 0.9466 & 0.9264 & 0.9871 & 0.9134 \\
+rbf & 0.9428 & 0.9212 & 0.9850 & 0.9119 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The inverse kernel wins all four selections, across two cities, two spatial supports and two
+response definitions, and the RBF weighting of the original SMILE is last in all four. The
+regularity is worth recording precisely because it is uniform; it is not, however, large.
+The whole spread from the best kernel to the worst is 0.0057 in both Seattle branches,
+0.0035 in Chicago's feature branch and 0.0019 in Chicago's geo branch, so the pipeline would
+lose at most six thousandths of validation $R^2$ if the kernel were fixed at the worst of
+the three rather than selected. The selection is therefore a cheap safeguard rather than a
+source of the fidelity reported in Section~\ref{sec:att-eval}.
+
+\subsubsection{Locality weighting}
+\label{sec:eval-distance}
+
+The kernel needs a distance to act on. The deployed weighting uses the SMILE mask
+distance---how far a coalition sits from the unperturbed original, measured on the mask
+itself---which requires no knowledge of the response at weighting time. Four alternatives
+were evaluated against it on the same validation coalitions, each paired with whichever of
+the three kernel shapes serves it best, so that no alternative is handicapped by a kernel
+chosen for a different distance.
+
+\begin{table}[htbp]
+\centering
+\caption{Locality weighting: best validation $R^2$ over the three kernel shapes for each
+candidate distance, by branch. The deployed weighting is shown for reference in the first
+row; $^{\ast}$ marks the best alternative in each branch.}
+\label{tab:eval-distance}
+\small
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{Seattle} & \multicolumn{2}{c}{Chicago} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Distance & Feature & Geo & Feature & Geo \\
+\midrule
+\textit{Deployed (SMILE mask distance)} & \textit{0.9485} & \textit{0.9269} & \textit{0.9885} & \textit{0.9138} \\
+\midrule
+Response ($W_1$) & 0.9457 & 0.9219 & 0.9872 & 0.9136 \\
+Euclidean / weighted mask & 0.9490$^{\ast}$ & 0.9253 & 0.9888$^{\ast}$ & 0.9149$^{\ast}$ \\
+Cosine & 0.9478 & 0.9264$^{\ast}$ & 0.9884 & 0.9139 \\
+Combined & 0.9486 & 0.9262 & 0.9886 & 0.9134 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The locality weighting barely matters, and the table is reported because that is a result
+rather than an absence of one. Within a branch the four alternatives span 0.0033, 0.0045,
+0.0016 and 0.0016 of validation $R^2$; against the deployed weighting, the best alternative
+leads by 0.0005 in Seattle's feature branch, 0.0003 in Chicago's and 0.0011 in Chicago's geo
+branch, and trails by 0.0005 in Seattle's geo branch, where the deployed weighting is
+itself the best cell in the column. Differences of this size are of the same order as what
+the last few hundred coalitions add to the pool (Table~\ref{tab:eval-budget}: 0.0008 or less
+in three of the four branches), so none of them is a reproducible improvement. The deployed
+weighting is retained for the reason it was chosen: it preserves the direct correspondence
+with the original SMILE weighting, and it is computable from the mask alone, before any
+response is known. One secondary regularity supports the previous subsection: the inverse
+kernel is the best shape in 19 of the 20 branch\,$\times$\,distance cells behind this table,
+the single exception being Chicago's geo branch under the Euclidean distance, where the RBF
+kernel wins.
+
+\subsubsection{Surrogate family across weighting schemes}
+\label{sec:eval-surrogate-weighting}
+
+Surrogate family and locality weighting could in principle interact: a family that suits one
+weighting might not suit another, in which case the two choices would have to be made
+together. Table~\ref{tab:eval-surrogates} settles the question by scoring the full surrogate
+menu of Section~\ref{sec:eval-surrogates}---eleven candidates and three deliberately
+degenerate controls---once under the deployed weighting and once under each of the four
+alternatives, on both geo branches. Nothing is re-explained: the coalition masks are rebuilt
+from the seed and checked against each branch's saved pool, and its recorded responses are
+reused, so only the weights and the estimator change from cell to cell.
+
+\begin{table}[htbp]
+\centering
+\caption{Surrogate family $\times$ locality weighting, geo branches: test $R^2$ under the
+deployed weighting and under each alternative distance, each paired with its best kernel.
+The deployed surrogate is in bold. The three control rows are degenerate variants included
+to show that the weighting and the penalty are doing work.}
+\label{tab:eval-surrogates}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccccccc}
+\toprule
+ & \multicolumn{5}{c}{Seattle Geo} & & \multicolumn{5}{c}{Chicago Geo} \\
+\cmidrule(lr){2-6}\cmidrule(lr){8-12}
+Surrogate & Deployed & Resp. & Eucl. & Cos. & Comb. & & Deployed & Resp. & Eucl. & Cos. & Comb. \\
+\midrule
+Weighted OLS & 0.9235 & 0.9233 & 0.9249 & 0.9238 & 0.9229 & & 0.9286 & 0.9288 & 0.9297 & 0.9287 & 0.9282 \\
+\textbf{Weighted Ridge} & \textbf{0.9241} & 0.9232 & 0.9249 & 0.9243 & 0.9237 & & \textbf{0.9291} & 0.9291 & 0.9300 & 0.9293 & 0.9289 \\
+Bayesian ridge & 0.9237 & 0.9233 & 0.9249 & 0.9239 & 0.9232 & & 0.9293 & 0.9290 & 0.9300 & 0.9294 & 0.9291 \\
+Linear regression & 0.9247 & 0.9247 & 0.9247 & 0.9247 & 0.9247 & & 0.9293 & 0.9293 & 0.9293 & 0.9293 & 0.9293 \\
+Ridge (unweighted) & 0.9248 & 0.9248 & 0.9248 & 0.9248 & 0.9248 & & 0.9295 & 0.9295 & 0.9295 & 0.9295 & 0.9295 \\
+Elastic net (weak) & 0.8843 & 0.8701 & 0.8750 & 0.8829 & 0.8848 & & 0.6480 & 0.6374 & 0.6373 & 0.6461 & 0.6496 \\
+Random forest & 0.3856 & 0.3663 & 0.3840 & 0.3898 & 0.3852 & & 0.1577 & 0.1521 & 0.1569 & 0.1580 & 0.1569 \\
+Hist.\ grad.\ boosting & 0.7351 & 0.7165 & 0.7266 & 0.7345 & 0.7421 & & 0.3250 & 0.3330 & 0.3304 & 0.3313 & 0.3320 \\
+Kernel ridge (RBF) & 0.8311 & 0.8208 & 0.8234 & 0.8316 & 0.8376 & & 0.3133 & 0.3031 & 0.2473 & 0.3131 & 0.3182 \\
+Tweedie GLM & 0.8736 & 0.8453 & 0.8733 & 0.8606 & 0.8522 & & 0.9173 & 0.9172 & 0.9205 & 0.9174 & 0.9153 \\
+Poisson GLM & 0.8958 & 0.8814 & 0.8958 & 0.8887 & 0.8842 & & 0.9201 & 0.9200 & 0.9226 & 0.9201 & 0.9183 \\
+\midrule
+Unweighted OLS & 0.9247 & 0.9247 & 0.9247 & 0.9247 & 0.9247 & & 0.9293 & 0.9293 & 0.9293 & 0.9293 & 0.9293 \\
+Ridge $\alpha = 0$ & 0.9235 & 0.9233 & 0.9249 & 0.9238 & 0.9229 & & 0.9286 & 0.9288 & 0.9297 & 0.9287 & 0.9282 \\
+Shallow tree & 0.1322 & 0.1322 & 0.1322 & 0.1322 & 0.1322 & & 0.0687 & 0.0687 & 0.0687 & 0.0687 & 0.0687 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+The two choices do not interact. The five linear rows occupy the top five places in every
+one of the ten columns, and within that family the weighting changes a row's fidelity by at
+most 0.0019 in Seattle and 0.0016 in Chicago, while the choice of family changes it by up to
+0.86 (Chicago geo: 0.9295 for unweighted Ridge against 0.0687 for the shallow-tree control).
+The surrogate can therefore be selected once, on fidelity and interpretability, and the
+weighting chosen separately. The deployed configuration is within 0.0009 of the best cell
+anywhere in the grid: weighted Ridge at $\alpha = 1$ scores 0.9241 in Seattle against a grid
+maximum of 0.9249, and 0.9291 in Chicago against 0.9300, both reached under the Euclidean
+weighting. The rows that ignore the weights entirely---linear regression, unweighted Ridge
+and the two unweighted controls---are constant across the five columns by construction,
+which is the table's internal check that the weights are being applied where they should be.
+
+The non-linear families collapse on both geo pools. Random forest reaches 0.386 in Seattle
+and 0.158 in Chicago, histogram gradient boosting 0.735 and 0.325, and kernel ridge 0.831 and
+0.313, against roughly 0.92 and 0.93 for every linear row. The feature branches inverse the
+picture exactly: on Seattle's 256-mask pool random forest reaches 0.9905 and histogram
+gradient boosting 0.9887 against the deployed Ridge's 0.9183, and on Chicago's 511-mask pool
+0.9989 and 0.9990 against 0.9880. The reading that survives both branches is that the tree
+ensembles are memorising a small discrete mask space rather than recovering additive
+structure: the same random forest, given a pool with 100 or 795 players instead of 8 or 9,
+falls to 42\% of the linear fidelity in Seattle and 17\% of it in Chicago. Neither family yields a coefficient per player in any case,
+which is the requirement that makes the surrogate an attribution method rather than a second
+black box.
+
+\subsubsection{Perturbation budget}
+\label{sec:eval-budget}
+
+The budget test refits the deployed surrogate on the first $n$ training coalitions of an
+existing pool and scores it on the fixed validation partition, so it measures what the pool
+size buys without redrawing perturbations or re-running the black box. Each sweep starts at
+twice the number of players in that branch---the smallest pool that could identify an
+additive coefficient per player---and ends at the full 60\% training partition.
+
+\begin{table}[htbp]
+\centering
+\caption{Perturbation budget: validation $R^2$ against the number of surrogate-training
+coalitions. Each branch's sweep starts at twice its player count and ends at its full
+training partition (153 and 306 coalitions for the feature branches, whose pools saturate at
+256 and 511 distinct masks; 2{,}400 for both geo branches).}
+\label{tab:eval-budget}
+\small
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccccccc}
+\toprule
+Branch & & \multicolumn{8}{c}{Surrogate-training coalitions} \\
+\midrule
+\multirow{2}{*}{Seattle Feature} & Coalitions & 16 & 35 & 55 & 74 & 94 & 113 & 133 & 153 \\
+ & Validation $R^2$ & 0.8264 & 0.9155 & 0.9405 & 0.9453 & 0.9489 & 0.9476 & 0.9477 & 0.9485 \\
+\cmidrule(l){1-10}
+\multirow{2}{*}{Chicago Feature} & Coalitions & 18 & 59 & 100 & 141 & 182 & 223 & 264 & 306 \\
+ & Validation $R^2$ & 0.6019 & 0.9540 & 0.9815 & 0.9855 & 0.9872 & 0.9879 & 0.9887 & 0.9885 \\
+\cmidrule(l){1-10}
+\multirow{2}{*}{Seattle Geo} & Coalitions & 200 & 514 & 828 & 1{,}142 & 1{,}457 & 1{,}771 & 2{,}085 & 2{,}400 \\
+ & Validation $R^2$ & 0.8552 & 0.9135 & 0.9199 & 0.9220 & 0.9244 & 0.9247 & 0.9262 & 0.9269 \\
+\cmidrule(l){1-10}
+\multirow{2}{*}{Chicago Geo} & Coalitions & 1{,}590 & 1{,}705 & 1{,}821 & 1{,}937 & 2{,}052 & 2{,}168 & 2{,}284 & 2{,}400 \\
+ & Validation $R^2$ & 0.8856 & 0.8919 & 0.8946 & 0.8987 & 0.9037 & 0.9074 & 0.9089 & 0.9138 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+The budget a branch needs is set by how many coefficients it has to estimate, not by the
+city. The feature branches converge almost at once: Seattle is within 0.005 of its final
+value from 74 training coalitions and Chicago from 141, and both are flat thereafter, the
+last step moving them by $+0.0008$ and $-0.0001$. Seattle's 100-group geo branch reaches the
+same threshold at 1{,}142 coalitions and gains $+0.0007$ in its last step, so it too is
+effectively converged at the deployed budget. Chicago's per-tract geo branch is the
+exception and the one honest caveat of the design: with 795 coefficients to estimate from
+coalitions that mask 5--10\% of the tracts at a time, it only reaches within 0.005 of its
+final value at 2{,}284 coalitions and still gains $+0.0049$ in the final step, so it is
+plainly still rising where the budget ends. Its reported fidelity is therefore a lower
+bound on what a larger pool would give, and the per-tract standard deviation seen in the
+stability test (Section~\ref{sec:att-stability}) is the same budget limit showing up in the
+ranking. Per-unit sensitivity at areal-unit resolution is attainable, but it is the most
+budget-hungry explanation task in the framework, and this table is what a practitioner
+should size a run against.
+
+\subsubsection{Local fidelity}
+\label{sec:eval-localfid}
+
+Every attribution map in this chapter is drawn from per-unit local surrogates rather than
+from the global fit, so their fidelity is reported separately.
+
+\begin{table}[htbp]
+\centering
+\caption{Local fidelity: the distribution of per-unit surrogate $R^2$ across all units of
+each city (feature branch; the geo branch fits no local surrogates).}
+\label{tab:eval-localfid}
+\small
+\begin{tabular}{lcccccc}
+\toprule
+City & Units & Mean & Median & IQR & Share $> 0.90$ & Minimum \\
+\midrule
+Seattle & 16{,}581 & 0.984 & 0.994 & 0.981--0.997 & 98.5\% & 0.640 \\
+Chicago & 795 & 0.960 & 0.968 & 0.943--0.983 & 94.6\% & 0.712 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+No unit in either city falls below $R^2 = 0.64$, none produced a constant response, and the
+interquartile range is 0.016 wide in Seattle and 0.040 in Chicago. The local surrogates are
+therefore not the weak link in any map: where two units are attributed differently, the
+difference is in the model's local response and not in how well it was approximated.
+
+\subsubsection{Faithfulness}
+\label{sec:eval-faithfulness}
+
+Fidelity asks whether the surrogate reproduces the black box; faithfulness asks whether the
+\emph{ranking} the surrogate produces identifies the players the black box actually relies
+on. It is tested by intervention: the top-$k$ players are masked as a block and the
+resulting Wasserstein shift is compared against 1{,}000 random sets of the same size drawn
+from the same branch, and against the bottom-$k$ set. The empirical $p$ is the share of
+random sets reaching at least the top-$k$ shift, so $0.001$ is the smallest value 1{,}000
+draws can return.
+
+\begin{table}[htbp]
+\centering
+\caption{Faithfulness: the Wasserstein shift from masking the top-$k$ players, against
+1{,}000 random sets of the same size and against the bottom-$k$ set. Shifts are on each
+branch's own response scale and are comparable only within a row block.}
+\label{tab:eval-faithfulness}
+\small
+\begin{tabular}{llcccccc}
+\toprule
+City & Branch & $k$ & Top-$k$ & Random mean & Random 95\% interval & Bottom-$k$ & $p$ \\
+\midrule
+Seattle & Feature & 3 & 0.063 & 0.031 & [0.006, 0.059] & 0.010 & 0.023 \\
+Seattle & Geo & 20 & 0.331 & 0.146 & [0.091, 0.205] & 0.019 & 0.001 \\
+Chicago & Feature & 3 & 0.972 & 0.415 & [0.068, 0.956] & 0.058 & 0.019 \\
+Chicago & Geo & 20 & 1.344 & 0.292 & [0.163, 0.443] & 0.329 & 0.001 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All four branches pass, and the two geo branches pass at the strongest level the test can
+report: masking the 20 top-ranked spatial units moves the prediction distribution 2.3 times
+(Seattle) and 4.6 times (Chicago) as far as the average random set of 20, outside the random
+95\% interval in both cities, with no random draw in 1{,}000 reaching the top-20 shift. The
+feature branches clear the same bar less emphatically ($p = 0.023$ and $0.019$) for a
+structural reason rather than a substantive one: with only eight or nine players, a random
+set of three frequently contains one of the leading players, so the random distribution sits
+close to the top-3 value and its upper tail nearly reaches it---0.956 against a top-3 shift
+of 0.972 in Chicago. The bottom-$k$ column carries one result that should not be read as a
+failure. In Chicago's geo branch the bottom-20 shift (0.329) exceeds the random mean (0.292),
+because that branch ranks by the \emph{signed} coefficient: the bottom of its ranking holds
+the most negative tracts, which are not the least important ones but those whose own
+predictions move least relative to the rest of the masked set, and they are not a null set
+to intervene on. The top-versus-random comparison is the test; the bottom-$k$ column is
+context.
+
+\subsection{Cross-experiment synthesis}
+\label{sec:synthesis}
+
+Because the two experiments are built on an identical Geo-SMILE core, a result that recurs
+in both can be attributed to the framework with more confidence than one observed in a
+single setting. Six surrogates were fitted in total---a feature, a geo and a
+coordinate-included branch in each city---and five regularities run across them.
+
+First, \emph{the same design choices win in almost every selection exercise}. The inverse
+kernel achieves the highest validation fidelity in five of the six branch-level selections
+and in 19 of the 20 branch\,$\times$\,distance cells behind Table~\ref{tab:eval-distance};
+the one exception, Seattle's coordinate-included branch, prefers the Laplace kernel by
+$6\times10^{-6}$ (Table~\ref{tab:eval-featb-both}), a tie in everything but the tie-break.
+The linear surrogate family occupies the top five places in all ten columns of
+Table~\ref{tab:eval-surrogates}, whichever locality weighting drives the kernel, so surrogate
+and weighting can be chosen independently. And the deployed weighting lands within 0.0012 of
+the best alternative in all six branches, and is itself the best cell in two of them. The
+configuration of Chapter~3 is thus empirically selected where it matters and empirically
+shown to concede nothing material where it does not, across two cities, two spatial supports,
+three branch designs and two response definitions.
+
+Second, \emph{fidelity is uniformly high, and it is the budget curve rather than the fidelity
+that distinguishes the branches}. The six test $R^2$ values span 0.918 to 0.988, a range
+narrow enough to suggest the six explanation problems are equally well estimated. They are
+not. Within 0.005 of its final validation fidelity, the feature branches arrive from 74
+(Seattle) and 141 (Chicago) training coalitions, the coordinate-included branches from 141
+and 270, Seattle's 100-group geo branch from 1{,}142, and Chicago's 795-tract geo branch not
+until 2{,}284 of the 2{,}400 available---still gaining $+0.0049$ in its final step
+(Table~\ref{tab:eval-budget}). What sets that ordering is the number of coefficients a branch
+must identify, not the city it belongs to, and a reader who consulted only the test scores
+would miss it entirely.
+
+Third, \emph{the geo branch isolates interpretable spatial structure in both cities}, and in
+both it is complementary to location-as-contribution rather than a substitute for it. South
+King County in Seattle and a sharply localised south-eastern periphery in Chicago are the
+places whose predictions depend most on position in ways the non-spatial covariates cannot
+express. The two quantities the framework reports for every unit---the local location effect
+and the geo-branch sensitivity---track each other at the metro scale (signed Spearman
+$-0.952$ in Seattle, $-0.77$ in Chicago) while diverging unit by unit, and the annotated
+pairs in Sections~\ref{sec:sea-featb} and~\ref{sec:chi-featb} show that neither map can be
+read off the other. Reporting them through separate branches is what makes that difference
+visible instead of averaged away.
+
+Fourth, \emph{the location decomposition tells opposite substantive stories in the two
+cities, through one unchanged protocol}. Readmitted as an explicit player, location claims
+69.9\% of the absolute global coefficient mass in Seattle and ranks first of nine, against
+7.8\% and fifth of ten in Chicago. Three independent measurements agree on that contrast.
+The concentration of the coordinate-included ranking follows it (Hoyer 0.807 against 0.444,
+Table~\ref{tab:eval-featb-both}); the fit itself responds in opposite directions, admitting
+location lifting Seattle's test $R^2$ from 0.918 to 0.963 while lowering Chicago's from
+0.988 to 0.968; and the benchmark comparisons inherit it. Against GeoShapley's joint location
+player, Seattle agrees at $r = 0.991$ with a near-constant offset ($\mathrm{SD} = 0.019$,
+Moran's $I = 0.296$ on the residual); against the summed-coordinate SHAP effect, Chicago
+agrees at $r = 0.833$ with an offset an order of magnitude more variable
+($\mathrm{SD} = 0.153$) and a strongly clustered residual (Moran's $I = 0.744$). Part of that
+gap is the construction difference between a joint location player and two summed coordinate
+attributions; part is the regime, since a signal holding 7.8\% of the mass leaves far more
+room for methods with different baselines to diverge than one holding 69.9\%. The
+architecture presupposes neither answer; it reports whichever the data give, separated from
+the non-spatial attribution.
+
+Fifth, \emph{the evaluation diagnostics behave lawfully across both experiments}. Every one
+of the six branches is faithful by intervention, at $p = 0.001$ in both geo branches and no
+worse than $p = 0.036$ anywhere; the weakest is Seattle's coordinate-included branch, where a
+random triple drawn from nine players contains the dominant location player a third of the
+time, which is a statement about player counts rather than about the ranking. The boundary
+hold-out leaves the feature ranking identical in all eight runs while the re-admitted spatial
+unit enters mid-ranking rather than at the top. Independent seeds reproduce every ranking to
+within a spread one to two orders of magnitude below the coefficients being interpreted, and
+the top-20\% set is identical across all five seeds in all four feature branches. Where the
+two cities differ, they differ in the direction estimation difficulty predicts: Chicago's 795
+per-tract players place a newly added tract at rank 221 with a standard deviation of 146,
+against Seattle's rank 43.5 with a standard deviation of 10, and its geo ranking is the
+looser of the two across seeds (top-20\% Jaccard 0.891 against 0.897, rank Spearman 0.947
+against 0.996). These are the costs of resolution, stated as such, and they delimit which
+claims the per-tract design will support: the sensitivity surface as a whole, yes; the
+precise rank of any single newly added tract, no.

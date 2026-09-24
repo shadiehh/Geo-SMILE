@@ -1,0 +1,17 @@
+Metric,Mean,SD,N_directions
+n_heldout,166.0,0.0,8
+n_retained,16415.0,0.0,8
+feature_jaccard_top3,1.0,0.0,8
+feature_spearman,1.0,0.0,8
+geo_jaccard_top20,0.873235460191982,0.06208123892121909,8
+geo_spearman,0.9963186318631863,0.000534010060563488,8
+geo_added_rank,40.75,21.224985276791124,8
+geo_n_players,101.0,0.0,8
+geo_added_coefficient,0.006174340804060816,0.013752839287855327,8
+geo_added_in_top20,0.125,0.3535533905932738,8
+prediction_spearman_control,1.0,1.18687833744435e-16,8
+anchor_policy,,,0
+anchor_baseline_coefficient,0.0014507775663698502,0.0010082964659602074,4
+heldout_mean_abs_coefficient,0.0028552300291698127,0.004059552597888508,4
+heldout_signal_vs_median,0.5385128863486108,,1
+anchor_boundary_frac,0.2,,1

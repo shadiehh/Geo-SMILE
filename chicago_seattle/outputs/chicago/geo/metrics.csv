@@ -1,0 +1,34 @@
+Branch,Category,Metric,Value
+Geo,Setup,players,795
+Geo,Setup,distinct perturbations,4000
+Geo,Setup,best kernel,inverse
+Geo,Setup,sigma,0.07421383647798742
+Geo,Fidelity,R2,0.9291435641949719
+Geo,Fidelity,Weighted_R2,0.9290345402361693
+Geo,Fidelity,MAE,0.008932613652003074
+Geo,Fidelity,WMAE,0.009045081428984936
+Geo,Fidelity,RMSE,0.011665174687716912
+Geo,Fidelity,WRMSE,0.011849552722234378
+Geo,Sparsity,global hoyer,0.22689725289232843
+Geo,Sparsity,global gini,0.39628111796175114
+Geo,Sparsity,global entropy,6.40608090930863
+Geo,Sparsity,global nonzero,795
+Geo,Sparsity,global n,795
+Geo,Faithfulness (ATT),top_response,1.343956208229065
+Geo,Faithfulness (ATT),bottom_response,0.3288154602050781
+Geo,Faithfulness (ATT),random_mean,0.2918424088478088
+Geo,Faithfulness (ATT),top_minus_random,1.0521137993812562
+Geo,Faithfulness (ATT),top_minus_bottom,1.015140748023987
+Geo,Faithfulness (ATT),empirical_p,0.000999000999000999
+Geo,Faithfulness (ATT),n_random,1000
+Geo,Faithfulness (ATT),random_ci95_low,0.16307299792766566
+Geo,Faithfulness (ATT),random_ci95_high,0.44321676909923546
+Geo,Faithfulness (ATT),k,20
+Geo,Consistency (ATT),variance_mean,6.280537891529994e-07
+Geo,Consistency (ATT),variance_median,5.301989796507774e-07
+Geo,Consistency (ATT),sd_mean,0.0007459597004034046
+Geo,Consistency (ATT),sd_median,0.000728147635889026
+Geo,Consistency (ATT),sd_max,0.0015873486773153214
+Geo,Consistency (ATT),rank_spearman_mean,0.9471976129877083
+Geo,Consistency (ATT),score_pearson_mean,0.980860754534693
+Geo,Consistency (ATT),top_20pct_jaccard_mean,0.890846624172006

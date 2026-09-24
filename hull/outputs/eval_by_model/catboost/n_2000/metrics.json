@@ -1,0 +1,288 @@
+{
+  "n_perturb": 2000,
+  "seed": 42,
+  "elapsed_sec": 193.07325911521912,
+  "accuracy": {
+    "feature": {
+      "accuracy": 0.8,
+      "balanced_accuracy": 0.7749999999999999,
+      "precision": 0.7,
+      "recall": 0.7,
+      "f1": 0.7,
+      "auroc": 0.8500000000000001,
+      "auprc": 0.7867550505050505,
+      "intersection": 7,
+      "overlap_ratio": 0.7,
+      "jaccard_at_k": 0.5384615384615384,
+      "k": 10,
+      "n": 30,
+      "model_ids": [
+        "crime_lag_1",
+        "crime_lag_2",
+        "crime_lag_3",
+        "crime_rolling_mean_3",
+        "crime_rolling_mean_6",
+        "long_term_sick_disabled_pct",
+        "no_qualifications_pct",
+        "owner_occupied_pct",
+        "social_rented_pct",
+        "unemployed_pct_age16plus"
+      ]
+    },
+    "geo": {
+      "accuracy": 0.9285714285714286,
+      "balanced_accuracy": 0.8297297297297297,
+      "precision": 0.7,
+      "recall": 0.7,
+      "f1": 0.7,
+      "auroc": 0.9067567567567567,
+      "auprc": 0.7317567448158345,
+      "intersection": 14,
+      "overlap_ratio": 0.7,
+      "jaccard_at_k": 0.5384615384615384,
+      "k": 20,
+      "n": 168,
+      "model_ids": [
+        "E01012757",
+        "E01012761",
+        "E01012801",
+        "E01012805",
+        "E01012846",
+        "E01012847",
+        "E01012852",
+        "E01012854",
+        "E01012855",
+        "E01012859",
+        "E01012865",
+        "E01012867",
+        "E01012868",
+        "E01012871",
+        "E01012889",
+        "E01012892",
+        "E01012893",
+        "E01012894",
+        "E01012913",
+        "E01033104"
+      ]
+    }
+  },
+  "fidelity": {
+    "feature": {
+      "R2": 0.9826219799408219,
+      "Weighted R2": 0.9790210038215446,
+      "MAE": 0.16791183398012074,
+      "WMAE": 0.1759338702519997,
+      "RMSE": 0.23997384906960328,
+      "WRMSE": 0.2681703362216534,
+      "best_kernel": "laplace",
+      "validation_r2_by_kernel": {
+        "rbf": 0.9839471258308523,
+        "laplace": 0.9839860600620175,
+        "inverse": 0.9839634481457638
+      },
+      "n_masks": 2000,
+      "n_test": 400,
+      "smile_diagnostics_test_r2": 0.9816852872917301,
+      "smile_best_kernel": "inverse"
+    },
+    "geo": {
+      "R2": 0.9199697372525425,
+      "Weighted R2": 0.9354978358503167,
+      "MAE": 0.842748092661078,
+      "WMAE": 0.7875829276857047,
+      "RMSE": 1.5538061990389442,
+      "WRMSE": 1.4964770083725054,
+      "best_kernel": "rbf",
+      "validation_r2_by_kernel": {
+        "rbf": 0.9425282305766716,
+        "laplace": 0.939368820863422,
+        "inverse": 0.9387124760573544
+      },
+      "n_masks": 2000,
+      "n_test": 400,
+      "smile_diagnostics_test_r2": 0.8944718276869857,
+      "smile_best_kernel": "rbf"
+    }
+  },
+  "faithfulness": {
+    "feature": {
+      "branch": "Feature",
+      "k": 10,
+      "top_response": 8.474053359644692,
+      "bottom_response": 1.2223836926391087,
+      "random_mean": 4.310799440936165,
+      "random_ci95_low": 1.3455175950483411,
+      "random_ci95_high": 7.347744225237122,
+      "top_minus_random": 4.163253918708527,
+      "top_minus_bottom": 7.251669667005584,
+      "empirical_p_top_vs_random": 0.000999000999000999,
+      "n_random": 1000
+    },
+    "geo": {
+      "branch": "Geo",
+      "k": 20,
+      "top_response": 19.820951072687095,
+      "bottom_response": 11.647333126081703,
+      "random_mean": 11.974008638951297,
+      "random_ci95_low": 8.262653837622763,
+      "random_ci95_high": 20.57831935795274,
+      "top_minus_random": 7.846942433735798,
+      "top_minus_bottom": 8.173617946605392,
+      "empirical_p_top_vs_random": 0.03996003996003996,
+      "n_random": 1000
+    }
+  },
+  "att_stability": {
+    "n_perturb": 2000,
+    "smile_seed": 42,
+    "baseline": "hull_only_smile_at_this_n",
+    "n_reps": 4,
+    "feature_k": 10,
+    "geo_k": 20,
+    "neighbors": {
+      "north": {
+        "lsoa21cd": "E01012953",
+        "lsoa21nm": "East Riding of Yorkshire 023A",
+        "feature_jaccard": 1.0,
+        "feature_spearman": 0.9991101223581758,
+        "geo_jaccard": 0.9047619047619048,
+        "geo_spearman": 0.9993622223009603,
+        "geo_top20_overlap_n": 19.0,
+        "geo_top19_jaccard": 0.9,
+        "geo_top19_overlap_n": 18.0,
+        "geo_extra_rank": 111.0,
+        "geo_extra_abs_coefficient": 0.40233659421897044,
+        "geo_extra_in_top20": 0.0,
+        "feature_pred_spearman": 1.0,
+        "geo_pred_spearman": 1.0
+      },
+      "east": {
+        "lsoa21cd": "E01013094",
+        "lsoa21nm": "East Riding of Yorkshire 029A",
+        "feature_jaccard": 1.0,
+        "feature_spearman": 0.9995550611790878,
+        "geo_jaccard": 0.9047619047619048,
+        "geo_spearman": 0.9993951235314664,
+        "geo_top20_overlap_n": 19.0,
+        "geo_top19_jaccard": 0.9,
+        "geo_top19_overlap_n": 18.0,
+        "geo_extra_rank": 132.0,
+        "geo_extra_abs_coefficient": 0.2830016915466942,
+        "geo_extra_in_top20": 0.0,
+        "feature_pred_spearman": 1.0,
+        "geo_pred_spearman": 1.0
+      },
+      "south": {
+        "lsoa21cd": "E01013009",
+        "lsoa21nm": "East Riding of Yorkshire 034B",
+        "feature_jaccard": 1.0,
+        "feature_spearman": 0.9977753058954394,
+        "geo_jaccard": 0.9047619047619048,
+        "geo_spearman": 0.9993951235314664,
+        "geo_top20_overlap_n": 19.0,
+        "geo_top19_jaccard": 0.9,
+        "geo_top19_overlap_n": 18.0,
+        "geo_extra_rank": 157.0,
+        "geo_extra_abs_coefficient": 0.06756356303144075,
+        "geo_extra_in_top20": 0.0,
+        "feature_pred_spearman": 1.0,
+        "geo_pred_spearman": 1.0
+      },
+      "west": {
+        "lsoa21cd": "E01013112",
+        "lsoa21nm": "East Riding of Yorkshire 025D",
+        "feature_jaccard": 1.0,
+        "feature_spearman": 0.9991101223581758,
+        "geo_jaccard": 0.9047619047619048,
+        "geo_spearman": 0.9994103087147769,
+        "geo_top20_overlap_n": 19.0,
+        "geo_top19_jaccard": 0.9,
+        "geo_top19_overlap_n": 18.0,
+        "geo_extra_rank": 143.0,
+        "geo_extra_abs_coefficient": 0.19566828628315072,
+        "geo_extra_in_top20": 0.0,
+        "feature_pred_spearman": 1.0,
+        "geo_pred_spearman": 1.0
+      }
+    },
+    "feature": {
+      "top_k_jaccard_mean": 1.0,
+      "top_k_jaccard_std": 0.0,
+      "spearman_mean": 0.9988876529477198,
+      "spearman_std": 0.0006674082313681551
+    },
+    "geo": {
+      "top_k_jaccard_mean": 0.9047619047619048,
+      "top_k_jaccard_std": 0.0,
+      "spearman_mean": 0.9993906945196674,
+      "spearman_std": 1.7568552721627394e-05
+    }
+  },
+  "att_consistency": {
+    "n_perturb": 2000,
+    "n_repeats": 5,
+    "seed_base": 100,
+    "seeds": [
+      100,
+      101,
+      102,
+      103,
+      104
+    ],
+    "feature": {
+      "Rank Spearman Mean": 0.904916573971079,
+      "Rank Spearman Std": 0.0193812102186137,
+      "Score Pearson Mean": 0.9996146749386678,
+      "Score Pearson Std": 4.7926305067495925e-05,
+      "Top-20% Jaccard Mean": 1.0,
+      "Top-20% Jaccard Std": 0.0,
+      "Fidelity R2 Mean": 0.9819963974651508,
+      "Fidelity R2 Std": 0.000953958605782019
+    },
+    "geo": {
+      "Rank Spearman Mean": 0.881458385005138,
+      "Rank Spearman Std": 0.011282696180651893,
+      "Score Pearson Mean": 0.9941378341403532,
+      "Score Pearson Std": 0.0005025339093407973,
+      "Top-20% Jaccard Mean": 0.7017194487155977,
+      "Top-20% Jaccard Std": 0.054399001168222466,
+      "Fidelity R2 Mean": 0.9427764125235985,
+      "Fidelity R2 Std": 0.009901384843364848
+    }
+  },
+  "smile_diagnostics": {
+    "feature": {
+      "best_kernel": "inverse",
+      "validation_r2_by_kernel": {
+        "rbf": 0.9814834769743025,
+        "laplace": 0.9815220750822028,
+        "inverse": 0.9816135329275762
+      },
+      "test_r2": 0.9816852872917301,
+      "n_unique_masks": 2000,
+      "response": "wasserstein_1_prediction_distribution",
+      "kernel_distance": "hamming_fraction_features_masked"
+    },
+    "geo": {
+      "method": "per_lsoa_location_masking_no_kmeans",
+      "n_spatial_units": 168,
+      "n_perturbations": 2000,
+      "n_sampled_lsoas": 168,
+      "n_extra_lsoas": 0,
+      "extra_inclusion_rate": 0.0,
+      "min_lsoas_per_perturbation": 5,
+      "max_lsoas_per_perturbation": 10,
+      "best_kernel": "rbf",
+      "validation_r2_by_kernel": {
+        "rbf": 0.9328869494367503,
+        "laplace": 0.9298516427167287,
+        "inverse": 0.9293526862668253
+      },
+      "test_r2": 0.8944718276869857,
+      "response": "wasserstein_1_on_affected_lsoa_month_predictions",
+      "kernel_distance": "fraction of frozen Hull LSOAs masked",
+      "perturbation": "replace easting/northing of selected LSOAs with training median",
+      "extra_perturbation": "none"
+    }
+  }
+}

@@ -1,0 +1,67 @@
+\section{Conclusion}
+\label{sec:summary5}
+
+This chapter applied Geo-SMILE to two published benchmark settings, property prices in
+Seattle ($n = 16{,}581$ sales) and ride-hailing demand in Chicago ($n = 795$ census tracts),
+using the same XGBoost black box and weighted Ridge surrogate in both, and explaining every
+unit rather than a sample. The surrogates reproduce the black-box removal response with high
+held-out fidelity in every branch, from $R^2 = 0.918$ to $0.988$
+(Table~\ref{tab:benchmark_selected_surrogate}), and the per-unit local surrogates that every
+map rests on are stronger still (median $R^2 = 0.994$ in Seattle and $0.968$ in Chicago,
+Table~\ref{tab:eval-localfid}), so the attributions reported here describe the fitted models
+rather than surrogate error.
+
+The coordinate-excluded branch recovers interpretable and reproducible feature attributions
+in both cities. Construction grade and living area dominate the Seattle model, and mean trip
+distance and educational attainment the Chicago model. The local attributions add what a
+global ranking cannot: players with a negligible global share, such as \textit{view} and
+\textit{waterfront} in Seattle or vehicle ownership in Chicago, can carry large effects
+concentrated in a small number of units. Against external Shapley benchmarks computed from
+the same fitted models, these attributions agree strongly in signed terms: mean signed
+Pearson 0.912 against GeoShapley primary effects in Seattle, rising to 0.961 against the
+estimand-matched primary-plus-synergy effects, and 0.944 against Li (2022) TreeSHAP in
+Chicago. Where the methods diverge, the divergence is identifiable rather than random, most
+clearly a near-constant offset for job entropy in Chicago that leaves the ordering of tracts
+intact while reversing the sign of many.
+
+For location, the coordinate-included branch's joint location player agrees closely with both
+external references. In Seattle it matches GeoShapley's joint location effect at $r = 0.991$,
+differing by a near-constant offset attributable to the reference point; in Chicago it
+matches the summed-coordinate SHAP effect at $r = 0.833$, with a larger and spatially
+clustered divergence consistent with the difference in how the two methods construct
+location. The two cities give opposite answers to how much location matters, 69.9\% of the
+global coefficient mass in Seattle against 7.8\% in Chicago, and the same protocol reports
+both without adjustment. The geo branch provides a second, differently constructed view: a
+sensitivity surface that recovers the same broad spatial structure as the location player
+(signed Spearman $-0.952$ in Seattle, $-0.77$ in Chicago) while identifying where predictions
+depend most on position, from south King County to a tract-level hotspot on Chicago's
+south-eastern periphery. The annotated cases in both cities show that the two quantities
+cannot be read off each other, which is the empirical justification for reporting them
+through separate branches.
+
+The evaluation supports those readings on its own terms rather than by assertion.
+Every branch is faithful by intervention---masking the top-ranked players moves the
+prediction distribution two to five times as far as the average random set of the same size,
+at $p = 0.001$ in both geo branches (Table~\ref{tab:eval-faithfulness}). Both rankings
+survive a change to the study area: across eight boundary hold-out runs the feature ranking
+is identical in every direction and a re-admitted spatial unit enters at mean rank 43.5 of
+101 in Seattle and 221.2 of 795 in Chicago, never inside the top 20
+(Table~\ref{tab:att-stability}). Independent seeds reproduce every ranking to within a
+spread one to two orders of magnitude below the coefficients being interpreted. The design
+diagnostics point the same way: the inverse kernel wins five of the six branch selections,
+the locality weighting changes validation fidelity by at most 0.0012, and the linear surrogate family
+occupies the top five places under every weighting scheme on both geo branches, while the
+tree ensembles that dominate the small feature mask spaces collapse on the geo pools, random
+forest falling to 42\% of the linear fidelity in Seattle and 17\% of it in Chicago.
+
+Three limits apply, and the first two are properties of the exercise rather than of the
+framework. Agreement with an external explainer is evidence of consistency, not of
+correctness, since no ground-truth attributions exist for either dataset, which is also why
+attribution accuracy is absent from the evaluation. Statistics computed on absolute values
+are sensitive to the choice of reference point, as the location and job-entropy comparisons
+show; the reference point is stated wherever such a statistic is reported. The third limit
+is specific and measurable: Chicago's per-tract geo branch, with 795 coefficients estimated
+from a 2{,}400-coalition training partition, is still gaining fidelity where the budget ends
+(Table~\ref{tab:eval-budget}), and the same shortage shows up as the wide spread in where a
+newly added tract lands. The sensitivity surface as a whole is well supported; the precise
+rank of any single tract within it is not, and no claim in this chapter rests on one.

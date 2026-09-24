@@ -1,0 +1,28 @@
+{
+  "feature": {
+    "branch": "Feature",
+    "k": 10,
+    "top_response": 6.32147773242733,
+    "bottom_response": 2.104961293949354,
+    "random_mean": 3.7327328719543464,
+    "random_ci95_low": 1.9800852353302734,
+    "random_ci95_high": 5.983705534884854,
+    "top_minus_random": 2.5887448604729837,
+    "top_minus_bottom": 4.216516438477976,
+    "empirical_p_top_vs_random": 0.00999000999000999,
+    "n_random": 1000
+  },
+  "geo": {
+    "branch": "Geo",
+    "k": 20,
+    "top_response": 15.104525118069592,
+    "bottom_response": 7.034507404208643,
+    "random_mean": 7.5469005430791665,
+    "random_ci95_low": 5.152228269767141,
+    "random_ci95_high": 10.32635535848878,
+    "top_minus_random": 7.557624574990426,
+    "top_minus_bottom": 8.070017713860949,
+    "empirical_p_top_vs_random": 0.000999000999000999,
+    "n_random": 1000
+  }
+}

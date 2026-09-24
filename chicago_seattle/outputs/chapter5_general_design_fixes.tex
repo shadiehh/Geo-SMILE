@@ -1,0 +1,147 @@
+% =====================================================================
+% Drop-in replacements for two blocks in \section{General Design}.
+% Both were computed under the superseded Chicago geo design (100 KMeans
+% groups); the current run gives one player per census tract, 795 in total.
+% Verified against outputs/chicago/geo/{surrogate_comparison,convergence}.csv
+% by chapter5_diagnostics_audit.py.
+% =====================================================================
+
+
+% ---------------------------------------------------------------------
+% (1) REPLACES tab:chicago_surrogate_menu AND the paragraph after it.
+%     Only the two Geo columns change; the Feature columns were current.
+% ---------------------------------------------------------------------
+
+\begin{table}[H]
+\centering
+\caption{Chicago surrogate-fidelity comparison for the coordinate-excluded
+Feature and Geo branches. The Geo branch uses one player per census tract
+(795 players).}
+\label{tab:chicago_surrogate_menu}
+\small
+\setlength{\tabcolsep}{5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccc}
+\toprule
+& &
+\multicolumn{2}{c}{Coordinate-excluded Feature} &
+\multicolumn{2}{c}{Geo} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Role & Surrogate &
+$R^2$ & Weighted $R^2$ &
+$R^2$ & Weighted $R^2$ \\
+\midrule
+
+\multirow{11}{*}{Candidate}
+& Weighted OLS
+& 0.9878 & 0.9883
+& 0.9286 & 0.9289 \\
+
+& \textbf{Weighted Ridge}
+& \textbf{0.9880} & \textbf{0.9887}
+& \textbf{0.9291} & \textbf{0.9290} \\
+
+& Bayesian ridge
+& 0.9878 & 0.9883
+& 0.9293 & 0.9289 \\
+
+& Linear regression
+& 0.9875 & 0.9880
+& 0.9293 & 0.9291 \\
+
+& Ridge (unweighted)
+& 0.9879 & 0.9884
+& 0.9295 & 0.9291 \\
+
+& Elastic net (weak)
+& 0.9870 & 0.9878
+& 0.6480 & 0.6428 \\
+
+& Random forest
+& 0.9989 & 0.9988
+& 0.1577 & 0.1569 \\
+
+& Hist.\ grad.\ boosting
+& 0.9990 & 0.9989
+& 0.3250 & 0.3222 \\
+
+& Kernel ridge (RBF)
+& 0.9732 & 0.9762
+& 0.3133 & 0.3088 \\
+
+& Tweedie GLM
+& 0.7860 & 0.8165
+& 0.9173 & 0.9198 \\
+
+& Poisson GLM
+& 0.8863 & 0.8983
+& 0.9201 & 0.9221 \\
+
+\midrule
+
+\multirow{3}{*}{Control}
+& Unweighted OLS
+& 0.9875 & 0.9880
+& 0.9293 & 0.9291 \\
+
+& Ridge $\alpha=0$
+& 0.9878 & 0.9883
+& 0.9286 & 0.9289 \\
+
+& Shallow tree
+& 0.9197 & 0.9188
+& 0.0687 & 0.0691 \\
+
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Chicago reproduces the same branch-dependent pattern as Seattle, and far more
+sharply, because its Geo branch estimates one coefficient per census tract
+rather than one per group. Histogram gradient boosting and random forest
+achieve $R^2=0.9990$ and $0.9989$ on the coordinate-excluded Feature branch,
+where the mask space has only 511 distinct points, but on the 795-player Geo
+branch they fall to $0.3250$ and $0.1577$; the weak elastic net and kernel
+ridge collapse with them, to $0.6480$ and $0.3133$. The principal linear
+estimators are unaffected by the change of branch, remaining tightly grouped
+at $R^2=0.929$--$0.930$ for Geo while retaining approximately $0.988$ Feature
+fidelity. The two GLMs are the only non-linear candidates that hold up on the
+Geo branch ($0.9173$ and $0.9201$), but they attribute on a log link rather
+than on the response scale, so their coefficients are not interchangeable with
+the Ridge attributions reported throughout this chapter.
+
+
+% ---------------------------------------------------------------------
+% (2) REPLACES the whole \subsection{Surrogate convergence}, including
+%     tab:eval-convergence and tab:eval-convergence-geo. The Chicago Geo
+%     row of the latter was from the superseded design; the budget sweep
+%     is now reported once, in Table~\ref{tab:eval-budget}, so the two
+%     copies cannot drift apart again.
+% ---------------------------------------------------------------------
+
+\subsection{Surrogate convergence}
+\label{sec:eval-convergence}
+
+The perturbation budget is analysed separately from the final held-out
+fidelity. Because every pool is divided 60/20/20 into surrogate-training,
+validation and test partitions, the coalition counts in that analysis refer to
+the 60\% training partition rather than to the generated pool, and the values
+it reports are validation figures: the deployed surrogate is refitted on the
+first $n$ training coalitions and scored on the fixed validation partition.
+They are therefore not comparable with the test values of
+Table~\ref{tab:benchmark_selected_surrogate}, which are computed once on the
+untouched partition after the complete specification has been fixed.
+
+The budget a branch needs is set by the number of coefficients it must
+identify rather than by the city, so the branches converge at very different
+pool sizes and each sweep begins at twice its own player count---16 and 18
+coalitions for the feature branches, 200 for Seattle's 100 spatial groups and
+1{,}590 for Chicago's 795 tracts. A single shared axis would misrepresent
+them, so the full sweep is reported once, in Table~\ref{tab:eval-budget},
+rather than duplicated here. In summary: the feature branches are within 0.005
+of their final validation fidelity from 74 (Seattle) and 141 (Chicago)
+training coalitions and flat thereafter; Seattle's geo branch reaches the same
+threshold at 1{,}142 coalitions; and Chicago's per-tract geo branch does not
+reach it until 2{,}284 of the 2{,}400 available, and is still gaining
+$+0.0049$ in its final step. That last branch is the only one whose reported
+fidelity should be read as a lower bound on what a larger pool would give.

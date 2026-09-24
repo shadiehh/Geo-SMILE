@@ -1,0 +1,45 @@
+property,branch,metric,chicago,seattle
+Fidelity,Feature-A,held-out R2,0.98798711572446,0.9183447224047581
+Fidelity,Feature-A,held-out weighted R2,0.9886793550602839,0.9159821962237076
+Fidelity,Feature-A,held-out WMAE,0.025115291815808,0.003477087326034349
+Fidelity,Feature-A,held-out WRMSE,0.03034235903714444,0.004348413736891128
+Fidelity,Feature-A,median local R2,0.9682593927542439,0.9935727192843689
+Fidelity,Feature-B,held-out R2,0.9683666436684835,0.9630672767436372
+Fidelity,Feature-B,held-out weighted R2,0.9683804778548672,0.9629401065819475
+Fidelity,Feature-B,held-out WMAE,0.037857773617176585,0.010071648415360613
+Fidelity,Feature-B,held-out WRMSE,0.050572024305729726,0.012082234513339046
+Fidelity,Feature-B,median local R2,0.9595563345102015,0.9917466514299582
+Fidelity,Geo,held-out R2,0.9291435641949719,0.9240953396951632
+Fidelity,Geo,held-out weighted R2,0.9290345402361693,0.9220818410136544
+Fidelity,Geo,held-out WMAE,0.009045081428984936,0.009763234921263863
+Fidelity,Geo,held-out WRMSE,0.011849552722234378,0.014380237546366678
+Faithfulness,Feature-A,top-3 minus random-3 response,0.5565613529421248,0.03225051063539668
+Faithfulness,Feature-A,top-3 minus bottom-3 response,0.9135617801978153,0.05354959028246435
+Faithfulness,Feature-A,"empirical p (1,000 random draws)",0.01898101898101898,0.022977022977022976
+Faithfulness,Feature-B,top-3 minus random-3 response,0.546594894288621,0.101755620825428
+Faithfulness,Feature-B,top-3 minus bottom-3 response,0.823118473748741,0.16063782809460941
+Faithfulness,Feature-B,"empirical p (1,000 random draws)",0.017982017982017984,0.03596403596403597
+Faithfulness,Geo,"empirical p (1,000 random draws)",0.000999000999000999,0.000999000999000999
+Faithfulness,Geo,top-20 minus random-20 response,1.0521137993812562,0.185637886179423
+Faithfulness,Geo,top-20 minus bottom-20 response,1.015140748023987,0.3126106416426653
+Consistency,Feature-A,"across-seed SD, mean over players",0.0015420471484594532,0.00028190632738722405
+Consistency,Feature-A,"across-seed SD, max over players",0.0024170518828081733,0.00039823393165779947
+Consistency,Feature-A,mean pairwise rank Spearman,0.99,1.0
+Consistency,Feature-A,mean pairwise top-20 pct Jaccard,1.0,1.0
+Consistency,Feature-A,"local effects, mean rank Spearman",0.9941484186027146,0.9559960112461174
+Consistency,Feature-B,"across-seed SD, mean over players",0.0016950298329451868,0.000524233871234152
+Consistency,Feature-B,"across-seed SD, max over players",0.002802091881271832,0.0008138326514804759
+Consistency,Feature-B,mean pairwise rank Spearman,0.9878787878787879,0.9683333333333334
+Consistency,Feature-B,mean pairwise top-20 pct Jaccard,1.0,1.0
+Consistency,Feature-B,"local effects, mean rank Spearman",0.9956046131035967,0.9542450303529595
+Consistency,Geo,"across-seed SD, mean over players",0.0007459597004034046,0.0009786633643176041
+Consistency,Geo,"across-seed SD, max over players",0.0015873486773153214,0.0022131230023080557
+Consistency,Geo,mean pairwise rank Spearman,0.9471976129877083,0.9959315931593158
+Consistency,Geo,mean pairwise top-20 pct Jaccard,0.890846624172006,0.8969696969696971
+Stability,Geo,"rank Spearman, mean of 4 directions",0.9531476197345568,0.9960396039603959
+Stability,Geo,"top-20 Jaccard, mean of 4 directions",0.7786561264822134,0.8831168831168831
+Stability,Geo,"added player's rank, mean of 4 directions",221.25,38.0
+Stability,Geo,directions where the added player enters the top 20,0.0,1.0
+Stability,Feature,"top-3 Jaccard, mean of 4 directions",1.0,1.0
+Stability,Feature,"rank Spearman, mean of 4 directions",1.0,1.0
+Stability,Both,units held out per direction,1.0,166.0

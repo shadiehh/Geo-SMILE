@@ -1,0 +1,16 @@
+# secrets
+.env
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+*.egg-info/
+
+# LLM response cache written by the Hull dashboard
+hull/outputs/dashboard_llm_cache/
+
+# OS / Office lock files
+.DS_Store
+~$*

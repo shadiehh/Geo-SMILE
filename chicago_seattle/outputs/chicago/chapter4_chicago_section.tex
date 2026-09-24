@@ -1,0 +1,196 @@
+% =====================================================================
+% Experiment II: Chicago ride-hailing demand
+% Rewritten against the geosmile_v3 Chicago run (outputs/chicago/...):
+%   795 census tracts, XGBoost black box, 4,000 perturbations per branch,
+%   geo branch = ONE PLAYER PER TRACT (no clustering), ranked by the SIGNED
+%   coefficient. Supersedes the k=100 KMeans / |coef| figures and numbers.
+% Figures: geosmile_v3/outputs/chicago/chapter4_figs/ -> Chapter5/Figs/
+% =====================================================================
+\section{Experiment II: Chicago ride-hailing demand}
+\label{sec:chicago}
+
+The second experiment applies the identical protocol to a Chicago ride-hailing demand model estimated over 795 census tracts (XGBoost on nine socio-economic and built-environment predictors and the two centroid coordinates; test $R^2 = 0.794$, MAE $0.603$ in log trips, on 159 held-out tracts). The setting differs from Seattle in both its units and its spatial resolution, and in that location is expected to matter but not to dominate---a useful contrast for testing whether the dual-branch design behaves sensibly when position is one competing driver among many rather than the leading one. The section mirrors the Seattle structure stage for stage: local attribution across the nine non-spatial players (Section~\ref{sec:chi-importance}), the per-tract geo-branch sensitivity surface (Section~\ref{sec:chi-geo}), and the coordinate-included global ranking that positions location among the non-spatial players (Section~\ref{sec:chi-featb}). Each branch draws the same 4{,}000 perturbations used throughout, and every one of the 795 tracts is explained.
+
+\subsection{Player importance and local attribution}
+\label{sec:chi-importance}
+
+With location removed to the geo branch, the Chicago coordinate-excluded branch attributes the removal response across the nine socio-economic and built-environment players. Mean trip distance (\textit{TripMiles\_mean}, 34.9\% of the absolute global coefficient mass) and educational attainment (\textit{pct\_bachelorORhigher}, 30.0\%) dominate, followed by the young-adult share (\textit{pct\_18to34}, 12.7\%) and the shared-trip proportion (\textit{pct\_share}, 12.5\%) in a near tie, with population density (4.1\%), ethnic composition (3.1\%) and job entropy (2.5\%) contributing modestly and network density (0.2\%) and vehicle ownership (0.01\%) all but absent from the pooled response.
+
+Relative to the earlier single-branch design, the leading pair is unchanged, while \textit{pct\_18to34} edges ahead of \textit{pct\_share} once location's share of the response is no longer distributed among the players---evidence that the joint treatment of location in a single surrogate was partially absorbing variance that belongs to the demographic covariates. The ranking is confirmed by intervention rather than by inspection: masking the three top-ranked players shifts the prediction distribution by $0.972$ in Wasserstein distance, against $0.415$ for the mean of 1{,}000 random triples and $0.058$ for the three bottom-ranked players (empirical $p = 0.019$; Figure~\ref{fig:chi-att-faith}). The branch surrogate is the most faithful of the six fitted across the two cities (test $R^2 = 0.988$, weighted $R^2 = 0.989$, inverse kernel).
+
+\begin{figure}[htbp]
+\centering
+\makebox[\textwidth][c]{\includegraphics[width=170mm]{Chapter5/Figs/Local_FI_chicago_location_excluded.pdf}}
+\caption{Beeswarm summary of signed local player attributions, Chicago coordinate-excluded branch (nine non-spatial players; location is withheld from the maskable set and handled separately by the geo branch). Each point is one of the 795 census tracts, positioned by its signed local attribution; pink marks a tract where the player's own value raises predicted demand above the baseline, blue where it lowers it.}
+\label{fig:chi-beeswarm}
+\end{figure}
+\FloatBarrier
+
+The signed per-tract local attributions (Figure~\ref{fig:chi-beeswarm}) show the direction and the tract-to-tract spread of each player's effect, ordered top to bottom by the magnitude of that local effect. \textit{TripMiles\_mean} and \textit{pct\_bachelorORhigher} show the widest two-sided spread (mean $|$effect$|$ $0.46$ and $0.45$, reaching $\pm 1.5$--$2.0$), while the remaining players narrow progressively toward \textit{log\_population\_den}, \textit{pct\_white} and \textit{network\_den}, whose effects stay tightly clustered near zero. Two departures from the global ranking matter. \textit{job\_entropy} is strongly one-sided: only 28\% of tracts take a positive attribution, and the player retains 81\% of its magnitude when the sign is kept, so its modest global share understates a consistent, directional effect. \textit{pct\_no\_vehicle} is the starker case---it holds 0.01\% of the global coefficient mass, effectively nothing, yet its mean local magnitude ($0.131$) is the fifth largest of the nine and 71\% of tracts take a positive attribution. This is the small-global/large-local pattern of Section~\ref{sec:sea-importance} in its most extreme form: a player that the pooled response cannot see at all, but that moves individual tracts substantially. \textit{network\_den} is the least influential player on both scales, and is also the most concentrated---39\% of its total attribution mass falls on 5\% of tracts. Local fidelity is high across all 795 tracts (mean $R^2 = 0.960$, median $0.968$), so these contrasts are properties of the model's local response rather than of the surrogate.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{Chapter5/Figs/geosmile_feature_effects_chicago_3x3.png}
+  \caption[Geo-SMILE local feature effects, Chicago]{Geo-SMILE local feature effects for the Chicago ride-hailing demand model: the per-tract local Ridge coefficient of each of the nine non-spatial players across the 795 tracts, in target units (contribution to predicted log trip demand relative to the median feature value). Pink is a positive and blue a negative local effect; colour scales are player-specific and symmetric at the 98th percentile of $|$value$|$. These are model attributions, not causal effects.}
+  \label{fig:geosmile-chicago-effects}
+\end{figure}
+\FloatBarrier
+
+Mapping those attributions (Figure~\ref{fig:geosmile-chicago-effects}) shows that the two leading players are spatially organised in quite different ways. \textit{TripMiles\_mean} follows a sharp core--periphery gradient---its local coefficient falls monotonically with distance from the Loop (Spearman $\rho = -0.82$), positive through the central and near-north tracts and negative across the outlying ones---so that the model reads average trip length as a demand signal downtown and as a demand penalty at the edge. \textit{pct\_bachelorORhigher} and \textit{pct\_18to34} follow weaker versions of the same pattern, tilted north ($\rho = +0.43$ and $+0.26$ with latitude). The lower-ranked players invert it: \textit{pct\_white} and \textit{pct\_no\_vehicle} take their strongest positive attributions in the southern tracts ($\rho = -0.49$ and $-0.23$ with latitude), and \textit{job\_entropy} its strongest in the far south. A global ranking cannot express this, and the maps make clear that the players the pooled response ranks lowest are not weak everywhere---they are concentrated where the leading pair is weakest.
+
+\FloatBarrier
+
+\subsection{Spatial sensitivity (Geo branch)}
+\label{sec:chi-geo}
+
+As in Seattle, the geo branch isolates where predicted demand is most contingent on spatial position, but here at the finest resolution the data allow. Census tracts are already an areal partition of the city, so no intermediate clustering is needed or wanted: each of the 795 tracts is its own player, and a perturbation neutralises the centroid coordinates of a random 5--10\% of them, implementing the polygon-based geo-perturbation of Chapter~3 one tract at a time. As in Seattle the response is measured over the moved tracts only, so the branch ranks by the signed coefficient---positive where masking a tract's position moves its own predictions more than typical, negative where they barely move.
+
+\begin{figure}[htbp]
+\centering
+\makebox[\textwidth][c]{\includegraphics[width=170mm]{Chapter5/Figs/chi_geo_sensitivity_signed.pdf}}
+\caption{Geo-branch spatial sensitivity per census tract (Chicago): the signed per-tract Ridge coefficient, one coefficient for each of the 795 spatial units with no intermediate clustering.}
+\label{fig:chi-geomap}
+\end{figure}
+
+The sensitivity surface (Figure~\ref{fig:chi-geomap}) is low and even across most of the city---the per-tract coefficient runs from $-0.012$ to $+0.028$ with a median of $-0.002$---and rises in two places. The far south-east, comprising Hegewisch, East Side and South Deering, is the most sensitive district by zone mean ($+0.005$, against a city median of $-0.002$) and holds the four highest-ranked tracts and the maximum of $+0.028$; it is also the most polarised, supplying five of the twenty most negative tracts as well. The north and north-west side---Avondale, Logan Square, Lakeview, Lincoln Square---contributes twelve of the twenty highest-ranked tracts, though on a much larger base of 320, and one further pocket sits on the south-west boundary. The consistently lowest coefficients belong to the central and west-side tracts around the Loop and Near North Side, which supply twelve of the twenty most negative. The south-eastern extreme is the instructive one: these are tracts whose position at the industrial periphery, remote from the demand core, does the explanatory work that the socio-economic covariates cannot, and relocating them to the central baseline changes their predicted demand more than anywhere else in Chicago. It is worth stating what the surface is \emph{not}, however: the relationship between sensitivity and distance from the Loop is weak and non-monotone ($\rho = -0.13$), so this is a specific peripheral cluster plus scattered inner pockets, not the smooth core--periphery gradient that \textit{TripMiles\_mean} traces in Figure~\ref{fig:geosmile-chicago-effects}. Because sensitivity is estimated per tract rather than per cluster, the hotspot boundary is resolved at the level of individual tracts.
+
+Masking the 20 top-ranked tracts produces a Wasserstein shift of $1.344$, against $0.292$ for the mean of 1{,}000 random sets of the same size (95\% interval $0.163$--$0.443$) and $0.329$ for the 20 bottom-ranked tracts, an empirical $p = 0.001$: the widest faithfulness margin of either city (Figure~\ref{fig:chi-att-faith}). The surrogate is faithful to the branch response (test $R^2 = 0.929$, weighted $R^2 = 0.929$) and the ranking reproduces across five independently seeded runs (mean rank Spearman $0.947$). The boundary hold-out stability test is the one place where the per-tract design shows its cost: removing a single edge tract, retraining the black box and re-admitting that tract as a new player leaves the retained ranking essentially intact (mean Spearman $0.956$, top-20 Jaccard $0.76$), but the re-admitted tract itself lands at rank $328$ of $795$ on average with a standard deviation of $265$. It enters the top~20 in one of the eight runs, and that run is identifiable from what it removed rather than from any instability: the eastern hold-out anchored on the edge-most tract takes out a tract carrying $6.3\times$ the median geo coefficient, so what is added back is a genuinely important location and not the minor perturbation the test assumes. Anchored instead on a quiet eastern tract ($0.14\times$ the median) the re-admitted tract lands at rank $85$, and across the four quiet-anchored runs it averages rank $221$ and never enters the top~20. With one player per tract, a single tract's coefficient is estimated from the few coalitions that happen to mask it, and is correspondingly noisy; Seattle's grouped players (Section~\ref{sec:sea-geo}) place the re-admitted unit far more consistently. The ranking as a whole is stable; the position of any one newly added tract within it is not. Figure~\ref{fig:chi-jaccard} gives the distributions behind these overlap summaries rather than their means alone.
+
+\begin{figure}[htbp]
+    \centering
+    \makebox[\textwidth][c]{\includegraphics[width=170mm]{Chapter5/Figs/chi_jaccard_boxes.pdf}}
+    \caption{Set overlap under the two ATT perturbations, Chicago: the Jaccard distributions
+    behind the summary figures quoted above. The coordinate-excluded branch's top-3 set is
+    identical in all eight hold-out runs, while the geo branch's top-20 set overlaps the
+    baseline at a median of $0.739$ under the hold-out and $0.887$ between independently
+    seeded runs---the per-tract design's looser hold-out behaviour, seen as a distribution
+    rather than a mean.}
+    \label{fig:chi-jaccard}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \makebox[\textwidth][c]{\includegraphics[width=170mm]{Chapter5/Figs/chi_att_faithfulness.pdf}}
+    \caption{ATT faithfulness for the three Chicago branches: the Wasserstein shift produced by masking the top-ranked players, against the mean (and 95\% interval) of 1{,}000 random sets of the same size and against the bottom-ranked set.}
+    \label{fig:chi-att-faith}
+\end{figure}
+\FloatBarrier
+
+\subsection{Location in the global ranking: the coordinate-included branch}
+\label{sec:chi-featb}
+
+The coordinate-included branch reintroduces location---both coordinate columns masked jointly---as a tenth player alongside the nine non-spatial players, and reruns the full SMILE protocol. It serves two purposes. Substantively, it is the framework's \emph{location-inclusive global ranking}: while local attribution deliberately excludes location (which is handled by the geo branch), the global picture of what drives the model should place location on a common importance scale with the non-spatial players, and the coordinate-included branch provides exactly that. Methodologically, it quantifies location's share of the removal response when it must compete as an ordinary player, providing the point of contact between the dual-branch architecture and the earlier single-surrogate design. The coordinate-excluded branch's global importances remain the primary player ranking, as they are internally consistent with the local attributions; the coordinate-included branch answers the complementary question of where location sits among them.
+
+The result validates the architectural separation. Location ranks fifth of ten, holding 7.8\% of the absolute global coefficient mass---a material share, confirming that spatial position genuinely drives demand differences, but well below the two dominant players (\textit{TripMiles\_mean}, 31.6\%; \textit{pct\_bachelorORhigher}, 26.5\%) and below the two demographic shares as well; the full location-inclusive ranking is given in Table~\ref{tab:chi-featb-imp}. The contrast with Seattle is the point of the pairing: there location took 69.9\% of the mass and dominated outright (Table~\ref{tab:sea-featb-imp}), here it is one competing driver among several, and the same protocol reports both without adjustment. The coordinate-included surrogate remains highly faithful with the extra player (test $R^2 = 0.968$, weighted $R^2 = 0.968$, inverse kernel), its own intervention test confirms its ranking (top-three shift $0.956$ against a random-triple mean of $0.410$, $p = 0.018$), and the non-spatial ordering is essentially unchanged from the coordinate-excluded branch---\textit{pct\_share} and \textit{pct\_18to34} swap places, nothing else moves---indicating that adding location as a player perturbs the attribution of the remaining nine only marginally.
+
+\begin{table}[htbp]
+\centering
+\caption{Chicago coordinate-included branch global player importances (ten players including location; absolute Ridge coefficients, share of total coefficient mass).}
+\label{tab:chi-featb-imp}
+\begin{tabular}{lcc}
+\toprule
+Player & $|$Coefficient$|$ & Share \\
+\midrule
+TripMiles\_mean       & 0.390 & 31.6\% \\
+pct\_bachelorORhigher & 0.328 & 26.5\% \\
+pct\_share            & 0.145 & 11.8\% \\
+pct\_18to34           & 0.137 & 11.1\% \\
+\textbf{location}     & \textbf{0.096} & \textbf{7.8\%} \\
+log\_population\_den  & 0.051 & 4.1\% \\
+job\_entropy          & 0.042 & 3.4\% \\
+pct\_white            & 0.031 & 2.5\% \\
+pct\_no\_vehicle      & 0.008 & 0.6\% \\
+network\_den          & 0.005 & 0.4\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\makebox[\textwidth][c]{\includegraphics[width=170mm]{Chapter5/Figs/chi_global_feature_importance.pdf}}
+\caption{Signed global player attributions for the Chicago coordinate-included
+    branch: the net mean local attribution of each player across the 795 tracts, with
+    the players in the magnitude order of Table~\ref{tab:chi-featb-imp}. Pink marks a
+    player that raises predicted demand on average, blue one that lowers it.}
+    \label{fig:chi-signed-global}
+\end{figure}
+
+The absolute-mass ranking captures how \emph{large} each player's contribution is, but not its \emph{direction}. As in Seattle (Figure~\ref{fig:sea-signed-global}), Figure~\ref{fig:chi-signed-global} reports the complementary signed view---the net mean local attribution of each coordinate-included player---and the gap between a player's magnitude and its signed net again measures how one-sided its local effects are. Location's net is the largest of the ten ($-0.195$) and it retains 87\% of its mean magnitude ($0.223$), so its contribution is directionally consistent: across most tracts position depresses predicted demand relative to the central baseline, and only 15.6\% of tracts carry a positive location effect, almost all of them in the Loop and Near North corridor. \textit{job\_entropy} behaves the same way on a smaller scale, retaining 93\% of its magnitude with a net of $-0.098$. The two dominant players are at the opposite extreme: \textit{TripMiles\_mean} nets only $-0.043$ against a mean magnitude of $0.491$ (9\% retained) and \textit{pct\_bachelorORhigher} $+0.087$ against $0.476$ (18\%), their wide two-sided beeswarm spreads cancelling almost entirely in the mean. A player's rank by magnitude and its rank by net attribution are therefore close to reversed in Chicago, which is precisely the information the absolute-mass table cannot carry.
+
+\begin{figure}[htbp]
+    \centering
+    \makebox[\textwidth][c]{\includegraphics[width=170mm]{Chapter5/Figs/chi_geo_sens_vs_location_effect.pdf}}
+    \caption[Location effect versus geo-branch sensitivity across Chicago]{%
+        Per-tract contrast between the local \emph{location effect} on predicted demand
+        (left, coordinate-included branch; range $-1.600$ to $+0.342$) and the
+        \emph{geo-branch sensitivity} (right, signed per-tract Ridge coefficient; range
+        $-0.012$ to $+0.028$) across the 795 Chicago census tracts. Two tracts are
+        annotated. In the Hegewisch--East Side tract the two surfaces reach their
+        extremes simultaneously: the most negative location effect in the city
+        ($-1.600$) coincides with the highest geo-branch sensitivity ($+0.028$, rank 1
+        of 795). The South Shore tract shows the opposite: the \emph{largest} positive
+        location effect in the city ($+0.342$) sits at a tract the geo branch ranks 759
+        of 795.}
+    \label{fig:chi-effect-vs-sensitivity}
+\end{figure}
+\FloatBarrier
+
+The coordinate-included branch's \emph{local} location effect and the geo-branch sensitivity are related but clearly distinct surfaces (Figure~\ref{fig:chi-effect-vs-sensitivity}). They agree on the broad pattern---Spearman $-0.77$ between the signed quantities, $+0.75$ between $|$location effect$|$ and sensitivity---but that agreement is far weaker than Seattle's $-0.95$ (Section~\ref{sec:sea-featb}), and the residual is where the two constructs come apart. The location effect is broad and strongest across the southern half of the city, measuring how much setting a tract's position to the baseline changes \emph{that tract's own} prediction; the geo-branch sensitivity is sharply concentrated in the south-eastern periphery, measuring how strongly positional perturbation there disrupts the prediction \emph{distribution} over the affected tracts. ``Location as a removable feature'' and ``sensitivity to positional perturbation'' are related but separate constructs, and the framework deliberately reports the second through a dedicated branch rather than conflating the two in a single surrogate.
+
+The two annotated tracts show the dissociation operating in both directions. The Hegewisch--East Side tract is the limiting case in which both quantities peak at once: the single most negative location effect in the city occurs at the same tract as the maximum geo-branch sensitivity. This is the hotspot of Section~\ref{sec:chi-geo} seen from the attribution side---position both depresses predicted demand sharply and is the input the model is most sensitive to, precisely because the socio-economic covariates cannot express industrial peripherality on their own. The South Shore tract is the reverse: its coordinates raise its own predicted demand more than those of any other tract in the city ($+0.342$, the sample maximum), yet the geo branch ranks it 759th of 795, because masking it moves its own predictions less than a typical tract in the same coalition. Neither surface can be read off the other, which is the per-tract justification for reporting them through separate branches rather than merging them into a single spatial quantity.
+
+A final external check sharpens the same point. In Seattle the coordinate-included location effect and GeoShapley's GEO component agreed almost perfectly (Spearman $0.990$); in Chicago the same comparison, on the same fitted model, gives only $0.399$. The difference is not a failure of either method but a property of the two settings: where location dominates the prediction, any reasonable spatial attribution recovers it, and where location is one driver among several---as it is here, at 7.8\% of the coefficient mass---the methods' differing baselines and coalition structures have room to disagree. It is in exactly this regime that reporting position through two complementary branches, rather than a single number, earns its place.
+\FloatBarrier
+
+\subsection{Diagnostic: the choice of locality distance}
+\label{sec:chi-distance}
+
+Every surrogate in this chapter is a Ridge fit weighted by a kernel over a \emph{locality
+distance}: a measure of how far each masked coalition sits from the unperturbed data. The
+pipeline uses cardinality, the share of players masked, which is the simplest available
+choice and the one the SMILE literature assumes. Because that choice is a free parameter
+of the design rather than a property of the data, it is worth asking what it costs. This
+diagnostic re-weights the two Chicago branches under five candidate distances and scores
+each against held-out validation $R^2$, with all three kernels tried for each:
+\emph{cardinality} (the default); the \emph{response} itself, the branch's own Wasserstein
+shift; \emph{Euclidean}, the displacement the masking causes in the standardised data
+(for the geo branch, the mean displacement of the masked tracts' centroids); \emph{cosine}, one minus the cosine similarity between the original and
+perturbed data; and a \emph{combined} distance averaging the three data-space measures
+after min--max scaling. Nothing is re-simulated: the mask pools are regenerated from the
+recorded seed, checked against the saved pools, and re-weighted, so the comparison is made
+on exactly the coalitions the reported runs used.
+
+\begin{table}[htbp]
+\centering
+\caption{Locality distance ablation, Chicago: best validation $R^2$ over the three kernels
+for each candidate distance, coordinate-excluded feature branch and geo branch. The kernel
+achieving it is given in brackets. \emph{Cardinality} is the distance used throughout the
+chapter.}
+\label{tab:chi-distance}
+\begin{tabular}{lcc}
+\toprule
+Locality distance & Coordinate-excluded branch & Geo branch \\
+\midrule
+\textbf{Cardinality} (used here) & \textbf{0.9885} (inverse) & \textbf{0.9138} (inverse) \\
+Response ($W_1$) & 0.9872 (inverse) & 0.9136 (inverse) \\
+Euclidean & 0.9888 (inverse) & 0.9149 (rbf) \\
+Cosine & 0.9884 (inverse) & 0.9139 (inverse) \\
+Combined & 0.9886 (inverse) & 0.9134 (inverse) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{Chapter5/Figs/chi_distance_diagnostics.pdf}
+\caption{Locality distance ablation, Chicago: validation $R^2$ for every distance and
+kernel pair, both branches. The axis is zoomed to the data, so the visible spread is
+smaller than it looks: the four data-space distances span only $0.9884$--$0.9888$ in the feature branch and $0.9134$--$0.9149$ in the geo branch.}
+\label{fig:chi-distance}
+\end{figure}
+\FloatBarrier
+
+The Chicago result is the same as Seattle's and slightly flatter. Across the four data-space candidates the best-kernel validation $R^2$ varies by $0.0004$ in the feature branch and $0.0016$ in the geo branch; cardinality trails the best distance by $0.0003$ and $0.0011$ respectively, differences two orders of magnitude below the fidelity the branches achieve. The kernel again matters at least as much as the distance, and again the effect is small: the widest kernel spread for any data-space distance is $0.0046$ (the combined distance in the geo branch). The only place the two cities differ is which kernel wins the geo branch's Euclidean row---RBF here, inverse in Seattle---and that row differs from its own alternatives by $0.0004$, so nothing rests on it.
+
+As in Seattle the response-based distance is the weakest of the five and is reported only to close the option off: using the response as its own weight is circular, whatever its score. Taken with Section~\ref{sec:sea-distance}, the diagnostic says that the locality distance is not a lever worth tuning in either setting---a useful negative result, since it means the attributions reported in this chapter are not an artefact of one particular definition of coalition locality.
+\FloatBarrier

@@ -1,0 +1,86 @@
+{
+  "n_perturb": 2000,
+  "smile_seed": 42,
+  "baseline": "hull_only_smile_at_this_n",
+  "n_reps": 4,
+  "feature_k": 10,
+  "geo_k": 20,
+  "neighbors": {
+    "north": {
+      "lsoa21cd": "E01012953",
+      "lsoa21nm": "East Riding of Yorkshire 023A",
+      "feature_jaccard": 0.8181818181818182,
+      "feature_spearman": 0.9964404894327029,
+      "geo_jaccard": 0.9047619047619048,
+      "geo_spearman": 0.9995697531395368,
+      "geo_top20_overlap_n": 19.0,
+      "geo_top19_jaccard": 1.0,
+      "geo_top19_overlap_n": 19.0,
+      "geo_extra_rank": 71.0,
+      "geo_extra_abs_coefficient": 0.46874858443669615,
+      "geo_extra_in_top20": 0.0,
+      "feature_pred_spearman": 1.0,
+      "geo_pred_spearman": 1.0
+    },
+    "east": {
+      "lsoa21cd": "E01013094",
+      "lsoa21nm": "East Riding of Yorkshire 029A",
+      "feature_jaccard": 0.8181818181818182,
+      "feature_spearman": 0.9902113459399332,
+      "geo_jaccard": 0.9047619047619048,
+      "geo_spearman": 0.9994204321703173,
+      "geo_top20_overlap_n": 19.0,
+      "geo_top19_jaccard": 0.9,
+      "geo_top19_overlap_n": 18.0,
+      "geo_extra_rank": 14.0,
+      "geo_extra_abs_coefficient": 0.9326217600101355,
+      "geo_extra_in_top20": 1.0,
+      "feature_pred_spearman": 1.0,
+      "geo_pred_spearman": 1.0
+    },
+    "south": {
+      "lsoa21cd": "E01013009",
+      "lsoa21nm": "East Riding of Yorkshire 034B",
+      "feature_jaccard": 1.0,
+      "feature_spearman": 0.9973303670745272,
+      "geo_jaccard": 0.9047619047619048,
+      "geo_spearman": 0.980302286382434,
+      "geo_top20_overlap_n": 19.0,
+      "geo_top19_jaccard": 0.9,
+      "geo_top19_overlap_n": 18.0,
+      "geo_extra_rank": 1.0,
+      "geo_extra_abs_coefficient": 8.508078539616392,
+      "geo_extra_in_top20": 1.0,
+      "feature_pred_spearman": 1.0,
+      "geo_pred_spearman": 1.0
+    },
+    "west": {
+      "lsoa21cd": "E01013112",
+      "lsoa21nm": "East Riding of Yorkshire 025D",
+      "feature_jaccard": 1.0,
+      "feature_spearman": 0.9937708565072303,
+      "geo_jaccard": 0.9047619047619048,
+      "geo_spearman": 0.9996811111504803,
+      "geo_top20_overlap_n": 19.0,
+      "geo_top19_jaccard": 1.0,
+      "geo_top19_overlap_n": 19.0,
+      "geo_extra_rank": 38.0,
+      "geo_extra_abs_coefficient": 0.6726857621142331,
+      "geo_extra_in_top20": 0.0,
+      "feature_pred_spearman": 1.0,
+      "geo_pred_spearman": 1.0
+    }
+  },
+  "feature": {
+    "top_k_jaccard_mean": 0.9090909090909092,
+    "top_k_jaccard_std": 0.09090909090909088,
+    "spearman_mean": 0.9944382647385983,
+    "spearman_std": 0.0027697218238016967
+  },
+  "geo": {
+    "top_k_jaccard_mean": 0.9047619047619048,
+    "top_k_jaccard_std": 0.0,
+    "spearman_mean": 0.994743395710692,
+    "spearman_std": 0.008338091335411442
+  }
+}

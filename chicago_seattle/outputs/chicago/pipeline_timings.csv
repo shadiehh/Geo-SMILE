@@ -1,0 +1,7 @@
+step,seconds
+black box: XGBoost,0.2
+geo players: one per spatial unit (n=795),0.0
+Geo: explain (4000 requested perturbations),23.8
+"Geo: ATT faithfulness (top/bottom/random-20, 1000 draws)",7.3
+Geo: ATT consistency (5 seeds),119.7
+Geo: surrogate comparison + distance ablation,24.2

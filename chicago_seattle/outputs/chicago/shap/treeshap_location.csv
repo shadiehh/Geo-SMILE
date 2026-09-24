@@ -1,0 +1,10 @@
+,value
+signed_pearson,0.8333609918239587
+signed_spearman,0.8717043465509668
+abs_pearson,0.4618140809121224
+abs_spearman,0.26305103293187576
+sign_agreement,0.7044025157232704
+mean_difference,0.20152732984153146
+sd_difference,0.1525138134444215
+moran_I_standardised_difference,0.7442271051070423
+moran_p,0.001

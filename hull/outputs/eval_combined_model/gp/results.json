@@ -1,0 +1,101 @@
+{
+  "model": "gp",
+  "n_feature": 2000,
+  "n_geo": 2000,
+  "elapsed_sec": 5842.226338148117,
+  "predictive_performance": {
+    "mae": 4.690536689121519,
+    "rmse": 6.774335868772709,
+    "r2": 0.8991704175168087
+  },
+  "feature_branch": {
+    "fidelity": {
+      "R2": 0.9966591241833205,
+      "Weighted R2": 0.9964346504128212,
+      "MAE": 0.10410194593894719,
+      "WMAE": 0.10453375970737035,
+      "RMSE": 0.13947385439696097,
+      "WRMSE": 0.14419490976578156,
+      "best_kernel": "inverse",
+      "validation_r2_by_kernel": {
+        "rbf": 0.9956962283395413,
+        "laplace": 0.9958513428280623,
+        "inverse": 0.9959661995548725
+      },
+      "n_masks": 2000,
+      "n_test": 400,
+      "smile_diagnostics_test_r2": 0.9957872071022588
+    },
+    "faithfulness": {
+      "branch": "Feature",
+      "k": 10,
+      "top_response": 8.163583902811368,
+      "bottom_response": 1.343774433543254,
+      "random_mean": 3.6042274421334852,
+      "top_minus_random": 4.559356460677883,
+      "top_minus_bottom": 6.8198094692681135,
+      "empirical_p_top_vs_random": 0.000999000999000999,
+      "n_random": 1000
+    },
+    "consistency": {
+      "Rank Spearman Mean": 0.9737931034482757,
+      "Rank Spearman Std": 0.00755466287235292,
+      "Score Pearson Mean": 0.9998678215761349,
+      "Score Pearson Std": 2.1548825088705645e-05,
+      "Top-20% Jaccard Mean": 1.0,
+      "Top-20% Jaccard Std": 0.0,
+      "Fidelity R2 Mean": 0.9958112653304285
+    },
+    "expert_overlap": {
+      "expert_overlap_k": 10,
+      "expert_overlap_intersection": 5,
+      "expert_overlap_recall_at_k": 0.5,
+      "expert_overlap_jaccard": 0.3333333333333333
+    }
+  },
+  "geo_branch": {
+    "fidelity": {
+      "R2": 0.8294991240797847,
+      "Weighted R2": 0.8392032682186022,
+      "MAE": 0.057806282629047724,
+      "WMAE": 0.0590387925645081,
+      "RMSE": 0.0793434863077848,
+      "WRMSE": 0.08111330602193167,
+      "best_kernel": "laplace",
+      "validation_r2_by_kernel": {
+        "rbf": 0.8587836107797933,
+        "laplace": 0.8591548511751963,
+        "inverse": 0.8581067419939779
+      },
+      "n_masks": 2000,
+      "n_test": 400,
+      "smile_diagnostics_test_r2": 0.8590544771849391
+    },
+    "faithfulness": {
+      "branch": "Geo",
+      "k": 20,
+      "top_response": 0.9645072174292821,
+      "bottom_response": 0.3686733479427698,
+      "random_mean": 0.40810159462076173,
+      "top_minus_random": 0.5564056228085204,
+      "top_minus_bottom": 0.5958338694865124,
+      "empirical_p_top_vs_random": 0.000999000999000999,
+      "n_random": 1000
+    },
+    "consistency": {
+      "Rank Spearman Mean": 0.8643305105764802,
+      "Rank Spearman Std": 0.010010799641789499,
+      "Score Pearson Mean": 0.9739846114881446,
+      "Score Pearson Std": 0.002111387427864355,
+      "Top-20% Jaccard Mean": 0.5643957705029495,
+      "Top-20% Jaccard Std": 0.04255068489647997,
+      "Fidelity R2 Mean": 0.848437132991187
+    },
+    "expert_overlap": {
+      "expert_overlap_k": 20,
+      "expert_overlap_intersection": 4,
+      "expert_overlap_recall_at_k": 0.2,
+      "expert_overlap_jaccard": 0.1111111111111111
+    }
+  }
+}

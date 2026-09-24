@@ -1,0 +1,305 @@
+% =====================================================================
+% Benchmark Validation: comparison with SHAP-based methods
+% Rewritten against the geosmile_v3 runs. Each city is benchmarked against the
+% method of the study its data and model come from: Seattle vs GeoShapley
+% (Li 2024), Chicago vs SHAP-with-XGBoost (Li 2022). What changed since the draft:
+%   * Li (2022) TreeSHAP is recomputed here (treeshap_benchmark.py) rather than
+%     quoted from the literature, so its numbers are this model's, not the paper's.
+%   * Chicago location share 12.9% -> 7.8% (fifth of ten); pool 3,000 -> 4,000.
+%   * The cardinality faithfulness figure is replaced by the ATT one.
+%   * A Chicago GeoShapley run also exists (outputs/chicago/geoshapley/) and is
+%     NOT reported here by choice: the section benchmarks each city against its
+%     own source study. chapter4_benchmark_audit.py still checks those numbers.
+% Figures: geosmile_v3/outputs/{seattle,chicago}/chapter4_figs/
+% =====================================================================
+\section{Benchmark Validation: Comparison with SHAP-based methods}
+\label{sec:external-comparison}
+
+Having established Geo-SMILE's internal behaviour, this section benchmarks its attributions against established, location-aware explanation methods. Each city is benchmarked against the method used in the study its data and model come from: Seattle against GeoShapley \citep{li2024}, and Chicago against the SHAP-with-XGBoost protocol of \citet{li2022}. Both benchmarks are recomputed here from the same fitted models over every unit, with no subsampling, rather than quoted from the published figures, so every comparison is exhaustive and is carried out on exactly the same index as the corresponding Geo-SMILE result.
+
+Two kinds of quantity are validated in each city. For the \emph{non-spatial} players, the coordinate-excluded branch's signed local attributions are set against the benchmark's per-player values (Seattle, Tables~\ref{tab:sea-geoshapley} and~\ref{tab:sea-geoshapley-svc}, $n = 16{,}581$; Chicago, Table~\ref{tab:chi-shap}, $n = 795$). For \emph{location}, Geo-SMILE's Location Feature Effect---the signed coefficient of the coordinate-included branch's joint location player---is compared against the benchmark's location quantity. The two cities differ here in a way that matters for interpretation. GeoShapley treats location as a single joint player, so its $\phi_{\mathrm{GEO}}$ is estimand-matched to Geo-SMILE's joint location player and the Seattle comparison is like for like. Li's 2022 protocol instead supplies the two coordinates as ordinary features and recovers the geographic effect post hoc as $\phi_X + \phi_Y$, which is a summation of two independently estimated attributions rather than a value for a joint construct; the Chicago comparison is therefore estimand-\emph{mismatched} by construction, and Section~\ref{sec:chi-shap-location} reports what that costs. The coordinate-included global rankings first reported in Sections~\ref{sec:sea-featb} and~\ref{sec:chi-featb} are reproduced here next to the benchmark against which location is compared.
+
+\subsection{Comparison with GeoShapley: Seattle case study}
+\label{sec:sea-geoshapley}
+
+As the game-theoretic reference for this experiment, GeoShapley values were computed from the same trained XGBoost model over the \emph{entire} sample of $n = 16{,}581$ property sales, using the model-specific tree explainer evaluated in 1{,}000-row chunks. No subsampling was required, so the comparison below is exhaustive rather than indicative, and is carried out on exactly the same index as every Geo-SMILE result reported for Seattle. GeoShapley extends the Shapley value framework by treating location as a single player, alongside the model's $p$ non-spatial features, so that a prediction decomposes as
+\begin{equation}
+\hat{y} = \phi_0 + \phi_{\mathrm{GEO}} + \sum_{i=1}^{p} \phi_i + \sum_{i=1}^{p} \phi_{(\mathrm{GEO},i)},
+\label{eq:geoshapley}
+\end{equation}
+where $\phi_0$ is the base value, $\phi_i$ is the location-invariant (primary) effect of non-spatial player $i$, $\phi_{\mathrm{GEO}}$ is the joint effect of location, and $\phi_{(\mathrm{GEO},i)}$ is the location--feature synergy term. Because $\mathrm{GEO}$ is a single player regardless of its dimensionality, $\phi_{\mathrm{GEO}}$ is one well-defined quantity per observation, satisfying the standard Shapley efficiency, symmetry and additivity axioms. The location comparison below uses $\phi_{\mathrm{GEO}}$, the direct analogue of Geo-SMILE's single location player; the synergy terms $\phi_{(\mathrm{GEO},i)}$ are treated separately, and, as shown next, they are the reason the two methods' \emph{feature} estimands are not quite the same object either.
+
+\begin{table}[htbp]
+\centering
+\caption{Correlation between per-property Geo-SMILE local attributions (coordinate-excluded branch) and GeoShapley primary effects $\phi_i$ (Seattle; $n = 16{,}581$; all signed Pearson correlations significant at $p < 0.001$). Ordered by signed Pearson.}
+\label{tab:sea-geoshapley}
+\begin{tabular}{lcccc}
+\toprule
+Player & \multicolumn{2}{c}{Signed} & \multicolumn{2}{c}{Absolute} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & Pearson & Spearman & Pearson & Spearman \\
+\midrule
+sqft\_living & 0.982 & 0.990 & 0.938 & 0.938 \\
+grade        & 0.978 & 0.873 & 0.743 & 0.129 \\
+sqft\_lot    & 0.959 & 0.938 & 0.861 & 0.425 \\
+waterfront   & 0.954 & $-0.137$ & 0.954 & 0.188 \\
+condition    & 0.946 & 0.752 & 0.775 & 0.586 \\
+view         & 0.925 & 0.180 & 0.927 & 0.498 \\
+age          & 0.780 & 0.737 & 0.468 & 0.119 \\
+bathrooms    & 0.776 & 0.867 & 0.628 & 0.664 \\
+\midrule
+Mean         & 0.912 & 0.650 & 0.787 & 0.444 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Signed Pearson agreement is strong for every player (0.78--0.98, mean 0.912), indicating that the two methods assign the same direction and closely proportional magnitudes of influence despite entirely different mechanisms: coalition-based surrogate regression against a removal response, versus Shapley-value decomposition. The near-zero, and for \textit{waterfront} mildly negative, signed \emph{Spearman} values are a rank-statistic artefact rather than a disagreement. Only 96 sales (0.58\%) are waterfront properties and 90.1\% of sales have $\textit{view} = 0$, so for these players the attribution vectors are almost entirely ties at or near zero, on which rank correlation is uninformative; the Pearson correlations (0.954 and 0.925), driven by the informative non-zero cases, remain high. The same caution applies to the absolute-value columns for \textit{grade} and \textit{age} (Spearman 0.129 and 0.119): both are heavily discretised, and the magnitude ranking within a single grade or vintage band is dominated by ties.
+
+The remaining gap has a systematic source. Geo-SMILE fits one surrogate \emph{per property}, so each local coefficient already absorbs whatever part of a feature's influence varies with location, whereas GeoShapley isolates that part in the separate synergy terms $\phi_{(\mathrm{GEO},i)}$. The matched comparison is therefore against $\phi_i + \phi_{(\mathrm{GEO},i)}$, and it is closer on every measure (Table~\ref{tab:sea-geoshapley-svc}): mean signed Pearson rises from 0.912 to 0.961, and the worst-agreeing players improve most, \textit{age} from $r = 0.780$ to $0.893$ and \textit{bathrooms} from $0.776$ to $0.884$. The dispersion evidence points the same way: Geo-SMILE's \textit{age} coefficients have standard deviation 0.0186, matching GeoShapley's primary-plus-synergy spread (0.0178) rather than its primary-only spread (0.0129).
+
+\begin{table}[htbp]
+\centering
+\caption{The same comparison against the estimand-matched quantity $\phi_i + \phi_{(\mathrm{GEO},i)}$ (primary effect plus location synergy), Seattle, $n = 16{,}581$. Sign agreement is the proportion of properties on which the two methods agree about the direction of the effect.}
+\label{tab:sea-geoshapley-svc}
+\begin{tabular}{lcccc}
+\toprule
+Player & Signed Pearson & Signed Spearman & Absolute Spearman & Sign agreement \\
+\midrule
+sqft\_living & 0.997 & 0.996 & 0.974 & 0.935 \\
+view         & 0.995 & 0.107 & 0.225 & 0.652 \\
+waterfront   & 0.992 & 0.003 & 0.093 & 0.535 \\
+grade        & 0.984 & 0.887 & 0.232 & 0.796 \\
+sqft\_lot    & 0.973 & 0.906 & 0.530 & 0.711 \\
+condition    & 0.971 & 0.775 & 0.424 & 0.719 \\
+age          & 0.893 & 0.857 & 0.268 & 0.692 \\
+bathrooms    & 0.884 & 0.769 & 0.619 & 0.850 \\
+\midrule
+Mean         & 0.961 & 0.662 & 0.421 & 0.736 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\makebox[\textwidth][c]{\includegraphics[width=170mm]{Chapter4/Figs/sea_feature_maps_pairs.pdf}}
+\caption{Coordinate-excluded branch per-sale local effects (left of each pair) against the estimand-matched GeoShapley quantity $\phi_i + \phi_{(\mathrm{GEO},i)}$ (right) for all eight non-spatial players, Seattle sales. Each pair shares one diverging scale centred at zero and capped at the 90th percentile of $|$value$|$ over both its panels, the cap being given after the feature name; colour intensity is therefore comparable within a pair but not between features.}
+\label{fig:sea-geoshapley-maps}
+\end{figure}
+
+Table~\ref{tab:sea-geoshapley-svc} states that agreement numerically; Figure~\ref{fig:sea-geoshapley-maps} shows it spatially, mapping the two quantities side by side for every player. The dominant players are visually near-indistinguishable: both methods give \textit{sqft\_living} the same east--west split across Lake Washington, both make \textit{grade} broadly positive with the same central and eastern emphasis, and both place \textit{bathrooms}' and \textit{sqft\_lot}'s negative attributions over the same central Seattle band. The pair that disagrees most visibly is \textit{waterfront}, and the cap explains why rather than contradicting it: at $\pm 0.0013$ the scale is amplifying attributions that are effectively zero for all but a handful of sales, so what the panels show there is the sign of noise, which is also why that player's rank correlations are uninformative (Tables~\ref{tab:sea-geoshapley} and~\ref{tab:sea-geoshapley-svc}).
+
+\subsubsection{Feature-Effect Interpretation}
+\label{sec:sea-feature-effect}
+
+The correlations above establish that the two methods agree property by property; the paired dependence plots of Figure~\ref{fig:sea-pdp} establish that they agree on the \emph{functional form} of each effect, which is what an applied reader actually interprets. Each panel plots a feature's value against its estimated contribution, converted to a percentage change in price (Seattle's \texttt{log\_price} is base-10, so $\%\,\Delta = 100\,(10^{v} - 1)$; the natural-log conversion used in the earlier implementation understates every effect by a factor of roughly 2.5). The two figures share y-axis limits panel by panel, so they can be read as a single eight-feature comparison.
+
+Both methods recover the same shapes. Living area rises steeply and flattens beyond roughly 5{,}000 sq ft; lot size rises sharply then plateaus above about 8{,}000 sq ft; building grade is flat to grade 7 and then climbs steeply; condition increases monotonically and crosses zero near condition 3; and age is U-shaped, with both the newest and the oldest stock priced above middle-aged houses. Every one of these shapes, and every zero crossing, is common to the two columns, and the GeoShapley column reproduces Li's published Seattle figure \citep{li2024}: \textit{sqft\_living} levelling off near $+60\%$, \textit{waterfront} near $+20\%$, \textit{view} rising to about $+35\%$, and the U-shaped \textit{age} curve.
+
+Three interpretive points follow from the comparison rather than from either figure alone. First, Geo-SMILE's point clouds are systematically \emph{wider} than GeoShapley's primary effects and about as wide as its primary-plus-synergy points, which is the visual form of the estimand argument above: per-property surrogates absorb location-driven variation that the Shapley decomposition splits off. Second, the two columns use different baselines, Geo-SMILE measuring each effect against the \emph{median} feature value and GeoShapley against the \emph{average} prediction, so the vertical offset between matching panels is a property of the reference point and only the shapes should be compared. Third, Geo-SMILE reaches somewhat larger extremes, about $+77\%$ at the top grade against GeoShapley's $+55\%$, and about $+30\%$ for waterfront against $+20\%$, without altering the ordering of the features.
+
+Two caveats should be read alongside the figure. The trend curve is a penalised-spline GAM with smoothing selected by generalised cross-validation for continuous features, and the mean per distinct value for discrete ones (grade, condition, view, waterfront); it is drawn only over the central 99\% of each feature's range, because the tails (7.5 bathrooms, houses above 8{,}000 sq ft) contain too few sales to support a curve, although all points are plotted. And for the rare categories the per-value means, not the correlations, are the meaningful summary: with 96 waterfront sales and 21 sales at condition 1, the confidence bands there are wide by construction.
+
+\clearpage
+\begin{figure}[p]
+\centering
+\captionsetup{font=small}
+\includegraphics[width=\linewidth,height=0.92\textheight,keepaspectratio, trim=0cm 1cm 0cm 0cm, clip]%
+  {Chapter4/Figs/geoshapley_vs_geosmile_part1.png}
+\caption[Feature-effect interpretation, GeoShapley and Geo-SMILE compared]%
+{Feature-effect interpretation, GeoShapley and Geo-SMILE compared. Part 1 of 2.}
+\label{fig:sea-pdp}
+\end{figure}
+
+\textbf{Left column:} GeoShapley, blue points are primary effects $\phi_i$, grey points add the location synergy $\phi_{(\mathrm{GEO},i)}$. \textbf{Right column:} Geo-SMILE, blue points are per-property coordinate-excluded local coefficients, that is, the contribution of the property's own feature value relative to the median value, from the per-property kernel-weighted Ridge surrogate. Effects are expressed as a percentage change in price ($\%\,\Delta = 100\,(10^{v}-1)$). Red dashed lines are a GCV-smoothed penalised-spline GAM for continuous features and the mean per distinct value for discrete ones, with 95\% confidence bands, drawn over the central 99\% of each feature's range. Y-axes are matched panel by panel between the two methods. These are attributions, not causal effects.
+
+\begin{figure}[p]\ContinuedFloat
+\centering
+\captionsetup{font=small}
+\includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio, trim=0cm 1cm 0cm 0cm, clip]%
+  {Chapter4/Figs/geoshapley_vs_geosmile_part2.png}
+\caption[Feature-effect interpretation, continued]%
+{(continued) Part 2 of 2, remaining features. Columns, colours, smoothers and axis matching as in the preceding page.}
+\label{fig:sea-pdp-cont}
+\end{figure}
+\FloatBarrier
+
+\subsubsection{Location effect: the estimand-matched comparison}
+\label{sec:sea-geoshapley-location}
+
+For location the comparison is estimand-matched: Geo-SMILE's coordinate-included branch masks both coordinate columns \emph{jointly}, so its Location Feature Effect (the signed Ridge coefficient of the single location player, Section~\ref{sec:sea-featb}) and GeoShapley's $\phi_{\mathrm{GEO}}$ both treat location as one joint player and are directly comparable across all 16{,}581 sales. The two panels of Figure~\ref{fig:sea-geoshapmap} place them side by side. Agreement on pattern is near-perfect (Table~\ref{tab:sea-geoshapley-location}): signed Pearson $r = 0.991$ and Spearman $\rho = 0.990$.
+
+\begin{table}[htbp]
+\centering
+\caption{Comparison of the Geo-SMILE coordinate-included branch Location Feature Effect against GeoShapley's joint location effect $\phi_{\mathrm{GEO}}$ (Seattle, all 16{,}581 sales).}
+\label{tab:sea-geoshapley-location}
+\begin{tabularx}{\linewidth}{l c X}
+\toprule
+Statistic & Value & Notes \\
+\midrule
+Signed Pearson $r$ & 0.991 & very strong; $p$ below double-precision resolution at $n = 16{,}581$ \\
+Spearman $\rho$ & 0.990 & tracks Pearson closely; the two methods rank locations almost identically \\
+Sign-agreement rate & 63.2\% & driven by the reference-point offset, not by disagreement (see below) \\
+Mean difference $\phi_{\mathrm{GEO}} - $ Geo-SMILE & $+0.140$ (SD $0.019$) & a near-constant shift in $\log_{10}$ price \\
+Sign agreement after removing the offset & 95.5\% & the residual disagreement is small \\
+Mean $|$difference$|$, before / after the offset & $0.140$ / $0.015$ & one constant accounts for nine tenths of the gap \\
+Moran's $I$ on $|z(\phi_{\mathrm{GEO}}) - z(\text{Geo-SMILE})|$ & 0.296 ($p = 0.001$) & residual disagreement is spatially clustered, not noise \\
+$|\phi_{\mathrm{GEO}}|$ vs.\ geo-branch sensitivity, $\rho$ & 0.153 & a different estimand: distributional shift, not a price contribution \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The gap between the near-perfect correlation and the modest 63.2\% sign-agreement rate is explained by the reference point, not by noise near zero. Geo-SMILE masks coordinates \emph{to the median location}, which is itself an above-average location in a market this skewed, so every property is graded against a high baseline and the whole surface shifts downward by a near-constant amount. The measured shift is $+0.140$ in $\log_{10}$ price with a standard deviation of only $0.019$ across all 16{,}581 sales. Subtracting that single constant raises sign agreement from 63.2\% to 95.5\% and reduces the mean absolute difference from 0.140 to 0.015. The 36.8\% of sales that disagree are exactly those lying between the two zeros: above the county-average location but below the median one. In price terms the middle 90\% of $\phi_{\mathrm{GEO}}$ spans $-41\%$ to $+58\%$ and the Geo-SMILE location player $-56\%$ to $+15\%$, the same spread on a different origin; correspondingly $\phi_{\mathrm{GEO}}$ is positive for 56.2\% of sales and the location player for 19.4\%. Spatially, both surfaces are positive across north Seattle, the Eastside and the waterfront corridor, and negative through south King County, where position subtracts the largest amounts from predicted price.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=1.2\textwidth, trim=10cm 2cm 0cm 2cm, clip]{Chapter4/Figs/geoshapley vs geosmile location effect.pdf}
+\caption{Location attribution compared, Seattle ($n=16{,}581$, all sales). Left: GeoShapley $\phi_{\text{GEO}}$ (intrinsic location effect, relative to the average location). Right: Geo-SMILE coordinate-included branch location feature effect (signed Ridge coefficient of the joint location player, relative to the median coordinates). The two rank locations almost identically (Spearman $0.990$); the visible difference is a near-constant $0.140$ offset from the differing reference points, not a disagreement about pattern. Shared diverging scale (\#1E88E5 -- white -- \#FF0051) centred at zero, capped at the 90th percentile of $|$value$|$.}
+\label{fig:sea-geoshapmap}
+\end{figure}
+\FloatBarrier
+
+Placing location on a common importance scale with the non-spatial players turns this into a \emph{global} comparison as well. Under the coordinate-included branch---the location-inclusive global ranking of the Seattle model (Table~\ref{tab:sea-featb-imp})---location is not merely competitive but overwhelmingly dominant: it holds 69.9\% of the absolute global coefficient mass, ahead of \textit{sqft\_living} (13.6\%) and \textit{grade} (11.4\%), with no other player above 2\%. This is the global counterpart to the per-property $\phi_{\mathrm{GEO}}$ agreement above: the joint-player GeoShapley decomposition and Geo-SMILE's location-inclusive ranking concur not only property by property but in their overall verdict that position is the dominant driver of Seattle house prices.
+
+% ===================================================================
+\subsection{Comparison with Li (2022) SHAP: Chicago case study}
+\label{sec:chi-shap}
+
+Chicago's benchmark is the method of the study the data and model come from. Following \citet{li2022}, the tract centroid coordinates $X$ and $Y$ are supplied to XGBoost as two ordinary numeric features and the tree estimator of SHAP \citep{lundberg2017shap} computes an exact per-feature Shapley value for each, so that
+\begin{equation}
+\hat{y} = \phi_0 + \sum_{i=1}^{p} \phi_i + \phi_X + \phi_Y,
+\label{eq:li2022shap}
+\end{equation}
+and the total geographic effect at a tract is recovered post hoc by additivity as
+\begin{equation}
+L^{\mathrm{SHAP}}_{\mathrm{loc}} = \phi_X + \phi_Y .
+\label{eq:li2022location}
+\end{equation}
+Equation~\ref{eq:li2022location} is a summation of two independently estimated attributions, not a Shapley value for a joint location construct, and Li's own subsequent work identifies this as the limitation that motivated GeoShapley. It is therefore estimand-mismatched against Geo-SMILE's joint location player, which is the analogue of $\phi_{\mathrm{GEO}}$ rather than of $\phi_X + \phi_Y$. Since the benchmark is recomputed here from the same fitted model and the same 795 tracts, the cost of that mismatch can be measured rather than assumed (Section~\ref{sec:chi-shap-location}); it does not affect the per-player comparison below, where both methods attribute to the same nine non-spatial features.
+
+\begin{table}[htbp]
+\centering
+\caption{Correlation between per-tract Geo-SMILE local attributions (coordinate-excluded branch) and TreeSHAP values $\phi_i$ from Equation~\ref{eq:li2022shap} (Chicago; $n = 795$; all signed correlations significant at $p < 0.001$). Ordered by signed Pearson.}
+\label{tab:chi-shap}
+\begin{tabular}{lcccc}
+\toprule
+Player & \multicolumn{2}{c}{Signed} & \multicolumn{2}{c}{Absolute} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & Pearson & Spearman & Pearson & Spearman \\
+\midrule
+TripMiles\_mean       & 0.981 & 0.982 & 0.941 & 0.922 \\
+pct\_bachelorORhigher & 0.978 & 0.985 & 0.901 & 0.881 \\
+pct\_18to34           & 0.969 & 0.942 & 0.941 & 0.914 \\
+network\_den          & 0.966 & 0.814 & 0.960 & 0.567 \\
+pct\_no\_vehicle      & 0.960 & 0.967 & 0.715 & 0.583 \\
+pct\_share            & 0.951 & 0.921 & 0.844 & 0.785 \\
+job\_entropy          & 0.930 & 0.787 & 0.819 & $-0.014$ \\
+pct\_white            & 0.924 & 0.874 & 0.771 & 0.608 \\
+log\_population\_den  & 0.833 & 0.824 & 0.490 & 0.441 \\
+\midrule
+Mean                  & 0.944 & 0.900 & 0.820 & 0.632 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Signed Pearson agreement is uniformly strong, ranging from 0.833 (population density) to 0.981 (mean trip distance) with a mean of 0.944, confirming under the revised architecture what the earlier ten-player analysis indicated: the two methods assign the same direction and closely proportional magnitudes of tract-level influence despite entirely different attribution mechanisms. As in Seattle, absolute-value rank correlations are weakest for players whose attributions cluster near zero for most tracts---\textit{job\_entropy} is the extreme case at $-0.01$---where rank statistics on ties are uninformative while the corresponding signed Pearson value (0.930) remains solid. The same reading applies to \textit{network\_den}, whose absolute Spearman of 0.567 sits against a signed Pearson of 0.966.
+
+\begin{figure}[htbp]
+\centering
+\makebox[\textwidth][c]{\includegraphics[width=170mm]{Chapter4/Figs/chi_feature_maps_vs_treeshap.pdf}}
+\caption{Coordinate-excluded branch per-tract local effects (left of each pair) against TreeSHAP per-tract values (right) for all nine non-spatial players, Chicago census tracts. Each pair shares one diverging scale centred at zero and capped at the 90th percentile of $|$value$|$ over both its panels, the cap being given after the feature name; colour intensity is therefore comparable within a pair but not between features, and Table~\ref{tab:chi-shap} carries the quantitative agreement.}
+\label{fig:chi-featb-shap-maps}
+\end{figure}
+
+Table~\ref{tab:chi-shap} establishes the agreement numerically; Figure~\ref{fig:chi-featb-shap-maps} shows the same comparison spatially, mapping the coordinate-excluded branch per-tract local effect against the corresponding TreeSHAP value for each of the nine non-spatial players. The strongest agreement is visually unambiguous for \textit{pct\_bachelorORhigher} and \textit{TripMiles\_mean}, where both methods place the same north-side corridor as sharply positive and the same south and south-west tracts as negative, reproducing not only the sign but the overall spatial gradient. \textit{pct\_18to34} and \textit{pct\_no\_vehicle} follow the same pattern, though the Geo-SMILE per-tract map is visibly noisier at the individual-tract level for the latter, consistent with the per-tract Ridge fit being a higher-variance estimator than TreeSHAP's exact tree-based decomposition. Agreement is weaker for \textit{pct\_white} and \textit{pct\_share}, and weakest for \textit{log\_population\_den}, \textit{job\_entropy} and \textit{network\_den}---three of the four lowest-ranked players by global importance (Section~\ref{sec:chi-featb})---consistent with Table~\ref{tab:chi-shap}'s weakest correlations for exactly these players: small, low-signal effects are the hardest for either mechanism to localise precisely, and estimation noise dominates the true signal for both methods in this regime rather than one method being systematically more accurate than the other.
+
+\begin{figure}[htbp]
+\centering
+\makebox[\textwidth][c]{\includegraphics[width=170mm]{Chapter4/Figs/chi_att_faithfulness.pdf}}
+\caption{ATT faithfulness for the three Chicago branches, the internal counterpart to the external benchmarks of this section: the Wasserstein shift produced by masking the top-ranked players, against the mean and 95\% interval of 1{,}000 random sets of the same size and against the bottom-ranked set. The coordinate-excluded branch shifts the prediction distribution by $0.972$ against a random-triple mean of $0.415$ ($p = 0.019$).}
+\label{fig:chi-faithfulness}
+\end{figure}
+\FloatBarrier
+
+\subsubsection{Location effect: coordinate-included branch versus Li (2022) SHAP}
+\label{sec:chi-shap-location}
+
+Because the benchmark decomposes location into two separate coordinate attributions (Equation~\ref{eq:li2022location}), it is compared against the coordinate-included branch---the only Geo-SMILE branch in which location is represented as an evaluable player, and hence the only branch for which a location-specific external comparison is meaningful. As the location-inclusive global ranking of the Chicago model, that branch places location \emph{fifth} of ten players with 7.8\% of the absolute global coefficient mass (Table~\ref{tab:chi-featb-imp})---well below the two dominant mobility and education players, and in sharp contrast to Seattle's location-dominated 69.9\% (Table~\ref{tab:sea-featb-imp}). That is the regime in which the two location surfaces are compared: position matters here, but it is one driver among several rather than the driver.
+
+\begin{table}[htbp]
+\centering
+\caption{Comparison of the Geo-SMILE coordinate-included branch Location Feature Effect against the Li (2022) SHAP location effect $L^{\mathrm{SHAP}}_{\mathrm{loc}} = \phi_X + \phi_Y$ (Chicago, 795 tracts, none missing).}
+\label{tab:chi-li2022-location}
+\begin{tabularx}{\linewidth}{l c X}
+\toprule
+Statistic & Value & Notes \\
+\midrule
+Signed Pearson $r$ & 0.833 & strong, highly significant at $n = 795$ \\
+Spearman $\rho$ & 0.872 & tracks Pearson closely; the two rank tracts consistently \\
+Sign-agreement rate & 70.4\% & lowered by the reference-point offset and by tracts near zero \\
+Mean difference $L^{\mathrm{SHAP}}_{\mathrm{loc}} - $ Geo-SMILE & $+0.202$ (SD $0.153$) & an offset, but not a constant one \\
+Spread: Geo-SMILE / $L^{\mathrm{SHAP}}_{\mathrm{loc}}$ & SD $0.266$ / $0.262$ & the two agree on how much location varies \\
+Moran's $I$ on $|z(\text{Geo-SMILE}) - z(L^{\mathrm{SHAP}}_{\mathrm{loc}})|$ & 0.744 ($p = 0.001$) & disagreement is strongly spatially clustered, not noise \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Three results require separate interpretation. The correlations are strong: the two methods track each other closely as continuous surfaces across the 795 tracts, recovering the same overall gradient---positive through the Loop and the north lakefront, negative across the Far South Side (Figure~\ref{fig:chi-locvsgeo})---and they agree almost exactly on how much location varies across the city (SD 0.266 against 0.262 in log trips). The sign-agreement rate is markedly lower at 70.4\%, which has two sources that should not be conflated. The first is the reference point: Geo-SMILE masks coordinates to the median tract while the SHAP effect is measured against the average prediction, which shifts the whole surface down by 0.202 and moves the zero crossing. The second is that the two differ tract by tract near that crossing, where a small method-specific difference flips the sign without materially affecting a correlation dominated by the larger-magnitude tracts. Unlike Seattle's near-constant offset (SD 0.019), this one has a standard deviation of 0.153, so subtracting a single number does not reconcile the two surfaces here.
+
+Most notably, Moran's $I$ on the standardised absolute residual is high (0.744, $p = 0.001$, 8-nearest-neighbour weights, 999 permutations): disagreement is strongly spatially clustered rather than unstructured noise. Because each surface is standardised before differencing, a constant offset cannot contribute to this statistic, so what it measures is systematic, regionally varying divergence. Two explanations are plausible and are not mutually exclusive. The Geo-SMILE location effect is estimated by a linear Ridge surrogate over the coalition structure while the benchmark is a value from a nonlinear tree ensemble, so sharp local boundaries in the true relationship---plausibly sharpest near the downtown core---are smoothed on the Geo-SMILE side. And the two are not estimating the same theoretical construct: Geo-SMILE's location effect is a single joint-player coefficient, the analogue of GeoShapley's $\phi_{\mathrm{GEO}}$ used in the Seattle comparison, whereas the benchmark sums two independently estimated coordinate attributions, so some divergence is structurally expected rather than indicative of error. This is the direct cost of the estimand mismatch that the Seattle comparison avoids, and it is the reason the Chicago location result is a weaker test of agreement than the Seattle one, notwithstanding the strong correlations.
+
+\begin{figure}[htbp]
+\centering
+\makebox[\textwidth][c]{\includegraphics[width=170mm]{Chapter4/Figs/chi_location_vs_treeshap.pdf}}
+\caption{Location attribution compared, Chicago census tracts ($n = 795$, same fitted model). (A) Geo-SMILE Location Feature Effect, the signed Ridge coefficient of the coordinate-included branch's joint location player, measured against the median tract. (B) The Li (2022) SHAP location effect $L^{\mathrm{SHAP}}_{\mathrm{loc}} = \phi_X + \phi_Y$ (Equation~\ref{eq:li2022location}), TreeSHAP on XGBoost, measured against the average prediction. Each panel carries its own diverging scale, centred at zero and capped at the 98th percentile of $|$value$|$: the two are therefore comparable in spatial pattern but not in level, the $0.202$ difference in means being reported in Table~\ref{tab:chi-li2022-location} rather than shown.}
+\label{fig:chi-locvsgeo}
+\end{figure}
+\FloatBarrier
+
+Read against Seattle, the two location comparisons separate a reference-point difference from a substantive one. In Seattle the estimand-matched pair rank locations almost identically ($\rho = 0.990$) and differ by a near-constant (SD 0.019), so removing one number reconciles them and sign agreement rises from 63.2\% to 95.5\%. In Chicago the offset is of similar size but an order of magnitude more variable, and the residual is strongly clustered in space (Moran's $I = 0.744$ against Seattle's 0.296). Part of that gap is the estimand mismatch, and part is the regime: where location dominates the prediction, as in Seattle at 69.9\% of the coefficient mass, any reasonable spatial attribution recovers it, whereas at 7.8\% there is more room for methods with different baselines and different treatments of location--feature interaction to diverge. What the dual-branch design adds in this second regime is not a better single number but a second, differently-constructed view: the geo branch's sensitivity surface (Section~\ref{sec:chi-geo}) is derived from a separate perturbation pool and answers a different question, and its agreement with the location effect can be reported ($\rho = -0.77$) rather than assumed.
+
+\subsubsection{Feature-Effect Interpretation}
+\label{subsec:chicago_geosmile_feature_effects}
+
+The feature-effect plots compare the SHAP feature-effect baseline with the Geo-SMILE feature attributions. In each pair, the left panel shows the SHAP result and the right panel the corresponding Geo-SMILE explanation, enabling direct visual comparison of effect direction, shape and nonlinearity.
+
+Overall, Geo-SMILE shows strong qualitative agreement with SHAP, as Table~\ref{tab:chi-shap} quantifies. The proportion of residents aged 18--34, the percentage of residents with a bachelor's degree or higher, and the percentage of households without access to a vehicle all show positive trends, suggesting that these characteristics increase predicted ride-hailing demand. By contrast, \texttt{TripMiles\_mean} shows a strong negative trend, indicating that longer average trip distances reduce predicted demand. The \texttt{pct\_share} feature also becomes negative at higher values, while \texttt{pct\_white} remains close to zero across much of its range before declining at high values. The \texttt{network\_den} feature has weaker effects overall, whereas \texttt{log\_population\_den} and \texttt{job\_entropy} display more nonlinear and spatially variable patterns---and are, consistently, the two players on which the methods agree least (Table~\ref{tab:chi-shap}).
+
+These results indicate that Geo-SMILE recovers feature-effect patterns broadly consistent with SHAP despite using a different explanation mechanism: SHAP estimates Shapley-based attributions, whereas Geo-SMILE derives perturbation-based local surrogate effects. The magnitudes should not be interpreted as identical; the agreement in direction and trend is what supports the validity of the Geo-SMILE feature attributions.
+\FloatBarrier
+
+%====================================================
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{Chapter4/Figs/feature_effects/chi_fe_log_population_den.pdf}
+\\[0.5em]
+\includegraphics[width=\textwidth]{Chapter4/Figs/feature_effects/chi_fe_network_den.pdf}
+\\[0.5em]
+\includegraphics[width=\textwidth]{Chapter4/Figs/feature_effects/chi_fe_pct_18to34.pdf}
+\caption{Feature-effect comparison, Chicago: population density, road network density and the young-adult share. In each pair, panel (A) is the Li (2022) TreeSHAP dependence plot recomputed from the same fitted XGBoost and panel (B) the Geo-SMILE coordinate-excluded local coefficient for the same feature, on a shared y-axis.}
+\label{fig:comparison_group1}
+\end{figure}
+
+%====================================================
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{Chapter4/Figs/feature_effects/chi_fe_pct_bachelorORhigher.pdf}
+\\[0.5em]
+\includegraphics[width=\textwidth]{Chapter4/Figs/feature_effects/chi_fe_pct_no_vehicle.pdf}
+\\[0.5em]
+\includegraphics[width=\textwidth]{Chapter4/Figs/feature_effects/chi_fe_pct_share.pdf}
+\caption{Feature-effect comparison, Chicago: educational attainment, vehicle access and the shared-trip proportion. Panels and axes as in Figure~\ref{fig:comparison_group1}.}
+\label{fig:comparison_group2}
+\end{figure}
+
+%====================================================
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{Chapter4/Figs/feature_effects/chi_fe_pct_white.pdf}
+\\[0.5em]
+\includegraphics[width=\textwidth]{Chapter4/Figs/feature_effects/chi_fe_TripMiles_mean.pdf}
+\\[0.5em]
+\includegraphics[width=\textwidth]{Chapter4/Figs/feature_effects/chi_fe_job_entropy.pdf}
+\caption{Feature-effect comparison, Chicago: ethnic composition, mean trip distance and job entropy. Panels and axes as in Figure~\ref{fig:comparison_group1}.}
+\label{fig:comparison_group3}
+\end{figure}
+\FloatBarrier
