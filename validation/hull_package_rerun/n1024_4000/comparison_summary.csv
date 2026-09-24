@@ -1,0 +1,4 @@
+version,feat_spearman_vs_A,feat_abs_spearman_vs_A,feat_top10_overlap_vs_A,feat_expert_overlap,feat_fidelity_R2,feat_kernel,geo_spearman_vs_A,geo_top20_overlap_vs_A_abs,geo_expert_overlap_abs,geo_expert_overlap_signed,geo_fidelity_R2,geo_kernel
+A,1.0,1.0,10,6,0.973430886603124,rbf,1.0,20,15,8,0.9390901369619192,rbf
+B,0.9497219132369298,0.9274749721913237,10,6,0.9780356513401811,inverse,0.9939259266758118,18,15,8,0.9478707156885263,inverse
+C,0.8740823136818686,0.8589543937708565,8,7,0.9774071233588653,inverse,-0.17058781844594836,3,4,4,0.8999041054407454,inverse

@@ -110,7 +110,8 @@ The package does not depend on XWhy: XWhy imports torch, transformers and severa
 LLM SDKs at package import, which a tabular geospatial explainer does not need.
 [`mismatch.md`](mismatch.md) lists every place where Geo-SMILE cannot currently
 match XWhy, and what a merge would need. [`review_report.md`](review_report.md)
-records the independent review of this refactor.
+records the independent review of this refactor. [`docs/xwhy_refactor_report.md`](docs/xwhy_refactor_report.md)
+summarises the whole refactor, from starting point to final state.
 
 **What remains before integration.** The main pieces are:
 - Make Geo-SMILE's kernel selection an option of XWhy's `SurrogateTrainer`.
@@ -150,6 +151,12 @@ The Chicago/Seattle pipeline imports this package as its core (`import geosmile`
 The Hull study predates the package and keeps its own implementation
 (`hull/core/geosmile_hull_twobranch.py`). Its design differs in ways that change the
 numbers, as `mismatch.md` explains. Each folder has its own README.
+
+Re-running Hull's final Chapter 4 analysis through the package with Hull's two-model
+design leaves the results essentially unchanged: the same top-10 features, the same
+expert overlaps (6/10, 15/20) and a geo rank correlation of 0.994. A unified model
+changes the geo branch completely. See
+[`validation/hull_package_rerun/`](validation/hull_package_rerun/).
 
 In Hull, **ATT Faithfulness** follows KG-SMILE (2025, Sec. 5.3). It is the Pearson
 correlation, across the screened models, between predictive R² and attribution
