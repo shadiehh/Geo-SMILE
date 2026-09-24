@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e ".[dev]"
+      - run: ruff check src tests examples
+      - run: ruff format --check src tests examples
+      - run: mypy
+
+  tests:
+    needs: lint
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.12", "3.13"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -e ".[dev,maps]"
+      # XWhy's source (not its heavy runtime) for the signature-parity tests,
+      # pinned to the commit mismatch.md was written against.
+      - uses: actions/checkout@v4
+        with:
+          repository: Dependable-Intelligent-Systems-Lab/xwhy
+          ref: bdb55022c413513466d57ae1142bb8af3d04c989
+          path: xwhy-ref
+          sparse-checkout: src/xwhy
+      - name: Package tests (fast)
+        run: pytest -m "not slow" --cov=geosmile --cov-report=term-missing
+        env:
+          XWHY_SRC: xwhy-ref/src/xwhy
+          MPLBACKEND: Agg
+
+  regression:
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e ".[dev,maps]"
+      - name: Oracle equivalence, including real Chicago data
+        run: pytest tests/regression
+        env:
+          MPLBACKEND: Agg

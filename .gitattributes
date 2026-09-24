@@ -1,0 +1,9 @@
+# Normalise text files to LF (pyproject's ruff format uses line-ending = "lf").
+* text=auto eol=lf
+*.png binary
+*.pdf binary
+*.zip binary
+*.xlsx binary
+*.docx binary
+*.pptx binary
+*.rar binary

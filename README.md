@@ -51,6 +51,12 @@ feature.metrics             # XWhy RegressionMetricResult on the held-out split
 feature.to_explanation()    # XWhy-style Explanation (values, feature_names, ...)
 ```
 
+A prepared context belongs to the explainer (model and column specification)
+that built it; passing it to another explainer raises instead of mixing two
+models' predictions. Evaluation lives in `geosmile.evaluation` (ATT accuracy,
+faithfulness, stability, consistency, the KG-SMILE `faithfulness_correlation`,
+and the design diagnostics).
+
 Code written for the original single-module API still works unchanged:
 
 ```python
@@ -67,7 +73,7 @@ result = explainer.explain_feature_branch(n_perturb=4000)
 | [`examples/02_geospatial_distances.py`](examples/02_geospatial_distances.py) | W1 response distance; coalition and coordinate-space locality distances |
 | [`examples/03_spatial_neighbourhood.py`](examples/03_spatial_neighbourhood.py) | Spatial units, KMeans grouping, geo coalitions |
 | [`examples/04_surrogate_explanation.py`](examples/04_surrogate_explanation.py) | Kernel selection, surrogate factory, surrogate-family benchmark |
-| [`examples/05_map_visualisation.py`](examples/05_map_visualisation.py) | Signed and absolute geo maps, importance and fidelity plots |
+| [`examples/05_map_visualisation.py`](examples/05_map_visualisation.py) | Signed geo map (plus a magnitude-only companion), importance and fidelity plots |
 | [`examples/06_chicago_end_to_end.py`](examples/06_chicago_end_to_end.py) | Real data: 795 Chicago tracts, XGBoost, faithfulness, tract map with basemap |
 
 ### Two things to know when reading results
@@ -87,18 +93,18 @@ and signatures (checked against XWhy's source in `tests/compat`).
 
 | `geosmile` | XWhy counterpart | Relation |
 |---|---|---|
-| `core.explainer.BaseExplainer` | `xwhy.core.explainer.BaseExplainer` | same interface |
-| `core.config.ExplainerConfig` → `GeoSMILEConfig` | `ExplainerConfig` → `TabularConfig` | same base fields; geospatial subclass |
-| `core.result.BaseXWhyResult` → `GeoSMILEXWhyResult` | `BaseXWhyResult` → `TabularXWhyResult` | same fields and methods |
-| `explainers.GeoSMILEExplainer` | `explainers.TabularExplainer` | same construction pattern; explains a dataset, not an instance |
-| `surrogate.*` (base, types, factory, linear, tree) | `xwhy.surrogate.*` | same; Geo-SMILE uses `LIME_RIDGE` |
-| `surrogate.KernelSelectingTrainer` | `SurrogateTrainer` | adapted: kernel chosen by validation, data-driven bandwidth |
-| `distance.BaseDistance`, `DistanceType`, `calculate_distance` | `xwhy.distance.*` | same interface; exact W1 |
-| `perturbation.BasePerturbation` → feature / spatial | `xwhy.perturbation.*` | same base; new strategies |
-| `metrics.regression` | `xwhy.metrics.regression` | same fidelity container |
-| `models.GeoModelAdapter` | `models.tabular.TabularModelAdapter` | adapted: passes DataFrames |
-| `plots.Explanation`, `plots.plot_fidelity` | `xwhy.plots` | same fields and signature |
-| `spatial`, `core.context`, `distance.coalition` / `locality`, `plots.maps`, `metrics.att` | none | new geospatial components |
+| `core.BaseExplainer` | `core.explainer.BaseExplainer` | same interface (signature checked) |
+| `core.ExplainerConfig` → `GeoSMILEConfig` | `ExplainerConfig` → `TabularConfig` | base fields, defaults and constraints identical; subclass restricts `surrogate_type` to weighted linear types |
+| `core.BaseXWhyResult` → `GeoSMILEXWhyResult` | `BaseXWhyResult` → `TabularXWhyResult` | same fields and methods (`to_explanation`, `to_shap`, `plot`, `feature_list`); `raw_data` keys row-aligned over the held-out split; `data` is `None` |
+| `explainers.GeoSMILEExplainer` | `explainers.TabularExplainer` | same `(model, config, ...)` pattern and tolerant `explain(**kwargs)`; explains a dataset, one branch per call, so not a drop-in instance explainer |
+| `surrogate.*` (base, types, factory, linear, tree) | `xwhy.surrogate.*` | same signatures and builders; `XGBOOST` omitted; `GLM_*` rejected (unweighted in XWhy) |
+| `surrogate.KernelSelectingTrainer` | `SurrogateTrainer` | adapted: kernel chosen on validation, data-driven bandwidth, held-out fidelity |
+| `distance.BaseDistance`, `DistanceType`, `calculate_distance` | `xwhy.distance.*` | same signatures and properties; `WassersteinDistance` is exact W1 on 1-D samples (unequal lengths allowed) |
+| `perturbation.BasePerturbation` → feature / spatial | `xwhy.perturbation.*` | same base; geo masks use 1 = masked (XWhy: 1 = keep) |
+| `metrics.regression` | `xwhy.metrics.regression` | same fidelity container and calculator |
+| `models.GeoModelAdapter` | `models.tabular.TabularModelAdapter` | adapted: passes DataFrames, no torch |
+| `explanation.Explanation`, `plots.plot_fidelity` | `xwhy.plots` | same fields, slicing, reductions and signature |
+| `spatial`, `core.GeoContext`, `distance.coalition` / `locality`, `plots.maps`, `evaluation` | none (closest: `PointCloudExplainer`'s clustering) | new geospatial components |
 
 The package does not depend on XWhy: XWhy imports torch, transformers and several
 LLM SDKs at package import, which a tabular geospatial explainer does not need.
@@ -118,14 +124,19 @@ The details are in `mismatch.md`.
 ```bash
 pytest                                   # package: unit, integration, compat, regression
 pytest -m "not slow"                     # skip the real-data regression check
+# CI (.github/workflows/ci.yml) runs lint, mypy and tests on 3.12/3.13, Linux + Windows
 XWHY_SRC=/path/to/xwhy/src/xwhy pytest tests/compat   # compare signatures with XWhy
 ruff check src tests examples && mypy    # XWhy's lint rules; strict typing
 ```
 
 The regression tests keep a frozen copy of the pre-refactor implementation
-(`tests/regression/reference`). They require the package to reproduce its masks,
-responses, coefficients, kernel choice, fidelity, rankings and evaluation metrics
-**exactly**, on synthetic data and on the Chicago data.
+(`tests/regression/reference`) and require the package to reproduce it **exactly**:
+both branches (per unit and per row, with non-default seeds, `min_sel`/`max_sel`
+overrides, Feature-B player groups and a nine-feature pool), local effects,
+faithfulness, accuracy, stability against a modified dataset, consistency, and the
+evaluation suite, on synthetic data. On the Chicago data the two branches are
+checked. Deliberate behaviour changes affect only inputs the original accepted
+silently and got wrong (see `review_report.md`).
 
 ## Case studies
 
@@ -143,3 +154,16 @@ numbers, as `mismatch.md` explains. Each folder has its own README.
 In Hull, **ATT Faithfulness** follows KG-SMILE (2025, Sec. 5.3). It is the Pearson
 correlation, across the screened models, between predictive R² and attribution
 quality. This is available as `geosmile.metrics.faithfulness_correlation`.
+
+## Licence and data
+
+The code is released under the MIT licence ([`LICENSE`](LICENSE)). The case-study
+data are third-party and keep their own terms:
+
+- **Chicago:** Li (2022) ride-hailing tracts, from `Ziqi-Li/SHAP_spatial_data_paper`.
+- **Seattle:** Li (2024) King County sales, from `Ziqi-Li/geoshapley`, derived from
+  King County public records.
+- **Hull:** Police.uk street-crime data (Open Government Licence v3.0), with
+  Census 2021 and OSM covariates (OGL / ODbL).
+
+Cite the original sources when using them.

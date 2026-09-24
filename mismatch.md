@@ -4,11 +4,18 @@ Reference: XWhy at
 [`Dependable-Intelligent-Systems-Lab/xwhy`](https://github.com/Dependable-Intelligent-Systems-Lab/xwhy),
 commit `bdb55022c413513466d57ae1142bb8af3d04c989` (2026-09-24), package version 0.0.4.
 
-This file lists every place where the refactored `geosmile` package cannot match
-XWhy one-to-one. For each, it records what Geo-SMILE does, what XWhy does, how the
-package handles the difference now, and what a merge into XWhy would need.
-Everything not listed here mirrors XWhy: names, signatures, field lists and enum
-values. `tests/compat/test_xwhy_interfaces.py` checks those against XWhy's source.
+This file lists every known place where the `geosmile` package does not match
+XWhy one-to-one, and what a merge would need for each. Where XWhy defines a concept,
+Geo-SMILE mirrors its names, signatures, dataclass fields, enum values and
+properties. `tests/compat/test_xwhy_interfaces.py` compares these against XWhy's
+source. It covers parameter kinds, names, order and literal defaults for the base
+classes, factory, result, metrics and plotting functions, plus the fields of
+`BaseXWhyResult`, `RegressionMetricResult`, `ExplainerConfig` and `Explanation`,
+enum name→value maps and properties, and public method sets. CI runs these
+against the pinned commit.
+
+The comparisons are structural: they don't prove equal *behaviour*. The
+behavioural differences are all in this file.
 
 Impact scale:
 - **High:** a merge needs a design decision in XWhy.
@@ -21,62 +28,79 @@ Impact scale:
 
 ### Geo-SMILE behavior
 Geo-SMILE explains a model's behaviour **over a whole dataset**. A perturbation
-changes a column (or a unit's coordinates) in every affected row. The response is
-the Wasserstein-1 distance between the prediction distribution before and after.
-There is one explanation per branch, not one per row. Per-row effects are a
-secondary product (`local_effects`).
+changes a column (or a unit's coordinates) in every affected row, and the response
+is the Wasserstein-1 distance between the prediction distribution before and
+after. Each call explains **one branch** (`branch="feature"` or `"geo"`).
 
 ### XWhy behavior
 `BaseExplainer.explain(instance, **kwargs)` explains **one instance**.
-`TabularExplainer` samples a Gaussian neighbourhood around it and returns one
-`TabularXWhyResult` for that instance.
+`TabularExplainer` samples a neighbourhood around it.
 
 ### Why they do not align
-The unit of explanation differs. Geo-SMILE's players (features, spatial units)
-only have meaning across many rows. A geo player *is* a set of rows.
+Geo-SMILE's players (features, spatial units) only have meaning across many rows:
+a geo player *is* a set of rows. And the two branches are separate explanations.
 
 ### Current solution
-`GeoSMILEExplainer.explain(instance, branch=..., **kwargs)` keeps XWhy's signature.
-`instance` is the explained dataset (a `DataFrame`), or a prepared `GeoContext` so
-both branches can share one set of predictions. `GeoSMILEXWhyResult.data` returns
-`None`, because no single instance exists.
+`GeoSMILEExplainer.explain(instance, branch=..., **kwargs)` keeps XWhy's signature
+and calling conventions:
+- `instance` is a `DataFrame`, or a prepared `GeoContext`. Other types raise
+  `GeoSMILETypeError`.
+- Unknown keyword arguments (e.g. XWhy's `feature_names`) are ignored and logged
+  at debug level.
+- `fidelity_plot=True` works as in XWhy.
+- `GeoSMILEXWhyResult.data` is `None`.
+
+The class is still **not a drop-in replacement** where code expects an instance
+explainer. Its docstring says so, and the typed `explain_feature_branch` /
+`explain_geo_branch` are the primary API.
 
 ### Recommended future XWhy integration
-Add a documented "dataset-level" explanation mode to XWhy. The minimal change is to
-state in `BaseExplainer.explain` that `instance` may be a dataset. A cleaner option
-is a separate `BaseGlobalExplainer` with `explain(dataset, **kwargs)` sharing the
-result classes.
+Introduce a `BaseGlobalExplainer` with `explain(dataset, **kwargs)`, sharing the
+result classes. Alternatively, document in `BaseExplainer` that `instance` may be
+a dataset.
 
 ### Compatibility impact
 High
 
 ---
 
-## Mismatch: Wasserstein-1 implementation
+## Mismatch: Wasserstein-1 implementation, and the same loop bound in five other XWhy distances
 
 ### Geo-SMILE behavior
-The response is `scipy.stats.wasserstein_distance` (exact W1). It runs on thousands
-of perturbations × up to 16,581 rows. All published numbers use it.
+The response is `scipy.stats.wasserstein_distance`, exact W1 on 1-D samples of
+possibly **different lengths** (the geo response compares a subset of rows). It
+runs thousands of times over up to 16,581 rows, and all published numbers use it.
 
 ### XWhy behavior
-`xwhy.distance.distances.WassersteinDistance._compute_1d` is a pure-Python ECDF
-loop. The loop runs `for i in range(n - 2)`, so it drops the last CDF step. The
-result is not exactly W1, and it is O(n) Python per call.
+`xwhy.distance.distances.WassersteinDistance` is a `BaseNumericDistance`: a
+pure-Python ECDF loop (`distances.py:296`), `for i in range(n - 2)`.
+- Over `n` pooled points there are `n - 1` intervals, so the loop **drops the last
+  interval's contribution** and the result is not exact. Checked against SciPy:
+  n = 2 gives 1.213 vs 1.749, n = 50 gives 1.1218 vs 1.1290, n = 1000 gives
+  1.21690 vs 1.21700.
+- `range(n - 1)` reproduces SciPy exactly.
+- The **same `range(n - 2)` bound** appears in XWhy's Anderson–Darling, CvM, DTS,
+  KS and Kuiper loops (`distances.py:174, 198, 221, 246, 271`). Its effect on each
+  statistic was not assessed here.
+- `BaseNumericDistance.compute` returns `inf` for 1-D inputs of unequal length,
+  and supports 2-D/3-D inputs via `mode`.
 
 ### Why they do not align
-Swapping in XWhy's version would change every published coefficient. It would also
-make the Seattle geo branch impractically slow.
+XWhy's version would change every published coefficient. It rejects the
+unequal-length comparisons the geo branch needs, and it is too slow for Seattle.
 
 ### Current solution
-`geosmile.distance.WassersteinDistance` implements XWhy's `BaseDistance.compute`
-interface with SciPy's exact routine. `DistanceType.WASSERSTEIN` keeps XWhy's value
-`"wasserstein"`, and `calculate_distance` keeps XWhy's signature.
+`geosmile.distance.WassersteinDistance.compute(source, target, mode="latent",
+**kwargs)` has `BaseNumericDistance.compute`'s signature, checked by test. It uses
+SciPy's exact routine and accepts unequal lengths. It rejects `mode != "latent"`
+and non-1-D input with `GeoSMILEValueError`, rather than ignoring them.
+`DistanceType` keeps XWhy's value and `is_numeric_metric` / `is_text_metric`
+properties.
 
 ### Recommended future XWhy integration
-Fix XWhy's `WassersteinDistance` to use `scipy.stats.wasserstein_distance`, or at
-least iterate over `n - 1` steps and vectorise. Geo-SMILE could then use XWhy's
-class directly. If XWhy keeps its version for reproducibility, register Geo-SMILE's
-as a separate `DistanceType` (e.g. `"wasserstein_exact"`).
+Change the six loops to `range(n - 1)`, or use SciPy where it exists, and
+vectorise them. Allow unequal lengths for 1-D inputs. Geo-SMILE can then use
+XWhy's class unchanged.
 
 ### Compatibility impact
 Medium
@@ -86,157 +110,194 @@ Medium
 ## Mismatch: Kernel weighting and bandwidth
 
 ### Geo-SMILE behavior
-There are three kernels: rbf `exp(-(d/σ)²)`, laplace `exp(-d/σ)` and inverse
-`1/(1+d/σ)`. The bandwidth σ is the median training distance, floored at
-`1/n_players`. The kernel is chosen by validation R².
+There are three kernels (`KernelType`: rbf `exp(-(d/σ)²)`, laplace `exp(-d/σ)`,
+inverse `1/(1+d/σ)`). σ is the median training distance, floored at
+`1/n_players`, and the kernel is chosen by validation R².
 
 ### XWhy behavior
 `SurrogateTrainer.compute_weights` uses one fixed-width kernel,
-`sqrt(exp(-d²/kernel_width²)) + epsilon`, with `kernel_width` and `epsilon` taken
-from `ExplainerConfig`.
+`sqrt(exp(-d²/kernel_width²)) + epsilon`.
 
 ### Why they do not align
-Geo-SMILE's player counts range from 3 to 795. A fixed width that suits one branch
-is wrong for the other, so the bandwidth has to follow the data.
+Player counts range from 3 to 795, so a fixed width suits one branch and fails the
+other.
 
 ### Current solution
-`geosmile.surrogate.kernels` defines `KernelType` (a `StrEnum`, like XWhy's enums),
-`apply_kernel` and `kernel_bandwidth`. `GeoSMILEConfig` inherits `kernel_width` and
-`epsilon` for field parity but documents them as unused.
+`KernelType` lives in `surrogate/types.py`, next to `SurrogateType` as in XWhy's
+layout. `apply_kernel` and `kernel_bandwidth` are in `surrogate/kernels.py`.
+`GeoSMILEConfig` inherits `kernel_width`, `epsilon` and `min_valid_ratio` for
+field parity. It does not use them, and it **logs a warning** if they are set.
 
 ### Recommended future XWhy integration
-Add `KernelType` and a `bandwidth="median"` option to `SurrogateTrainer`. XWhy's
-current kernel would become one more `KernelType` member.
+Add `KernelType` and a `bandwidth="median"` option to `SurrogateTrainer`, with
+XWhy's current kernel as one member.
 
 ### Compatibility impact
 Medium
 
 ---
 
-## Mismatch: Surrogate training and fidelity protocol
+## Mismatch: Surrogate training and fidelity protocol; unweighted GLM types rejected
 
 ### Geo-SMILE behavior
-The perturbation pool is split 60/20/20 (train/validation/test) with a seeded
-permutation. Candidate kernels are fitted on train and scored on validation. The
-winner is refitted on train+validation, and fidelity is reported on the untouched
-test split. `use_best_surrogate` (surrogate-family search) is not used, because
-the attributions must be linear coefficients.
+The pool is split 60/20/20 with a seeded permutation. The kernel is chosen on the
+validation split, the surrogate is refit on train+validation, and fidelity is
+reported on the untouched test split.
+- Only **kernel-weighted linear** surrogates are valid (`LIME`, `LIME_RIDGE`,
+  `BAYLIME`).
+- A held-out split with constant responses reports NaN R², not a misleading 1.0.
+- Non-finite responses raise, rather than being filtered.
 
 ### XWhy behavior
-`SurrogateTrainer.fit_and_evaluate` fits on all samples and reports weighted R² on
-the same samples. `find_best` searches every surrogate family, including tree
-models.
+`SurrogateTrainer.fit_and_evaluate` fits and scores on the same samples.
+`find_best` searches all families, including trees. `GLM_OLS` / `GLM_RIDGE` are
+fitted with **unit weights** (global surrogates). `min_valid_ratio` filters
+non-finite distances.
 
 ### Why they do not align
-In-sample R² overstates fidelity, and the published tables use held-out fidelity.
-Tree surrogates have no signed coefficients, so they can't be Geo-SMILE
-attributions.
+In-sample R² overstates fidelity. Tree surrogates have no signed coefficients. And
+applying kernel weights to `GLM_*` would silently change the meaning of those enum
+members.
 
 ### Current solution
-`KernelSelectingTrainer.fit` builds its surrogate through the XWhy-style
-`SurrogateFactory` (`LIME_RIDGE` = `Ridge(alpha, random_state=seed)`, the same
-builder as XWhy's). It returns XWhy's `RegressionMetricResult`, computed on the
-held-out split. `GeoSMILEConfig` rejects `use_best_surrogate=True` and non-linear
-`surrogate_type`s.
+`KernelSelectingTrainer.fit` builds surrogates through the XWhy-style
+`SurrogateFactory` (`LIME_RIDGE` → `Ridge(alpha, random_state=seed)`, XWhy's own
+builder). It returns XWhy's `RegressionMetricResult` on the held-out split.
+`GeoSMILEConfig` and the trainer reject `use_best_surrogate=True`, tree types and
+`GLM_*` types.
 
 ### Recommended future XWhy integration
-Add a held-out evaluation option (`validation_split`) to `SurrogateTrainer`, and
-merge `KernelSelectingTrainer` into it. Keep XWhy's in-sample default for existing
-explainers.
+Add a held-out evaluation option to `SurrogateTrainer` and merge
+`KernelSelectingTrainer` into it, keeping XWhy's in-sample default.
 
 ### Compatibility impact
 Medium
 
 ---
 
-## Mismatch: Perturbation and locality distance
+## Mismatch: Perturbation conventions and pattern
 
 ### Geo-SMILE behavior
-Perturbations are **coalitions**: binary masks that replace players with a
-baseline (column medians). The feature branch masks predictors; the geo branch
-moves the coordinates of whole spatial units. The locality distance is computed on
-the mask itself, as the fraction of players masked. The two branches use
-**opposite mask conventions**:
-- feature: `1` = kept
-- geo: `1` = masked
+Perturbations are **coalitions** that replace players with a baseline (column
+medians).
+- **Feature masks** use `1` = kept.
+- **Geo masks** are unit-level and use `1` = **masked**. This is opposite to the
+  feature branch, and to every XWhy perturbation (image, text and point cloud all
+  use `1` = keep). Flipping it would change the sign of every published geo
+  coefficient.
+- `SpatialCoalitionPerturbation.apply_mask(item, generate()[j])` works: it maps
+  the unit mask to rows. `move_rows` is the row-level helper.
+- The random generator is passed to each `generate(n, rng)` call.
 
 ### XWhy behavior
-`TabularExplainer` draws Gaussian samples and measures locality as the sum over
-features of distances between local noise distributions. `BasePerturbation`
-exists, but there is no tabular perturbation class.
+XWhy's perturbation classes take a `seed` in `__init__`, own `self._rng`, and
+expose `set_seed`.
 
 ### Why they do not align
-Coalition masking is what makes each coefficient a player's contribution. The geo
-branch has no equivalent in XWhy at all.
+The geo convention is part of the published method. Passing the generator per call
+keeps the published random-number consumption order exact.
 
 ### Current solution
-`FeatureMaskPerturbation` and `SpatialCoalitionPerturbation` subclass XWhy's
-`BasePerturbation` (`generate` + `apply_mask`). `distance.coalition` names each
-convention explicitly (`kept_fraction_distance`, `masked_fraction_distance`,
-`coalition_distance(masks, branch)`), so neither is ever inferred.
+The conventions are named in `distance/coalition.py`
+(`kept_fraction_distance`, `masked_fraction_distance`,
+`coalition_distance(masks, branch)`) and are never inferred. `generate` and
+`apply_mask` agree on one mask type, and the explainer uses `generate`.
 
 ### Recommended future XWhy integration
-Contribute both perturbation classes as `xwhy.perturbation.tabular` and
-`xwhy.perturbation.spatial`. Add `coalition` distances under `xwhy.distance`.
+Add the seed/`_rng`/`set_seed` pattern with an optional per-call `rng` override.
+Flip the geo convention only at XWhy's boundary, if XWhy requires `1` = keep,
+negating coefficients to preserve results.
 
 ### Compatibility impact
-Low
+Medium
+
+---
+
+## Mismatch: XWhy's `PointCloudExplainer` already has a spatial-coalition design
+
+### Geo-SMILE behavior
+Points or rows are grouped into players (`spatial_unit_id`,
+`kmeans_spatial_groups`, `SpatialUnits.row_to_player`). Coalitions mask whole
+groups. Locality is measured on the mask (`coalition_distance`) or in coordinate
+space (`distance.locality`).
+
+### XWhy behavior
+`PointCloudExplainer` does the same for point clouds:
+- KMeans or precomputed clustering (`clustering_mode`, `cluster_labels`)
+- cluster masks mapped to points through `segments`
+  (`perturbation/point_cloud.py:60-100`)
+- `distance_mode = "mask" | "spatial" | "latent"` (`PointCloudConfig`)
+
+### Why they do not align
+Geo-SMILE was designed from the SMILE papers and the case studies, not from
+XWhy's point-cloud code. The concepts match but the names don't.
+
+### Current solution
+The design is unchanged, and this entry records the parallel.
+
+### Recommended future XWhy integration
+Align the names on merge: `clustering_mode={"precomputed","kmeans"}` for
+`spatial_unit_id` / `kmeans_spatial_groups`, `segments` for `row_to_player`, and
+`distance_mode={"mask","spatial"}` for coalition vs coordinate locality. Consider
+one shared "grouped coalition" perturbation base for both explainers.
+
+### Compatibility impact
+Medium
 
 ---
 
 ## Mismatch: Model adapter keeps DataFrames
 
 ### Geo-SMILE behavior
-The model receives a `pandas.DataFrame`. The explained black boxes (XGBoost,
-scikit-learn pipelines) were fitted on named columns, and masking addresses
-columns by name.
+The model receives a `pandas.DataFrame`, because the explained black boxes were
+fitted on named columns. The output must be one value per row: `(n, 1)` is
+accepted, and anything else raises.
 
 ### XWhy behavior
-`TabularModelAdapter.predict` converts input to `np.ndarray` and supports PyTorch
-and Hugging Face pipelines. The module imports `torch` and `transformers` at load.
+`TabularModelAdapter.predict` converts input to `np.ndarray`, supports PyTorch
+and Hugging Face pipelines, falls back to `predict_proba`, and imports torch and
+transformers at load time.
 
 ### Why they do not align
-Passing arrays breaks name-checked models. Importing torch just to explain a
-scikit-learn model is a heavy, unnecessary dependency.
+Arrays break name-checked models, and torch is an unnecessary dependency here.
 
 ### Current solution
-`geosmile.models.GeoModelAdapter` supports `.predict(frame)` or a callable, and
-returns a flat float array. It has no torch dependency.
+`GeoModelAdapter` supports `.predict(frame)` or a callable. It has no torch
+dependency.
 
 ### Recommended future XWhy integration
-Add a `keep_dataframe=True` option to `TabularModelAdapter`, and move its torch and
-transformers imports inside the branches that need them.
+Add `keep_dataframe=True` to `TabularModelAdapter`, and move its torch and
+transformers imports into the branches that need them.
 
 ### Compatibility impact
 Low
 
 ---
 
-## Mismatch: Result object carries more than XWhy's
+## Mismatch: Result object: row-aligned held-out `raw_data`, plus Geo-SMILE fields
 
 ### Geo-SMILE behavior
-`GeoSMILEXWhyResult` has XWhy's fields (`coefficients`, `metrics`, `raw_data`,
-`base_values`) plus the original `BranchResult` API: `branch`, `surrogate`
-(`SurrogateFit`), `n_perturb_requested`, `seed`, `all_pert`, `importance` and
-`fidelity`. `raw_data` keeps XWhy's keys (`x_matrix`, `y_target`, `y_pred`,
-`weights`, `distances`, `surrogate_method`) with one difference: `y_target`,
-`y_pred` and `weights` are the **held-out split**. The full pool is under
-`responses` / `distances`, and the split under `split`.
+`GeoSMILEXWhyResult` has XWhy's fields and methods (`to_explanation`, `to_shap`,
+`plot`, and `feature_list` for XWhy's tabular plots). Its `raw_data` uses XWhy's
+keys, **all row-aligned over the held-out perturbations** fidelity is measured
+on: `x_matrix`, `y_target`, `y_pred`, `weights` and `distances`. It also has
+`surrogate_method` and `split`. The full pool is on `result.surrogate`. The
+extras are `branch`, `surrogate`, `seed`, `n_perturb_requested`, `all_pert`,
+`context_signature`, `importance` and `fidelity`.
 
 ### XWhy behavior
-In XWhy, `raw_data["y_target"]` and the related keys hold all samples.
+XWhy's `raw_data` holds the same keys over **all** samples, because XWhy's
+fidelity is in-sample.
 
 ### Why they do not align
-Geo-SMILE's fidelity plot must show the held-out split (see the fidelity protocol
-above), and existing code needs the `BranchResult` attributes.
+Geo-SMILE's fidelity protocol is held-out (see the surrogate-training entry).
 
 ### Current solution
-One class serves both APIs, and `BranchResult` is an alias of it. `plot()` works
-unchanged, because the keys it needs are present.
+The keys agree with each other row for row, and with what the metrics were
+computed on, so generic XWhy consumers that zip them stay correct.
 
 ### Recommended future XWhy integration
-Document that `raw_data["y_target"]`, `["y_pred"]` and `["weights"]` are "the
-samples fidelity was evaluated on". Keep the Geo-SMILE extras on the subclass.
+Document the keys as "the samples fidelity was evaluated on".
 
 ### Compatibility impact
 Low
@@ -247,135 +308,190 @@ Low
 
 ### Geo-SMILE behavior
 Feature players are ranked by `|coefficient|`. Geo units are ranked by the
-**signed** coefficient: the geo response is intensive (measured on the moved rows
-only), so large, barely-moving units get large negative coefficients. In both
-published case studies, `|coef|` is uncorrelated with each unit's isolated shift
-(Spearman 0.01), while the signed coefficient tracks it (0.89 / 0.95).
+**signed** coefficient:
+- The geo response is intensive (measured on the moved rows only), so large,
+  barely-moving units get large negative coefficients.
+- In both published case studies, `|coef|` is uncorrelated with each unit's
+  isolated shift (Spearman 0.01), while the signed coefficient tracks it
+  (0.89 / 0.95).
+- Every ATT metric (accuracy, faithfulness, stability, consistency) ranks by the
+  branch's `score`.
+- The **design diagnostics** `sparsity_entropy_metrics` and
+  `consistency_metrics` default to `|coef|`, which is what the published tables
+  used. They take `signed=True` for geo-consistent summaries.
 
 ### XWhy behavior
-Rankings are left to plotting code, which uses magnitudes (e.g. `_global_importance`).
+XWhy's plots rank by magnitude (e.g. `_global_importance`).
 
 ### Why they do not align
-This is a methodological property of the geo branch, not a style choice.
+It is a methodological property of the geo branch.
 
 ### Current solution
-`GeoSMILEXWhyResult.importance` adds a `score` column (`|coef|` or signed,
-depending on the branch). Every ATT metric ranks by `score`.
+`GeoSMILEXWhyResult.importance` carries a `score` column.
 
 ### Recommended future XWhy integration
-Keep `importance` on the Geo-SMILE result. XWhy's bar and beeswarm plots should
-accept a `sort_by` argument, so geo explanations are not re-sorted by magnitude.
+Give XWhy's bar and beeswarm plots a `sort_by` argument, so geo explanations are
+not re-sorted by magnitude.
 
 ### Compatibility impact
 Medium
 
 ---
 
-## Mismatch: Explanation container is a subset
+## Mismatch: Configuration restrictions and constructor order
 
 ### Geo-SMILE behavior
-`geosmile.plots.Explanation` has XWhy's core fields: `values`, `base_values`,
-`data`, `feature_names`, `display_data` and `output_names`. It also has feature
-slicing, plus a `metadata` dict.
+`GeoSMILEConfig(ExplainerConfig)` is frozen and uses `extra="forbid"`. It coerces
+strings to `SurrogateType` / `DistanceType`, validates combinations, and adds the
+geospatial fields.
+
+`GeoSMILEExplainer(model, config=None, *, feature_columns, spatial_columns, ...)`
+follows XWhy's `TabularExplainer(model, config, ...)` order. The method keyword
+arguments default to `None` and build a config from their non-`None` values.
+Passing both a config and keyword arguments **raises**, where XWhy silently
+prefers the config.
 
 ### XWhy behavior
-`xwhy.plots.visualisation.Explanation` mirrors `shap.Explanation`. It has bounds,
-clustering, hierarchical values and reductions (`.abs`, `.mean(0)`).
+XWhy's configs accept any `surrogate_type`, default to
+`use_best_surrogate=True`, and store strings uncoerced. Its explainer keyword
+arguments have concrete defaults.
 
 ### Why they do not align
-Porting the full 800-line container would duplicate XWhy code. Geo-SMILE's global
-player rankings need none of the reductions.
+The surrogate-training entry explains the restrictions. Raising on a config plus
+keyword arguments prevents silently ignored settings.
 
 ### Current solution
-A minimal container with identical field names, so `result.to_explanation()`
-means the same thing in both packages.
+The restrictions are validated with clear messages. `ExplainerConfig` itself is
+unchanged: its fields, defaults and constraints are compared with XWhy's by test.
 
 ### Recommended future XWhy integration
-Delete `geosmile.plots.explanation` and import XWhy's `Explanation`. The
-`metadata` field is the only addition, and it could move to `raw_data`.
+Keep `GeoSMILEConfig` as the geospatial subclass.
 
 ### Compatibility impact
 Low
 
 ---
 
-## Mismatch: Configuration restrictions
+## Mismatch: Subsets of XWhy's enums and features
 
 ### Geo-SMILE behavior
-`GeoSMILEConfig(ExplainerConfig)` is frozen, uses `extra="forbid"` like XWhy's
-subclasses, and inherits XWhy's base fields unchanged. It adds `kernels`,
-`distance_type`, `train_fraction`, `validation_fraction`, `geo_selection_fraction`
-and `geo_selection_floor`, and overrides defaults (`num_perturbations=4000`,
-`surrogate_type=LIME_RIDGE`, `use_best_surrogate=False`). It validates the
-combinations, rejecting `use_best_surrogate=True` and non-linear surrogates.
+- `DistanceType` has only `WASSERSTEIN`, and `calculate_distance(...,
+  return_p_value=True)` raises.
+- `SurrogateType` has XWhy's members except `XGBOOST`, which would be a hard
+  dependency.
+- `SurrogateFactory.create` also accepts the string value.
+- The surrogate-family benchmark (`evaluation.surrogate_comparison`) builds its
+  own estimators (ElasticNet, Tweedie, KernelRidge, ...) outside the registry. It
+  reproduces the published Stage-2 table with exact settings, and adding those
+  families to `SurrogateType` would widen a shared enum.
+- Fidelity is reported in three vocabularies:
+  - XWhy's `RegressionMetricResult`;
+  - Geo-SMILE's six-key `fidelity` dict (keys `R2`, `Weighted_R2`, …);
+  - the benchmark's lower-case keys.
+
+  The latter two are kept because published tables use them.
 
 ### XWhy behavior
-XWhy's configs accept any `surrogate_type` and default to `use_best_surrogate=True`.
+XWhy has eight distance types with bootstrap p-values, an XGBoost surrogate, and
+one metric container.
 
 ### Why they do not align
-See the surrogate-training mismatch above: attributions must be linear coefficients.
+Geo-SMILE uses only W1 and weighted linear surrogates, and it reproduces
+published tables exactly.
 
 ### Current solution
-The restrictions are validated in the config, with clear error messages.
+The enum values that exist are identical to XWhy's, checked by test. Missing
+members fail with `GeoSMILEValueError`.
 
 ### Recommended future XWhy integration
-Keep this as the geospatial subclass. `ExplainerConfig` itself is unchanged.
+Use XWhy's full enums. Register the benchmark families under a Geo-SMILE-only
+enum if XWhy wants them. Derive the legacy dicts from `RegressionMetricResult`.
 
 ### Compatibility impact
 Low
 
 ---
 
-## Mismatch: Supported distance and surrogate types are a subset
+## Mismatch: `Explanation`
 
 ### Geo-SMILE behavior
-`DistanceType` has only `WASSERSTEIN`. `calculate_distance(..., return_p_value=True)`
-raises. `SurrogateType` has XWhy's members except `XGBOOST`.
+`geosmile.explanation.Explanation` has XWhy's fields in XWhy's order. It uses
+XWhy's slicing semantics (`feature_names` is sliced only by a tuple index's
+second element) and has XWhy's reductions (`abs`, `mean`, `sum`, `max`, `min`).
+It is a leaf module, so results don't import matplotlib.
 
 ### XWhy behavior
-XWhy has eight distance types with bootstrap p-values, and an XGBoost surrogate.
+XWhy's version is the same, plus rendering helpers in the same module.
 
 ### Why they do not align
-Geo-SMILE's method uses only W1 and linear surrogates. Carrying the rest would
-duplicate XWhy code, and XGBoost would become a hard dependency.
+Importing XWhy's would pull in torch and more.
 
 ### Current solution
-The enum values that exist are identical to XWhy's. Missing members fail with
-XWhy-style messages.
+Copy semantics, with field and method sets checked by test.
 
 ### Recommended future XWhy integration
-After a merge, use XWhy's full enums. Geo-SMILE needs no changes for that.
+Delete the Geo-SMILE class and import XWhy's.
 
 ### Compatibility impact
 Low
 
 ---
 
-## Mismatch: Exception hierarchy and module layout
+## Mismatch: Plotting conventions
 
 ### Geo-SMILE behavior
-The exceptions are `GeoSMILEError`, plus `GeoSMILEValueError` / `GeoSMILEKeyError`,
-which also subclass `ValueError` / `KeyError` so that code catching the original
-API's `ValueError` keeps working. They are defined in the leaf module
+`plot_fidelity(metrics, y_target, y_pred, weights, save_path, show)` has XWhy's
+signature and length check. `plot_importance` and `plot_unit_map` follow XWhy's
+conventions (`show=True` by default, returning the absolute saved path) and accept
+`ax=` for composition. The maps take arrays, not an `Explanation`.
+
+### XWhy behavior
+XWhy has no maps. Its attribution plots accept an `Explanation` or a result via
+`_as_explanation`.
+
+### Why they do not align
+Maps need geometry or coordinates that an `Explanation` does not carry.
+
+### Current solution
+The map API is array-based and documented.
+
+### Recommended future XWhy integration
+Add `xwhy.plots.maps`. Let it accept a result plus a geometry.
+
+### Compatibility impact
+Low
+
+---
+
+## Mismatch: Exceptions and module names
+
+### Geo-SMILE behavior
+The hierarchy is `GeoSMILEError` with `GeoSMILEValueError` / `GeoSMILEKeyError` /
+`GeoSMILETypeError`, which also subclass `ValueError` / `KeyError` / `TypeError`.
+Every deliberate error, including the `from_str`, factory, calculator and adapter
+errors, is one of these (tested). They are defined in the leaf module
 `geosmile.exceptions` and re-exported at XWhy's location, `geosmile.core.exceptions`.
-`geosmile.core` and `geosmile.metrics` load their exports lazily (PEP 562) to avoid
-import cycles between leaf modules.
+`Branch` likewise lives in the leaf `geosmile.enums`, re-exported from
+`geosmile.core.types`.
+
+Package `__init__`s are eager, as in XWhy. The layers run leaves → metrics /
+surrogate / distance / perturbation → core → explainers → evaluation → compat,
+and a fresh interpreter can import any submodule first (checked).
 
 ### XWhy behavior
-XWhy has a single `XWhyError(Exception)` in `xwhy.core.exceptions`, and eager
-package `__init__`s.
+XWhy has a single `XWhyError(Exception)`. Its `core/types.py` holds
+`BaseImageGenerationAndEditing`.
 
 ### Why they do not align
-Geo-SMILE must stand alone, so it cannot subclass `XWhyError`. Its leaf modules
-(kernels, units, context) raise these errors and are imported by `core` itself.
+Geo-SMILE must stand alone, so it cannot subclass `XWhyError`, and the two
+`core/types.py` files hold different things.
 
 ### Current solution
-The layout mirrors XWhy, with the leaf-module indirection documented in both files.
+The layout mirrors XWhy's, with the leaf modules documented.
 
 ### Recommended future XWhy integration
-Make `GeoSMILEError` subclass `XWhyError` (a one-line change). Moving the modules
-under `xwhy/` removes the need for the lazy `__init__`s, because XWhy's `core`
-does not import geospatial leaves.
+Make `GeoSMILEError` subclass `XWhyError`, and merge `Branch` into XWhy's
+`core/types.py`.
 
 ### Compatibility impact
 Low
@@ -386,27 +502,29 @@ Low
 
 ### Geo-SMILE behavior
 The package adds:
-- `spatial.SpatialUnits`: rows → geo players
-- `spatial.kmeans_spatial_groups`: points → compact units
-- `core.GeoContext`: rows, predictions, baseline and units, prepared once
-- `distance.locality`: coordinate-space locality distances for the ablation
-- `plots.maps`: choropleth and point maps with a keyless basemap
-- `metrics.att`: ATT accuracy, intervention faithfulness, KG-SMILE faithfulness
-  correlation, stability and consistency
+- `SpatialUnits`: rows → geo players, with string ids and unknown names raising.
+- `kmeans_spatial_groups`.
+- `GeoContext`: rows, predictions, baseline and units prepared once, with a
+  **signature** of the model and specification that built it. Explainers refuse
+  a context from another model, and `local_effects` refuses a result from
+  another context.
+- `distance.locality`: coordinate-space locality distances.
+- `plots.maps`.
+- `evaluation.att`: ATT accuracy, intervention faithfulness, KG-SMILE
+  faithfulness correlation, stability and consistency.
 
 ### XWhy behavior
-XWhy has no geography and no ATT metrics (it has text stability and token AUC).
+XWhy has no geography and no ATT metrics.
 
 ### Why they do not align
 These components are what makes Geo-SMILE geospatial.
 
 ### Current solution
-They are new modules written in XWhy's style: Google docstrings, strict types and
-the package exception hierarchy.
+They are new modules in XWhy's style.
 
 ### Recommended future XWhy integration
-Add them as `xwhy.spatial`, `xwhy.metrics.att` and `xwhy.plots.maps`, with
-`geopandas` and `contextily` as an optional extra.
+Add them as `xwhy.spatial`, `xwhy.evaluation` / `xwhy.metrics.att` and
+`xwhy.plots.maps`, with `geopandas` / `contextily` as an extra.
 
 ### Compatibility impact
 Medium
@@ -416,10 +534,12 @@ Medium
 ## Mismatch: Coordinate reference systems
 
 ### Geo-SMILE behavior
-Coordinates are model inputs in a **projected** CRS (metres or feet). Perturbation
-moves them to the median; the method computes no geodesic distances. The data file
-of one case study (Chicago) labels projected feet as `EPSG:4326`. The published
-pipeline relabels it `EPSG:3435` and projects to UTM 16N.
+Coordinates are model inputs in a **projected** CRS. Integer coordinate columns
+are cast to float, so they can take the median baseline. The Chicago data file
+labels Illinois State Plane feet as `EPSG:4326`.
+`plots.maps.add_basemap` detects a mislabelled CRS **in both directions** and
+skips the basemap with an explanation. It corrects the aspect ratio for latitude
+on geographic data.
 
 ### XWhy behavior
 XWhy has no CRS handling.
@@ -428,11 +548,10 @@ XWhy has no CRS handling.
 It is new functionality.
 
 ### Current solution
-`plots.maps.add_basemap` refuses a geographic CRS whose extent cannot be degrees,
-and explains why. `examples/06` shows the fix.
+See above. `examples/06` and the regression test relabel the Chicago file.
 
 ### Recommended future XWhy integration
-Carry a `crs` on the spatial context, and validate it once at `prepare()`.
+Carry a `crs` on the context, and validate it once at `prepare()`.
 
 ### Compatibility impact
 Low
@@ -443,42 +562,38 @@ Low
 
 ### Geo-SMILE behavior
 `hull/core/geosmile_hull_twobranch.py` implements the earlier Hull design:
-- a **separate model per branch** (feature-only and coordinate-only)
-- the train/validation/test split drawn from the **same RNG stream** as the
-  perturbations
-- a feature surrogate that is **not refitted** on train+validation
-- per-row local effects with the **opposite sign**
-- geo selection of 5-10 units, **fixed** rather than a share
+- a separate model per branch;
+- the train/validation/test split drawn from the perturbations' RNG stream;
+- no train+validation refit for the feature surrogate;
+- local effects with the opposite sign;
+- a fixed geo selection of 5–10 units.
 
 ### XWhy behavior
 Not applicable.
 
 ### Why they do not align
-The package reproduces the later, shared Chicago/Seattle design. Porting Hull
-would change every published Hull number.
+Routing Hull through the package would change every published Hull number.
 
 ### Current solution
-The Hull scripts keep running unchanged against their own module.
-`geosmile.metrics.faithfulness_correlation` provides Hull's KG-SMILE faithfulness
-for new work.
+The Hull scripts run unchanged. `geosmile.evaluation.faithfulness_correlation`
+provides Hull's KG-SMILE faithfulness for new work.
 
 ### Recommended future XWhy integration
-Before a merge, either re-run Hull through the package and republish, or add a
-`design="hull_2025"` option covering the four differences. The package itself
-needs neither for integration.
+Re-run Hull through the package and republish, or add a `design="hull_2025"`
+option. XWhy integration needs neither.
 
 ### Compatibility impact
-Low (for XWhy), High (for reproducing Hull numbers through the package)
+Low (XWhy); High (reproducing Hull numbers through the package)
 
 ---
 
 ## Mismatch: Case-study pipelines stay outside the package
 
 ### Geo-SMILE behavior
-City loading (`city_data.py`), model selection (`models.py`,
-`geosmile_modelselect.py`), ATT stability by boundary hold-out
-(`geosmile_stability.py`) and the thesis figures remain in `chicago_seattle/`.
-They now import the package as their core.
+City loading, model selection, ATT stability by boundary hold-out
+(`geosmile_stability.py`) and the thesis figures remain in `chicago_seattle/` and
+import the package. The pipeline still calls two private helpers,
+`GeoSMILE._geo_players()` and `geosmile_eval._unit_scale`, which are kept for it.
 
 ### XWhy behavior
 XWhy keeps dataset-specific code in `examples/` and `datasets/`.
@@ -488,12 +603,12 @@ These scripts are research pipelines with fixed paths and thesis-specific output
 names.
 
 ### Current solution
-The package holds only the general method. The pipelines depend on it, and their
-36 tests still pass.
+The package holds only the general method. The case-study tests (36) pass against
+it.
 
 ### Recommended future XWhy integration
-The boundary hold-out logic in `geosmile_stability.py` is general, and could become
-`xwhy.metrics.att.boundary_stability` once it no longer depends on `CityData`.
+Generalise the boundary hold-out into `evaluation.att` once it no longer depends
+on `CityData`.
 
 ### Compatibility impact
 Low
