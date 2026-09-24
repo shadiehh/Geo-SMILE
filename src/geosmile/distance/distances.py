@@ -23,9 +23,9 @@ class WassersteinDistance(BaseDistance):
     Differences from XWhy's ``WassersteinDistance`` (a ``BaseNumericDistance``):
     XWhy's ECDF loop runs over ``n - 2`` of the ``n - 1`` intervals, so it drops
     the last interval's contribution and is not exact; it returns ``inf`` for
-    1-D inputs of unequal length, whereas W1 between samples of different sizes
-    is well defined and Geo-SMILE needs it (the geo response compares subsets);
-    and it supports 2-D/3-D inputs via ``mode``. Prediction vectors are 1-D, so
+    1-D inputs of unequal length, where this class computes W1 (well defined;
+    Geo-SMILE itself always compares equal-length vectors); and it supports
+    2-D/3-D inputs via ``mode``. Prediction vectors are 1-D, so
     only ``mode="latent"`` on 1-D input is accepted here. See ``mismatch.md``.
     """
 

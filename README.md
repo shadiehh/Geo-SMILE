@@ -99,7 +99,7 @@ and signatures (checked against XWhy's source in `tests/compat`).
 | `explainers.GeoSMILEExplainer` | `explainers.TabularExplainer` | same `(model, config, ...)` pattern and tolerant `explain(**kwargs)`; explains a dataset, one branch per call, so not a drop-in instance explainer |
 | `surrogate.*` (base, types, factory, linear, tree) | `xwhy.surrogate.*` | same signatures and builders; `XGBOOST` omitted; `GLM_*` rejected (unweighted in XWhy) |
 | `surrogate.KernelSelectingTrainer` | `SurrogateTrainer` | adapted: kernel chosen on validation, data-driven bandwidth, held-out fidelity |
-| `distance.BaseDistance`, `DistanceType`, `calculate_distance` | `xwhy.distance.*` | same signatures and properties; `WassersteinDistance` is exact W1 on 1-D samples (unequal lengths allowed) |
+| `distance.BaseDistance`, `DistanceType`, `calculate_distance` | `xwhy.distance.*` | same signatures and properties; `WassersteinDistance` is exact W1 (XWhy's loop drops the last interval) |
 | `perturbation.BasePerturbation` → feature / spatial | `xwhy.perturbation.*` | same base; geo masks use 1 = masked (XWhy: 1 = keep) |
 | `metrics.regression` | `xwhy.metrics.regression` | same fidelity container and calculator |
 | `models.GeoModelAdapter` | `models.tabular.TabularModelAdapter` | adapted: passes DataFrames, no torch |

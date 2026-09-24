@@ -67,9 +67,10 @@ High
 ## Mismatch: Wasserstein-1 implementation, and the same loop bound in five other XWhy distances
 
 ### Geo-SMILE behavior
-The response is `scipy.stats.wasserstein_distance`, exact W1 on 1-D samples of
-possibly **different lengths** (the geo response compares a subset of rows). It
-runs thousands of times over up to 16,581 rows, and all published numbers use it.
+The response is `scipy.stats.wasserstein_distance`, exact W1 on 1-D samples. Every
+call compares equal-length vectors: all rows in the feature branch, and the moved
+rows before and after in the geo branch. It runs thousands of times over up to
+16,581 rows, and all published numbers use it.
 
 ### XWhy behavior
 `xwhy.distance.distances.WassersteinDistance` is a `BaseNumericDistance`: a
@@ -86,21 +87,23 @@ pure-Python ECDF loop (`distances.py:296`), `for i in range(n - 2)`.
   and supports 2-D/3-D inputs via `mode`.
 
 ### Why they do not align
-XWhy's version would change every published coefficient. It rejects the
-unequal-length comparisons the geo branch needs, and it is too slow for Seattle.
+XWhy's version is not exact, so it would change every published coefficient, and
+its pure-Python loop is too slow for Seattle.
 
 ### Current solution
 `geosmile.distance.WassersteinDistance.compute(source, target, mode="latent",
 **kwargs)` has `BaseNumericDistance.compute`'s signature, checked by test. It uses
-SciPy's exact routine and accepts unequal lengths. It rejects `mode != "latent"`
+SciPy's exact routine. As a harmless extension it also accepts 1-D inputs of
+unequal length (W1 is well defined there); Geo-SMILE itself never passes them. It
+rejects `mode != "latent"`
 and non-1-D input with `GeoSMILEValueError`, rather than ignoring them.
 `DistanceType` keeps XWhy's value and `is_numeric_metric` / `is_text_metric`
 properties.
 
 ### Recommended future XWhy integration
 Change the six loops to `range(n - 1)`, or use SciPy where it exists, and
-vectorise them. Allow unequal lengths for 1-D inputs. Geo-SMILE can then use
-XWhy's class unchanged.
+vectorise them. Geo-SMILE can then use XWhy's class unchanged: it passes
+equal-length vectors, so XWhy's `inf` for unequal lengths never applies.
 
 ### Compatibility impact
 Medium
@@ -194,8 +197,10 @@ XWhy's perturbation classes take a `seed` in `__init__`, own `self._rng`, and
 expose `set_seed`.
 
 ### Why they do not align
-The geo convention is part of the published method. Passing the generator per call
-keeps the published random-number consumption order exact.
+The geo convention is part of the published method. The generator pattern is a
+style difference only: an owned `_rng`, re-created from the seed at the start of
+each explain call, would draw in exactly the same order, so adopting XWhy's pattern
+would not change results. It is deferred, not blocked.
 
 ### Current solution
 The conventions are named in `distance/coalition.py`
