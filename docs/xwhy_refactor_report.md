@@ -1,8 +1,9 @@
 # Geo-SMILE → XWhy-aligned package: work report
 
 **Date:** 24 September 2026
-**Repository:** [shadiehh/Geo-SMILE](https://github.com/shadiehh/Geo-SMILE) (private), merged into `main` via
-[PR #1](https://github.com/shadiehh/Geo-SMILE/pull/1) (merge commit `22e1be5`)
+**Repository:** [shadiehh/Geo-SMILE](https://github.com/shadiehh/Geo-SMILE) (private). The refactor
+was merged into `main` via [PR #1](https://github.com/shadiehh/Geo-SMILE/pull/1) (merge commit
+`22e1be5`); this report and the Hull validation record followed in commit `c25969c`
 **Reference:** XWhy, [Dependable-Intelligent-Systems-Lab/xwhy](https://github.com/Dependable-Intelligent-Systems-Lab/xwhy)
 at commit `bdb55022c413513466d57ae1142bb8af3d04c989`
 
@@ -170,13 +171,14 @@ all fixed:
 
 | Item | State |
 |---|---|
-| Code on `main` | `src/geosmile/` package + `chicago_seattle/` (uses the package) + `hull/` (unchanged, own implementation) |
+| Code on `main` | `src/geosmile/` package + `chicago_seattle/` (uses the package) + `hull/` (unchanged, own implementation) + `validation/hull_package_rerun/` (Hull re-run through the package, section 6) |
 | Package tests | 126 passed (incl. 30 XWhy source comparisons, regression oracle, real Chicago data) |
 | Case-study tests | 36 passed |
-| CI on PR #1 | all 6 jobs passed (lint + mypy, regression, tests on Ubuntu/Windows × Python 3.12/3.13) |
+| CI | all 6 jobs passed (lint + mypy, regression, tests on Ubuntu/Windows × Python 3.12/3.13) on PR #1, on the merge into `main`, and on commit `c25969c` |
 | Lint / types | `ruff` (XWhy rules) and `mypy --strict` clean |
 | Published Chicago/Seattle numbers | unchanged (bit-identical) |
-| Documentation | `README.md`, `mismatch.md` (18 mismatches, each with a merge plan), `review_report.md`, `CHANGELOG.md`, `LICENSE` |
+| Documentation | `README.md`, `mismatch.md` (18 mismatches, each with a merge plan), `review_report.md`, `CHANGELOG.md`, `LICENSE`, this report (`docs/xwhy_refactor_report.md`), `validation/hull_package_rerun/README.md` |
+| Hull under the package | validated: with Hull's two-model design, Chapter 4 results are essentially unchanged (section 6); reproducible from the repository byte-for-byte |
 | Repository independence | no dependency on XWhy; nothing pushed to XWhy |
 
 **What remains before an XWhy integration.** These are XWhy-side decisions:
@@ -260,6 +262,15 @@ under the current design.
 ## 7. Decisions pending with the owner
 
 1. **Confirm the MIT licence** now in the repository.
-2. **Hull:** keep the two-model design (the published numbers stand), or re-run
-   through the package and update the tables.
-3. **Tell the XWhy maintainers** about the Wasserstein-loop issue.
+2. **Hull design for the thesis.** Section 6 now provides the evidence for this
+   decision:
+   - **Keep the two-model design:** the published numbers stand. Moving Hull onto
+     the package with this design would change only the lower ranks (same top 10,
+     same expert overlaps, geo rank correlation 0.994).
+   - **Adopt the unified-model design** for consistency with Chicago/Seattle: the
+     feature results stay close (expert overlap 6/10 → 8/10), but the geo branch
+     answers a different question and every geo table and map would change.
+   - **Report both:** use the unified-model geo result as evidence that Hull's
+     spatial pattern comes almost entirely from crime persistence.
+3. **Tell the XWhy maintainers** about the Wasserstein-loop issue (`range(n - 2)`
+   in six distance classes).
