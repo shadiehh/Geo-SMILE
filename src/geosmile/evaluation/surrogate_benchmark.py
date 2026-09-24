@@ -24,16 +24,17 @@ from sklearn.linear_model import (
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.preprocessing import StandardScaler
 from sklearn.tree import DecisionTreeRegressor
+from sklearn.utils.validation import has_fit_parameter
 
+from geosmile._defaults import MIN_WEIGHT, RIDGE_ALPHA, SEED
 from geosmile._typing import Array
+from geosmile.logger import logger
 from geosmile.metrics.regression import weighted_r2_score
 from geosmile.surrogate.kernels import apply_kernel
 from geosmile.surrogate.trainer import MaskSplit
 
-RIDGE_ALPHA = 1.0
 # Weak elastic-net penalty, applied to a unit-SD response.
 ELASTIC_NET_WEAK = 0.01
-_MIN_WEIGHT = 1e-8
 
 
 def _unit_scale(estimator: Any) -> TransformedTargetRegressor:  # noqa: ANN401
@@ -48,6 +49,12 @@ def _unit_scale(estimator: Any) -> TransformedTargetRegressor:  # noqa: ANN401
         transformer=StandardScaler(with_mean=False),
         check_inverse=False,
     )
+
+
+def _accepts_weights(reg: Any) -> bool:  # noqa: ANN401
+    """Whether ``reg.fit`` takes ``sample_weight`` (looking through wrappers)."""
+    inner = getattr(reg, "regressor", reg)
+    return bool(has_fit_parameter(inner, "sample_weight"))
 
 
 def score(
@@ -86,7 +93,7 @@ def fit_score(
     sample_weight: Array | None = None,
     test_weight: Array | None = None,
 ) -> dict[str, float]:
-    """Fit and score, falling back to unweighted when ``sample_weight`` is rejected.
+    """Fit and score, unweighted for estimators without ``sample_weight``.
 
     Args:
         reg: Estimator.
@@ -101,12 +108,13 @@ def fit_score(
         dict[str, float]: :func:`score` on the test split.
 
     """
-    if sample_weight is not None:
-        try:
-            reg.fit(X_tr, y_tr, sample_weight=sample_weight)
-        except TypeError:
-            reg.fit(X_tr, y_tr)
+    if sample_weight is not None and _accepts_weights(reg):
+        reg.fit(X_tr, y_tr, sample_weight=sample_weight)
     else:
+        if sample_weight is not None:
+            logger.info(
+                "%s takes no sample_weight; fitted unweighted.", type(reg).__name__
+            )
         reg.fit(X_tr, y_tr)
     return score(y_te, reg.predict(X_te), test_weight)
 
@@ -118,8 +126,9 @@ def surrogate_comparison(
     best_kernel: str,
     sigma: float,
     *,
-    seed: int = 42,
+    seed: int = SEED,
     n_permutations: int = 20,
+    ridge_alpha: float = RIDGE_ALPHA,
 ) -> pd.DataFrame:
     """Fidelity of alternative surrogates on one fixed perturbation pool.
 
@@ -136,6 +145,7 @@ def surrogate_comparison(
         sigma: Bandwidth used for all weights.
         seed: Seed of the split and of the permutations.
         n_permutations: Permutations for the chance baseline.
+        ridge_alpha: Ridge penalty of the Ridge rows and the chance baseline.
 
     Returns:
         pd.DataFrame: ``role``, ``surrogate`` and the :func:`score` metrics.
@@ -146,9 +156,9 @@ def surrogate_comparison(
     X_trva, y_trva = masks[trva], responses[trva]  # noqa: N806
     X_te, y_te = masks[te], responses[te]  # noqa: N806
     w_trva = np.clip(
-        apply_kernel(distances[trva], best_kernel, sigma), _MIN_WEIGHT, None
+        apply_kernel(distances[trva], best_kernel, sigma), MIN_WEIGHT, None
     )
-    w_te = np.clip(apply_kernel(distances[te], best_kernel, sigma), _MIN_WEIGHT, None)
+    w_te = np.clip(apply_kernel(distances[te], best_kernel, sigma), MIN_WEIGHT, None)
 
     rows: list[dict[str, Any]] = []
 
@@ -163,10 +173,10 @@ def surrogate_comparison(
 
     weighted_ols = weighted(LinearRegression())
     add("candidate", "Weighted OLS", weighted_ols)
-    add("candidate", "Weighted Ridge", weighted(Ridge(alpha=RIDGE_ALPHA)))
+    add("candidate", "Weighted Ridge", weighted(Ridge(alpha=ridge_alpha)))
     add("candidate", "Bayesian ridge", weighted(BayesianRidge()))
     add("candidate", "Linear regression", unweighted(LinearRegression()))
-    add("candidate", "Ridge (unweighted)", unweighted(Ridge(alpha=RIDGE_ALPHA)))
+    add("candidate", "Ridge (unweighted)", unweighted(Ridge(alpha=ridge_alpha)))
     add(
         "candidate",
         "Elastic net (weak)",
@@ -219,7 +229,7 @@ def surrogate_comparison(
     null_scores = []
     for _ in range(n_permutations):
         resp_perm = responses[rng.permutation(len(responses))]
-        ridge = Ridge(alpha=RIDGE_ALPHA)
+        ridge = Ridge(alpha=ridge_alpha)
         ridge.fit(masks[trva], resp_perm[trva], sample_weight=w_trva)
         null_scores.append(score(resp_perm[te], ridge.predict(masks[te]), w_te))
     keys = ("r2", "mae", "rmse", "weighted_r2", "wmae", "wrmse")

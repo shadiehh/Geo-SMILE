@@ -17,3 +17,7 @@ class GeoSMILEValueError(GeoSMILEError, ValueError):
 
 class GeoSMILEKeyError(GeoSMILEError, KeyError):
     """A required column, player or data entry is missing."""
+
+
+class GeoSMILETypeError(GeoSMILEError, TypeError):
+    """An argument has an unsupported type."""

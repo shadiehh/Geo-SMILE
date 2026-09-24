@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from typing import ClassVar
 
+from geosmile.exceptions import GeoSMILEValueError
 from geosmile.surrogate.base import BaseSurrogate
 from geosmile.surrogate.types import SurrogateType
 
@@ -27,13 +28,13 @@ class SurrogateFactory:
                 ``ridge_alpha``, ...) and returning an unfitted surrogate.
 
         Raises:
-            ValueError: If a different builder is already registered.
+            GeoSMILEValueError: If a different builder is already registered.
 
         """
         if method in cls._registry:
             if cls._registry[method] is builder:
                 return
-            raise ValueError(f"Surrogate method already registered: {method}")
+            raise GeoSMILEValueError(f"Surrogate method already registered: {method}")
         cls._registry[method] = builder
 
     @classmethod
@@ -54,15 +55,15 @@ class SurrogateFactory:
             BaseSurrogate: The new, unfitted surrogate.
 
         Raises:
-            ValueError: If no builder is registered for ``method``.
+            GeoSMILEValueError: If no builder is registered for ``method``.
 
         """
         try:
             key = SurrogateType.from_str(method)
-        except ValueError as err:
-            raise ValueError(f"Unsupported surrogate method: {method}") from err
+        except GeoSMILEValueError as err:
+            raise GeoSMILEValueError(f"Unsupported surrogate method: {method}") from err
         if key not in cls._registry:
-            raise ValueError(f"Unsupported surrogate method: {method}")
+            raise GeoSMILEValueError(f"Unsupported surrogate method: {method}")
         return cls._registry[key](**kwargs)
 
     @classmethod

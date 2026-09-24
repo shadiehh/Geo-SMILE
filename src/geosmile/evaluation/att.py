@@ -25,8 +25,9 @@ from scipy.stats import pearsonr, spearmanr
 from sklearn.metrics import roc_auc_score
 
 from geosmile._typing import Array
-from geosmile.core.types import Branch
+from geosmile.enums import Branch
 from geosmile.exceptions import GeoSMILEValueError
+from geosmile.logger import logger
 
 if TYPE_CHECKING:
     from geosmile.core.context import GeoContext
@@ -34,11 +35,16 @@ if TYPE_CHECKING:
     from geosmile.explainers.geospatial import GeoSMILEExplainer
 
 
+def _check_k(k: int, n_players: int) -> None:
+    if not 1 <= k <= n_players:
+        raise GeoSMILEValueError(f"k must be between 1 and {n_players}; got {k}.")
+
+
 def accuracy(
     result: GeoSMILEXWhyResult,
-    reference_players: set[str],
+    reference_players: set[str] | set[int] | set[str | int],
     k: int | None = None,
-) -> dict[str, float]:
+) -> dict[str, float | int]:
     """ATT accuracy against an external reference set of important players.
 
     Args:
@@ -47,14 +53,20 @@ def accuracy(
         k: Size of the predicted top set (default: the reference's size).
 
     Returns:
-        dict[str, float]: ``ATT_ACC`` ((TP+TN)/n), ``ATT_F1``, ``ATT_AUROC`` (of
+        dict[str, float | int]: ``ATT_ACC`` ((TP+TN)/n), ``ATT_F1``, ``ATT_AUROC`` (of
         the continuous score), ``precision_at_k`` (= the top-k overlap share),
-        ``recall_at_k``, ``jaccard_at_k`` and the confusion counts.
+        ``recall_at_k``, ``jaccard_at_k`` and the confusion counts. Reference
+        ids are compared as strings, like the players.
+
+    Raises:
+        GeoSMILEValueError: If ``k`` is not between 1 and the number of players.
 
     """
     imp = result.importance.copy()
     imp["player"] = imp["player"].astype(str)
-    k = k or len(reference_players)
+    reference_players = {str(p) for p in reference_players}
+    k = len(reference_players) if k is None else k
+    _check_k(k, len(imp))
     y_ref = imp["player"].isin(reference_players).to_numpy(dtype=int)
     predicted_top = set(imp.head(k)["player"])
     y_pred = imp["player"].isin(predicted_top).to_numpy(dtype=int)
@@ -114,10 +126,22 @@ def faithfulness(
         dict[str, Any]: Responses to top/bottom/random masking, their
         differences, the random 95% interval and an empirical p-value.
 
+    Raises:
+        GeoSMILEValueError: If ``k`` is not between 1 and the number of players.
+
     """
     seed = explainer.config.seed if seed is None else seed
     rng = np.random.default_rng(seed)
     ranked = result.importance["player"].tolist()
+    _check_k(k, len(ranked))
+    if 2 * k > len(ranked):
+        logger.warning(
+            "Faithfulness: top-%d and bottom-%d overlap among %d players, so "
+            "top_minus_bottom is biased towards 0.",
+            k,
+            k,
+            len(ranked),
+        )
     top_k, bottom_k = ranked[:k], ranked[-k:]
 
     def respond(players: Sequence[str]) -> float:
@@ -150,7 +174,7 @@ def faithfulness_correlation(
     competence: Sequence[float] | Array,
     quality: Sequence[float] | Array,
     alternative: Literal["two-sided", "greater", "less"] = "two-sided",
-) -> dict[str, float]:
+) -> dict[str, float | int]:
     """KG-SMILE ATT faithfulness: attribution quality vs model competence.
 
     Given one entry per model, e.g. ``competence`` = predictive R2 and
@@ -165,7 +189,9 @@ def faithfulness_correlation(
 
     Returns:
         dict[str, float]: ``pearson_r`` (the faithfulness), ``pearson_p``,
-        ``spearman_rho``, ``spearman_p`` and ``n_models``.
+        ``spearman_rho``, ``spearman_p`` and ``n_models`` (an int). With few
+        models the test has little power: at n = 10, |r| must exceed about 0.55
+        for a one-sided p < 0.05.
 
     Raises:
         GeoSMILEValueError: If the inputs differ in length or have fewer than
@@ -189,7 +215,7 @@ def faithfulness_correlation(
         "pearson_p": float(p),
         "spearman_rho": float(rho),
         "spearman_p": float(sp),
-        "n_models": float(len(x)),
+        "n_models": len(x),
     }
 
 
@@ -250,6 +276,7 @@ def consistency(
     seeds: Sequence[int],
     num_perturbations: int | None = None,
     top_pct: float = 20.0,
+    **explain_options: Any,  # noqa: ANN401
 ) -> dict[str, Any]:
     """Reproducibility across independently seeded perturbation runs.
 
@@ -265,6 +292,9 @@ def consistency(
         seeds: One run per seed (at least two).
         num_perturbations: Perturbations per run (default from config).
         top_pct: Size of the compared top set, in percent.
+        **explain_options: Further branch options for every run (e.g. the geo
+            branch's ``min_sel``/``max_sel``), so the reruns use the design of
+            the result being assessed.
 
     Returns:
         dict[str, Any]: Per-player variance/SD table, the raw ``(runs x
@@ -277,8 +307,11 @@ def consistency(
     if len(seeds) < 2:
         raise GeoSMILEValueError("Consistency needs at least two seeds.")
     branch = Branch.from_str(branch)
-    kwargs: dict[str, Any] = {"num_perturbations": num_perturbations}
-    runs = [explainer.explain(context, branch, seed=s, **kwargs) for s in seeds]
+    options: dict[str, Any] = {
+        "num_perturbations": num_perturbations,
+        **explain_options,
+    }
+    runs = [explainer.explain(context, branch, seed=s, **options) for s in seeds]
     players = runs[0].importance.sort_values("player")["player"].tolist()
     coef_matrix = np.array(
         [

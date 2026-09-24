@@ -10,40 +10,10 @@ XWhy integration can register Geo-SMILE's kernels next to XWhy's.
 
 from __future__ import annotations
 
-from enum import StrEnum
-
 import numpy as np
 
 from geosmile._typing import Array
-from geosmile.exceptions import GeoSMILEValueError
-
-
-class KernelType(StrEnum):
-    """Locality kernels Geo-SMILE selects between."""
-
-    RBF = "rbf"
-    LAPLACE = "laplace"
-    INVERSE = "inverse"
-
-    @classmethod
-    def from_str(cls, value: str | KernelType) -> KernelType:
-        """Safely convert a string or enum instance to :class:`KernelType`.
-
-        Args:
-            value: Kernel name or member.
-
-        Returns:
-            KernelType: The matching member.
-
-        Raises:
-            GeoSMILEValueError: If ``value`` names no kernel.
-
-        """
-        try:
-            return cls(value)
-        except ValueError as err:
-            raise GeoSMILEValueError(f"Unknown kernel {value!r}") from err
-
+from geosmile.surrogate.types import KernelType
 
 KERNEL_TYPES: tuple[KernelType, ...] = tuple(KernelType)
 

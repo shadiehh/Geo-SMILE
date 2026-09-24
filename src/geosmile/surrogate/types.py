@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from enum import StrEnum
 
+from geosmile.exceptions import GeoSMILEValueError
+
 
 class SurrogateType(StrEnum):
     """Supported surrogate model types; the values are identical to XWhy's.
@@ -38,6 +40,24 @@ class SurrogateType(StrEnum):
         }
 
     @property
+    def is_locally_weighted_linear(self) -> bool:
+        """Check if the type is a linear surrogate XWhy fits with kernel weights.
+
+        XWhy fits ``GLM_*`` with unit weights (global surrogates). Geo-SMILE's
+        attributions need kernel-weighted linear coefficients, so only these
+        types are valid for it.
+
+        Returns:
+            bool: True for ``LIME``, ``LIME_RIDGE`` and ``BAYLIME``.
+
+        """
+        return self in {
+            SurrogateType.LIME,
+            SurrogateType.LIME_RIDGE,
+            SurrogateType.BAYLIME,
+        }
+
+    @property
     def is_tree_model(self) -> bool:
         """Check if the surrogate type is a tree-based model.
 
@@ -58,14 +78,41 @@ class SurrogateType(StrEnum):
             SurrogateType: The corresponding member.
 
         Raises:
-            ValueError: If the provided value is not a valid SurrogateType.
+            GeoSMILEValueError: If the provided value is not a valid SurrogateType.
 
         """
         try:
             return cls(value)
         except ValueError as err:
             valid_options = [item.value for item in cls]
-            raise ValueError(
+            raise GeoSMILEValueError(
                 f"'{value}' is not a valid SurrogateType. "
                 f"Please choose from: {valid_options}"
             ) from err
+
+
+class KernelType(StrEnum):
+    """Locality kernels Geo-SMILE selects between."""
+
+    RBF = "rbf"
+    LAPLACE = "laplace"
+    INVERSE = "inverse"
+
+    @classmethod
+    def from_str(cls, value: str | KernelType) -> KernelType:
+        """Safely convert a string or enum instance to :class:`KernelType`.
+
+        Args:
+            value: Kernel name or member.
+
+        Returns:
+            KernelType: The matching member.
+
+        Raises:
+            GeoSMILEValueError: If ``value`` names no kernel.
+
+        """
+        try:
+            return cls(value)
+        except ValueError as err:
+            raise GeoSMILEValueError(f"Unknown kernel {value!r}") from err

@@ -1,6 +1,6 @@
 """Plotting: fidelity, player importance and maps."""
 
-from geosmile.plots.explanation import Explanation
+from geosmile.explanation import Explanation
 from geosmile.plots.importance import plot_importance
 from geosmile.plots.maps import (
     DIVERGING,

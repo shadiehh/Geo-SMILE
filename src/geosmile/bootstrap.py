@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from sklearn.ensemble import GradientBoostingRegressor, RandomForestRegressor
 from sklearn.linear_model import BayesianRidge, LinearRegression, Ridge
 
 from geosmile.surrogate.factory import SurrogateFactory
@@ -33,12 +32,16 @@ def _build_bayesian_ridge(**kwargs: Any) -> LinearRegressionSurrogate:  # noqa: 
 
 
 def _build_random_forest(**kwargs: Any) -> TreeBasedSurrogate:  # noqa: ANN401
+    from sklearn.ensemble import RandomForestRegressor
+
     return TreeBasedSurrogate(
         model=RandomForestRegressor(random_state=kwargs.get("seed", 42))
     )
 
 
 def _build_gradient_boosting(**kwargs: Any) -> TreeBasedSurrogate:  # noqa: ANN401
+    from sklearn.ensemble import GradientBoostingRegressor
+
     return TreeBasedSurrogate(
         model=GradientBoostingRegressor(random_state=kwargs.get("seed", 42))
     )

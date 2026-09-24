@@ -1,8 +1,10 @@
 """Design diagnostics: concentration, agreement, convergence, distance ablation.
 
-Ported unchanged from the case studies' ``geosmile_eval.py``; those functions were
+Ported from the case studies' ``geosmile_eval.py``; those functions were
 themselves consolidated from the Hull evaluation scripts. They operate on a
-branch's perturbation pool, so they need no model calls.
+branch's perturbation pool, so they need no model calls. The defaults reproduce
+the published tables; pass the explainer's ``config.ridge_alpha`` when it
+differs from the method default.
 """
 
 from __future__ import annotations
@@ -17,28 +19,32 @@ from scipy.stats import pearsonr, spearmanr
 from sklearn.linear_model import Ridge
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
+from geosmile._defaults import MIN_WEIGHT, RIDGE_ALPHA
 from geosmile._typing import Array
 from geosmile.metrics.regression import weighted_r2_score
-from geosmile.surrogate.kernels import KERNEL_TYPES, KernelType, apply_kernel
-
-RIDGE_ALPHA = 1.0
-# Weights are clipped away from zero, as in the surrogate's held-out evaluation.
-_MIN_WEIGHT = 1e-8
+from geosmile.surrogate.kernels import KERNEL_TYPES, apply_kernel
+from geosmile.surrogate.types import KernelType
 
 
 def sparsity_entropy_metrics(
     scores_raw: Sequence[float] | Array,
+    signed: bool = False,
 ) -> dict[str, float]:
-    """Hoyer sparsity, Gini concentration and Shannon entropy of ``|scores|``.
+    """Hoyer sparsity, Gini concentration and Shannon entropy of the scores.
 
     Args:
-        scores_raw: One importance score per player.
+        scores_raw: One coefficient per player.
+        signed: ``False`` (the published default) measures ``|scores|``. For the
+            geo branch, whose importance is the SIGNED coefficient, ``True``
+            measures the positive part instead, so large negative "diluter"
+            coefficients do not count as concentration.
 
     Returns:
         dict[str, float]: ``hoyer``, ``gini``, ``entropy``, ``nonzero`` and ``n``.
 
     """
-    s = np.abs(np.asarray(scores_raw, dtype=float))
+    raw = np.asarray(scores_raw, dtype=float)
+    s = np.clip(raw, 0.0, None) if signed else np.abs(raw)
     n = len(s)
     s_sum = s.sum() + 1e-12
     p = s / s_sum
@@ -55,12 +61,17 @@ def sparsity_entropy_metrics(
     }
 
 
-def consistency_metrics(coef_runs: Array, top_pct: float = 20.0) -> dict[str, float]:
-    """Pairwise agreement of ``|coefficients|`` across runs.
+def consistency_metrics(
+    coef_runs: Array, top_pct: float = 20.0, signed: bool = False
+) -> dict[str, float]:
+    """Pairwise agreement of coefficients across runs.
 
     Args:
         coef_runs: ``(n_runs, n_players)`` coefficients.
         top_pct: Size of the compared top set, in percent.
+        signed: ``False`` (the published default) compares ``|coefficients|``;
+            ``True`` compares the signed values, as the geo branch ranks them,
+            so sign flips across runs count as disagreement.
 
     Returns:
         dict[str, float]: Mean and SD of pairwise rank Spearman, score Pearson and
@@ -68,9 +79,10 @@ def consistency_metrics(coef_runs: Array, top_pct: float = 20.0) -> dict[str, fl
 
     """
     coef_runs = np.asarray(coef_runs, dtype=float)
+    scores = coef_runs if signed else np.abs(coef_runs)
     rank_vals, score_vals, set_vals = [], [], []
-    for i, j in combinations(range(len(coef_runs)), 2):
-        a, b = np.abs(coef_runs[i]), np.abs(coef_runs[j])
+    for i, j in combinations(range(len(scores)), 2):
+        a, b = scores[i], scores[j]
         rank_vals.append(spearmanr(a, b)[0])
         score_vals.append(pearsonr(a, b)[0])
         top_a = set(np.flatnonzero(a >= np.percentile(a, 100 - top_pct)))
@@ -97,6 +109,7 @@ def convergence_table(
     tr: Array,
     va: Array,
     sizes: Sequence[int],
+    ridge_alpha: float = RIDGE_ALPHA,
 ) -> pd.DataFrame:
     """Refit the surrogate on the first ``n`` training perturbations; score on val.
 
@@ -112,22 +125,23 @@ def convergence_table(
         tr: Training indices (their order defines the sub-samples).
         va: Validation indices.
         sizes: Training sizes to evaluate.
+        ridge_alpha: Ridge penalty (the explainer's ``config.ridge_alpha``).
 
     Returns:
         pd.DataFrame: One row per size with R2, weighted R2 and error metrics.
 
     """
     rows = []
-    w_va = np.clip(apply_kernel(distances[va], best_kernel, sigma), _MIN_WEIGHT, None)
+    w_va = np.clip(apply_kernel(distances[va], best_kernel, sigma), MIN_WEIGHT, None)
     for n in sizes:
         n_use = min(int(n), len(tr))
         idx = tr[:n_use]
-        ridge = Ridge(alpha=RIDGE_ALPHA)
+        ridge = Ridge(alpha=ridge_alpha)
         ridge.fit(
             masks[idx],
             responses[idx],
             sample_weight=np.clip(
-                apply_kernel(distances[idx], best_kernel, sigma), _MIN_WEIGHT, None
+                apply_kernel(distances[idx], best_kernel, sigma), MIN_WEIGHT, None
             ),
         )
         pred = ridge.predict(masks[va])
@@ -155,6 +169,7 @@ def distance_ablation_table(
     va: Array,
     kernels: Sequence[str | KernelType] = KERNEL_TYPES,
     sigma_of: Callable[[Array], float] | None = None,
+    ridge_alpha: float = RIDGE_ALPHA,
 ) -> pd.DataFrame:
     """Score every (locality distance x kernel) pair by validation R2.
 
@@ -167,6 +182,7 @@ def distance_ablation_table(
         kernels: Kernels to try.
         sigma_of: Bandwidth from a variant's training slice (default: its
             median, floored at 1e-12), since variants have different scales.
+        ridge_alpha: Ridge penalty (the explainer's ``config.ridge_alpha``).
 
     Returns:
         pd.DataFrame: ``distance``, ``kernel``, ``sigma``, ``val_R2``, best first.
@@ -182,12 +198,12 @@ def distance_ablation_table(
         values = np.asarray(values, dtype=float)
         sigma = sigma_fn(values[tr])
         for kernel in kernels:
-            ridge = Ridge(alpha=RIDGE_ALPHA)
+            ridge = Ridge(alpha=ridge_alpha)
             ridge.fit(
                 masks[tr],
                 responses[tr],
                 sample_weight=np.clip(
-                    apply_kernel(values[tr], kernel, sigma), _MIN_WEIGHT, None
+                    apply_kernel(values[tr], kernel, sigma), MIN_WEIGHT, None
                 ),
             )
             rows.append(

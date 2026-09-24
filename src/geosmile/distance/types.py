@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from enum import StrEnum
 
+from geosmile.exceptions import GeoSMILEValueError
+
 
 class DistanceType(StrEnum):
     """Supported response distances.
@@ -14,6 +16,16 @@ class DistanceType(StrEnum):
     """
 
     WASSERSTEIN = "wasserstein"
+
+    @property
+    def is_text_metric(self) -> bool:
+        """Check if the metric is designed for text data (as in XWhy)."""
+        return False
+
+    @property
+    def is_numeric_metric(self) -> bool:
+        """Check if the metric is designed for numeric data (as in XWhy)."""
+        return True
 
     @classmethod
     def from_str(cls, value: str | DistanceType) -> DistanceType:
@@ -26,14 +38,14 @@ class DistanceType(StrEnum):
             DistanceType: The matching member.
 
         Raises:
-            ValueError: If ``value`` names no supported metric.
+            GeoSMILEValueError: If ``value`` names no supported metric.
 
         """
         try:
             return cls(value)
         except ValueError as err:
             valid_options = [item.value for item in cls]
-            raise ValueError(
+            raise GeoSMILEValueError(
                 f"'{value}' is not a valid DistanceType. "
                 f"Please choose from: {valid_options}"
             ) from err

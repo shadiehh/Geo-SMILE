@@ -14,6 +14,8 @@ The original single-module API (``GeoSMILE``, ``split_masks``, ...) is
 re-exported unchanged from :mod:`geosmile.compat`.
 """
 
+from importlib import metadata as _metadata
+
 from geosmile.bootstrap import register_all
 from geosmile.compat import (
     GEO_SEL_FRAC,
@@ -37,6 +39,8 @@ from geosmile.core import (
     GeoContext,
     GeoSMILEConfig,
     GeoSMILEError,
+    GeoSMILETypeError,
+    GeoSMILEValueError,
     GeoSMILEXWhyResult,
 )
 from geosmile.explainers import GeoSMILEExplainer
@@ -47,7 +51,10 @@ from geosmile.surrogate import KernelType, SurrogateFit, SurrogateType, apply_ke
 
 register_all()
 
-__version__ = "0.1.0"
+try:
+    __version__ = _metadata.version("geosmile")
+except _metadata.PackageNotFoundError:  # running from a source tree
+    __version__ = "0.0.0+unknown"
 
 __all__ = [
     "GEO_SEL_FRAC",
@@ -67,6 +74,8 @@ __all__ = [
     "GeoSMILEConfig",
     "GeoSMILEError",
     "GeoSMILEExplainer",
+    "GeoSMILETypeError",
+    "GeoSMILEValueError",
     "GeoSMILEXWhyResult",
     "KernelName",
     "KernelType",

@@ -10,7 +10,7 @@ from geosmile._typing import Array
 from geosmile.distance.base import BaseDistance
 from geosmile.distance.distances import WassersteinDistance
 from geosmile.distance.types import DistanceType
-from geosmile.exceptions import GeoSMILEValueError
+from geosmile.exceptions import GeoSMILETypeError, GeoSMILEValueError
 
 _DISTANCE_MAP: dict[DistanceType, type[BaseDistance]] = {
     DistanceType.WASSERSTEIN: WassersteinDistance,
@@ -52,11 +52,11 @@ def calculate_distance(
 
     Raises:
         GeoSMILEValueError: If ``return_p_value`` is requested.
-        TypeError: If the inputs are not numpy arrays.
+        GeoSMILETypeError: If the inputs are not numpy arrays.
 
     """
     if return_p_value:
         raise GeoSMILEValueError("Geo-SMILE distances do not support p-values.")
     if not isinstance(source, np.ndarray) or not isinstance(target, np.ndarray):
-        raise TypeError("Source and target must be numpy arrays.")
+        raise GeoSMILETypeError("Source and target must be numpy arrays.")
     return get_distance(metric).compute(source=source, target=target, **kwargs)

@@ -1,6 +1,6 @@
 """geosmile_eval.py -- the evaluation suite, now provided by the `geosmile` package.
 
-The functions live in `geosmile.metrics.diagnostics`, `geosmile.metrics.surrogate_benchmark`,
+The functions live in `geosmile.evaluation.diagnostics`, `geosmile.evaluation.surrogate_benchmark`,
 `geosmile.distance.locality` and `geosmile.spatial.units`. This module keeps the names the
 case-study scripts import. The distance variants accept the legacy `GeoSMILE` object as
 before, as well as a `GeoContext`.
@@ -12,14 +12,14 @@ import numpy as np
 
 from geosmile.compat import as_context
 from geosmile.distance import locality as _locality
-from geosmile.metrics.diagnostics import (
+from geosmile.evaluation.diagnostics import (
     consistency_metrics,
     convergence_table,
     distance_ablation_table,
     long_rows,
     sparsity_entropy_metrics,
 )
-from geosmile.metrics.surrogate_benchmark import (
+from geosmile.evaluation.surrogate_benchmark import (
     ELASTIC_NET_WEAK,
     _unit_scale,
     fit_score,
