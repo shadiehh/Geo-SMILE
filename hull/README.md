@@ -21,9 +21,9 @@ pip install -r requirements.txt
 pytest tests
 ```
 
-The test suite gives 99 passed and 5 failed. The 5 failures are assertions written
-against earlier expert-reference outputs (dashboard diagnostics and `hull_eval_v3`). They
-fail the same way in the pre-reorganisation code.
+The test suite gives 157 passed and 10 failed. The 10 failures are assertions written
+against earlier outputs (dashboard data, diagnostics, evidence and prompt tests, and
+`hull_eval_v3`). They fail the same way in the original, pre-reorganisation working folder.
 
 ## Layout
 
@@ -80,6 +80,37 @@ py -3.13 evaluation/build_all_5_metrics_summary.py
 py -3.13 evaluation/faithfulness_accuracy_r2.py
 py -3.13 evaluation/build_all_5_metrics_summary_v2.py
 ```
+
+## Geo design: aligned model and random-donor operator
+
+The published Hull Geo branch uses the same design as Seattle and Chicago: one XGBoost
+model on the 30 predictors plus the BNG centroid easting/northing. A masked LSOA's
+test-period rows are relocated, and LSOAs are ranked by the signed coefficient. The
+relocation target is a **random other Hull LSOA's centroid**, averaged over K = 50 donor
+draws, because the training-median point failed both operator checks.
+
+```bash
+# design checks (publish nothing)
+py -3.13 experiments/geo_coordinate_design_check.py      # median-point relocation
+py -3.13 experiments/geo_coordinate_reference_check.py   # sensitivity to the reference point
+py -3.13 experiments/geo_random_donor_check.py           # random donors vs median point
+py -3.13 experiments/geo_random_donor_ksweep.py          # donor count K in {5, 10, 20, 50}
+# aligned design: Feature branch and predictive models
+py -3.13 experiments/hull_aligned_design_eval.py         # -> outputs/geo_aligned_design/
+py -3.13 evaluation/make_chapter4_tables_aligned.py
+# random-donor Geo branch (published), N sweep 1,000-10,000
+py -3.13 experiments/geo_random_donor_eval.py            # -> outputs/geo_random_donor_eval/, geo_random_donor_design/
+py -3.13 experiments/hull_per_player_response.py         # single-unit shift vs pooled W1
+py -3.13 figures/plot_random_donor_chapter4_figures.py
+py -3.13 evaluation/make_random_donor_report_data.py
+node figures/build_random_donor_report.js                # Word report
+py -3.13 figures/build_random_donor_dashboard_files.py   # files the dashboard reads
+```
+
+`outputs/hull_geo_design_review/` collects the design checks in review order
+(`evaluation/build_geo_design_review.py`). The superseded area-data Geo design
+(`core/geo_area_data.py`, `experiments/hull_geo_area_data_*.py`, `figures/plot_geo_area_data_*.py`)
+and its outputs (`outputs/geo_area_data_*`) are kept for provenance.
 
 ## Data
 

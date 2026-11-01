@@ -70,8 +70,10 @@ def main() -> None:
         st.markdown(
             """
 **GeoSensitivity**
-Measures how sensitive the Geo-branch explanation is to geographic context
-(location-masking SMILE). This is not latitude or longitude attribution.
+How much the model's predictions depend on knowing where each area is
+(random-donor location masking SMILE: an LSOA's rows are moved to the centroids of
+random other Hull LSOAs, all other inputs kept). Ranked by the signed coefficient, rank 1 = highest.
+This is not latitude or longitude attribution.
 
 **Latitude / Longitude feature effects**
 Show the contribution associated with coordinate features included in the
@@ -83,13 +85,13 @@ RGB composite of independently scaled absolute values: red =
 This is a visualisation only. It does not merge the three quantities.
 
 **GeoSensitivity top 50 + lat/lon overlay**
-The importance set is the top 50 |GeoSensitivity| LSOAs. Shade is
+The importance set is the top 50 GeoSensitivity LSOAs. Shade is
 GeoSensitivity rank (darker = rank 1). Latitude and longitude overlay
 only on that set. An LSOA that is top-50 lat/lon but not top-50
 GeoSensitivity is not treated as important.
 
 **Spatial pattern**
-Tests whether |GeoSensitivity| values form spatial clusters or outliers
+Tests whether GeoSensitivity values form spatial clusters or outliers
 (Queen-contiguity LISA). A cluster is not the same as a large effect.
 
 **Top features**
@@ -153,7 +155,7 @@ LSOA's Feature SMILE explanation. Rank is not the same as strength.
             )
         if map_view == "top50_rank":
             st.caption(
-                "Importance = top 50 |GeoSensitivity|. Shade = that rank. "
+                "Importance = top 50 GeoSensitivity. Shade = that rank. "
                 "Outline = also top-50 latitude and/or longitude. "
                 "Lat/lon-only LSOAs stay grey. Not causal."
             )
