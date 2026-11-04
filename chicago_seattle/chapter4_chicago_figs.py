@@ -9,7 +9,7 @@ Written into outputs/chicago/chapter4_figs/ under the names the section's
 
   Local_FI_chicago_location_excluded.pdf      beeswarm (chapter4_beeswarm)
   geosmile_feature_effects_chicago_3x3.png    9-player signed local-effect grid (copied)
-  chi_geo_sensitivity_signed.pdf              signed per-tract geo map, annotated
+  chi_geo_sensitivity_signed.pdf              per-tract geographic sensitivity map, annotated
   chi_geo_top20.pdf                           the 20 top-ranked tracts in place (copied)
   chi_global_feature_importance.pdf           signed net attribution, coordinate-included
   chi_geo_sens_vs_location_effect.pdf         location effect beside geo sensitivity
@@ -115,8 +115,19 @@ def centroids(u: pd.DataFrame) -> pd.DataFrame:
                          "y": u["unit_id"].map(points.y).to_numpy()}, index=u["unit_id"])
 
 
-def geo_map_annotated() -> None:
-    """Signed per-tract geo sensitivity, with both ends of the ranking named."""
+def _note(ax, on: bool, *args, **kwargs) -> None:
+    """ax.annotate, skipped for the plain (unannotated) map variants."""
+    if on:
+        ax.annotate(*args, **kwargs)
+
+
+def _suffix(annotate: bool) -> str:
+    return "" if annotate else "_plain"
+
+
+def geo_map_annotated(annotate: bool = True) -> None:
+    """Per-tract Geo-SMILE geographic sensitivity (signed coefficient, sequential scale),
+    with both ends of the ranking named. The sign is not a direction of prediction change."""
     u = units()
     imp = geo_importance()
     top, bottom = imp.iloc[0], imp.iloc[-1]
@@ -125,41 +136,40 @@ def geo_map_annotated() -> None:
 
     with fs.hull_style():
         fig, ax = plt.subplots(figsize=fs.CITY_MAP_FIGSIZE[CITY])
-        norm = fs.signed_norm(values)
-        fs.draw_units(ax, CITY, u, values, fs.HULL_DIVERGING, norm, edge_width=0.12)
+        norm = fs.geo_norm(values)
+        fs.draw_units(ax, CITY, u, values, fs.GEO_SENS_CMAP, norm, edge_width=0.12)
         fs.add_basemap(ax, CITY)
         ax.set_axis_off()
-        ax.set_title("Chicago — Geo SMILE coefficient (signed)", fontsize=12,
+        ax.set_title(f"Chicago — {fs.GEO_SENS_LABEL}", fontsize=12,
                      fontweight="bold", color=fs.INK, pad=8)
-        fs.hull_colorbar(fig, ax, fs.HULL_DIVERGING, norm, "Signed geo SMILE coefficient")
+        fs.hull_colorbar(fig, ax, fs.GEO_SENS_CMAP, norm, fs.GEO_SENS_LABEL)
 
         box = dict(boxstyle="round,pad=0.35", facecolor="white", edgecolor=fs.BORDER, alpha=0.93)
         arrow = dict(arrowstyle="-|>", color=fs.INK, linewidth=1.1,
                      connectionstyle="arc3,rad=0.15", shrinkB=6)
-        ax.annotate(f"Rank 1 of 795 ({top['coefficient']:+.3f})\nHegewisch--East Side: masking\n"
-                    "these tracts' position moves their\nown predictions far more than typical",
+        _note(ax, annotate, f"Rank 1 of 795 ({top['coefficient']:+.3f})\nHegewisch--East Side: the highest\n"
+                    "relative contribution to the\ncoalition W1 response",
                     xy=(point.loc[top["player"], "x"], point.loc[top["player"], "y"]), xycoords="data",
                     xytext=(0.03, 0.06), textcoords="axes fraction",
                     fontsize=8.5, color=fs.INK, bbox=box, arrowprops=arrow)
-        ax.annotate(f"Rank 795 ({bottom['coefficient']:+.3f})\nLoop and Near North: these\n"
-                    "predictions barely move when\nthe tract's position is masked",
+        _note(ax, annotate, f"Rank 795 ({bottom['coefficient']:+.3f})\nLoop and Near North: the lowest\n"
+                    "relative contribution to the\ncoalition W1 response",
                     xy=(point.loc[bottom["player"], "x"], point.loc[bottom["player"], "y"]),
                     xycoords="data", xytext=(0.52, 0.86), textcoords="axes fraction",
                     fontsize=8.5, color=fs.INK, bbox=box, arrowprops=arrow)
 
         fs.add_footer(fig, ax, fs.map_footer(
             CITY, len(u), "One coefficient per census tract (795 geo players, no clustering). "
-            "Pink: masking the tract's position shifts its predictions more than typical; blue: "
-            "less. Across all players the coefficient runs "
+            f"{fs.GEO_SENS_NOTE} Across all players the coefficient runs "
             f"{imp['coefficient'].min():+.4f} to {imp['coefficient'].max():+.4f}. Not causal effects."))
-        fig.savefig(DEST / "chi_geo_sensitivity_signed.png", dpi=fs.MAP_DPI,
+        fig.savefig(DEST / f"chi_geo_sensitivity_signed{_suffix(annotate)}.png", dpi=fs.MAP_DPI,
                     bbox_inches="tight", facecolor="white")
-        fig.savefig(DEST / "chi_geo_sensitivity_signed.pdf", bbox_inches="tight", facecolor="white")
+        fig.savefig(DEST / f"chi_geo_sensitivity_signed{_suffix(annotate)}.pdf", bbox_inches="tight", facecolor="white")
         plt.close(fig)
-    print(f"Saved: {DEST / 'chi_geo_sensitivity_signed.pdf'}")
+    print(f"Saved: {DEST / ('chi_geo_sensitivity_signed' + _suffix(annotate) + '.pdf')}")
 
 
-def location_vs_geo_annotated() -> None:
+def location_vs_geo_annotated(annotate: bool = True) -> None:
     """Location effect beside geo sensitivity, with the two tracts that separate them."""
     u = units()
     imp = geo_importance().set_index("player")
@@ -173,14 +183,18 @@ def location_vs_geo_annotated() -> None:
         for ax, values, title, label in (
                 (axes[0], loc, "Feature-B: location player\n(signed local attribution)",
                  "Signed feature SMILE coefficient"),
-                (axes[1], geo, "Geo branch\n(signed per-tract coefficient)",
-                 "Signed geo SMILE coefficient")):
-            norm = fs.signed_norm(values)
-            fs.draw_units(ax, CITY, u, values, fs.HULL_DIVERGING, norm, edge_width=0.12)
+                (axes[1], geo, "Geo branch\n(per-tract geographic sensitivity)",
+                 fs.GEO_SENS_LABEL)):
+            # Location effect is a signed attribution (diverging); the geo coefficient is
+            # not directional, so it takes the sequential geo scale.
+            is_geo = values is geo
+            norm = fs.geo_norm(values) if is_geo else fs.signed_norm(values)
+            cmap = fs.GEO_SENS_CMAP if is_geo else fs.HULL_DIVERGING
+            fs.draw_units(ax, CITY, u, values, cmap, norm, edge_width=0.12)
             fs.add_basemap(ax, CITY)
             ax.set_axis_off()
             ax.set_title(title, fontsize=11, fontweight="bold", color=fs.INK, pad=6)
-            fs.hull_colorbar(fig, ax, fs.HULL_DIVERGING, norm, label, shrink=0.8)
+            fs.hull_colorbar(fig, ax, cmap, norm, label, shrink=0.8)
 
         box = dict(boxstyle="round,pad=0.35", facecolor="white", edgecolor=fs.BORDER, alpha=0.93)
         arrow = dict(arrowstyle="-|>", color=fs.INK, linewidth=1.1,
@@ -195,7 +209,7 @@ def location_vs_geo_annotated() -> None:
                  both, (0.03, 0.10)),
                 (axes[1], f"Same tract: rank {int(imp.loc[TRACT_SPLIT, 'rank'])} of 795\n"
                           f"({imp.loc[TRACT_SPLIT, 'coefficient']:+.3f})", split, (0.46, 0.90))):
-            ax.annotate(note, xy=(point.loc[row["unit_id"], "x"], point.loc[row["unit_id"], "y"]),
+            _note(ax, annotate, note, xy=(point.loc[row["unit_id"], "x"], point.loc[row["unit_id"], "y"]),
                         xycoords="data", xytext=xytext, textcoords="axes fraction",
                         fontsize=8.5, color=fs.INK, bbox=box, arrowprops=arrow)
 
@@ -209,11 +223,11 @@ def location_vs_geo_annotated() -> None:
             "on the broad pattern (Spearman −0.77 signed; +0.75 between |location effect| "
             "and sensitivity) but answer different questions. Not causal effects."), 120),
             ha="center", va="top", fontsize=8, color=fs.INK_MUTED)
-        fig.savefig(DEST / "chi_geo_sens_vs_location_effect.png", dpi=250,
+        fig.savefig(DEST / f"chi_geo_sens_vs_location_effect{_suffix(annotate)}.png", dpi=250,
                     bbox_inches="tight", facecolor="white")
-        fig.savefig(DEST / "chi_geo_sens_vs_location_effect.pdf", bbox_inches="tight", facecolor="white")
+        fig.savefig(DEST / f"chi_geo_sens_vs_location_effect{_suffix(annotate)}.pdf", bbox_inches="tight", facecolor="white")
         plt.close(fig)
-    print(f"Saved: {DEST / 'chi_geo_sens_vs_location_effect.pdf'}")
+    print(f"Saved: {DEST / ('chi_geo_sens_vs_location_effect' + _suffix(annotate) + '.pdf')}")
 
 
 def location_three_ways() -> None:
@@ -336,6 +350,8 @@ def main() -> None:
     from_pipeline()
     geo_map_annotated()
     location_vs_geo_annotated()
+    geo_map_annotated(annotate=False)      # plain variants, no callouts
+    location_vs_geo_annotated(annotate=False)
     location_three_ways()
     print(f"\nAll Chapter 4/5 Chicago figures in {DEST}")
 

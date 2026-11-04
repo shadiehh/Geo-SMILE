@@ -45,12 +45,12 @@ Mapping the local attributions of all eight players (Figure~\ref{fig:sea-localgr
 \subsection{Spatial sensitivity (geo branch)}
 \label{sec:sea-geo}
 
-The geo branch resolves where price predictions are most contingent on position. Its players are 100 KMeans groups of sales---individual transactions are not an areal partition, so the coordinates are grouped before masking---and each perturbation moves a random 5--10\% of those groups to the baseline (median) coordinates. Because the response is measured only over the rows actually moved, it is an \emph{intensive} quantity, and the branch therefore ranks groups by the signed coefficient: positive means that masking the group's location shifts its own predictions more than typical, negative that its predictions barely move.
+The geo branch resolves where price predictions are most contingent on position. Its players are 100 KMeans groups of sales---individual transactions are not an areal partition, so the coordinates are grouped before masking---and each perturbation moves a random 5--10\% of those groups to the baseline (median) coordinates. Because the response is measured only over the rows actually moved, it is an \emph{intensive} quantity, and the branch therefore ranks groups by the signed Geo-SMILE geographic sensitivity coefficient. The sign is not a direction of prediction change: because the response is a Wasserstein distance, a higher coefficient marks a higher, and a lower or negative coefficient a lower, relative contribution to the coalition $W_1$ response.
 
 \begin{figure}[t]
     \centering
     \includegraphics[width=0.78\textwidth]{Chapter4/Figs/sea_geo_sensitivity_signed.pdf}
-    \caption{Spatial sensitivity map for the Seattle housing experiment: the signed geo-branch coefficient of each of the 100 spatial groups, drawn on its member sales.}
+    \caption{Spatial sensitivity map for the Seattle housing experiment: the Geo-SMILE geographic sensitivity coefficient of each of the 100 spatial groups, drawn on its member sales (sequential scale: lighter = lower, darker = higher relative contribution to the coalition $W_1$ response).}
     \label{fig:sea-geomap}
 \end{figure}
 
@@ -137,7 +137,7 @@ The coordinate-included branch is also the point at which Geo-SMILE's location a
     \includegraphics[width=1.0\textwidth]{Chapter4/Figs/sea_geo_sens_vs_location_effect.pdf}
     \caption[Location effect versus geo-branch sensitivity across Seattle]{%
         The local \emph{location effect} on predicted price (left) beside the
-        \emph{geo-branch sensitivity} (right, signed geo coefficient) across the
+        \emph{geo-branch sensitivity} (right, Geo-SMILE geographic sensitivity coefficient) across the
         Seattle housing sample. The two agree closely at metro scale but are not
         interchangeable: the right panel is constant within each of the 100 spatial
         groups, whereas the left resolves every sale. Two sales in a single group are

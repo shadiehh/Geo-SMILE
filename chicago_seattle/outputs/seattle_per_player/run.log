@@ -1,0 +1,32 @@
+[15:50:18] G = 100 done in 1.3 min
+[15:50:18]   G 100, response pooled, R2 0.343, weighted_R2 0.351, consistency_rank_rho 0.846, consistency_mean_sd 0.001, displacement_rho_median_point -0.060, displacement_rho_expected_donor -0.046, rho_single_group_shift 0.599, top20_single_group_shift 12, rho_point_sensitivity_mean 0.484, rho_geoshapley_abs_mean 0.488, intervention_top 0.140, intervention_bottom 0.049, intervention_random_mean 0.045, intervention_top_over_random 3.088, intervention_bottom_over_random 1.080, intervention_p_top 0.001
+[15:50:18]   G 100, response per_player, R2 0.762, weighted_R2 0.761, consistency_rank_rho 0.986, consistency_mean_sd 0.000, displacement_rho_median_point 0.123, displacement_rho_expected_donor 0.121, rho_single_group_shift 0.925, top20_single_group_shift 17, rho_point_sensitivity_mean 0.880, rho_geoshapley_abs_mean 0.878, intervention_top 0.213, intervention_bottom 0.130, intervention_random_mean 0.163, intervention_top_over_random 1.306, intervention_bottom_over_random 0.793, intervention_p_top 0.001, rho_with_pooled 0.720
+[15:51:29] G = 250 done in 1.2 min
+[15:51:29]   G 250, response pooled, R2 0.501, weighted_R2 0.503, consistency_rank_rho 0.858, consistency_mean_sd 0.001, displacement_rho_median_point -0.438, displacement_rho_expected_donor -0.243, rho_single_group_shift 0.281, top20_single_group_shift 15, rho_point_sensitivity_mean -0.038, rho_geoshapley_abs_mean -0.018, intervention_top 0.232, intervention_bottom 0.116, intervention_random_mean 0.058, intervention_top_over_random 3.973, intervention_bottom_over_random 1.991, intervention_p_top 0.001
+[15:51:29]   G 250, response per_player, R2 0.766, weighted_R2 0.767, consistency_rank_rho 0.966, consistency_mean_sd 0.000, displacement_rho_median_point 0.103, displacement_rho_expected_donor 0.118, rho_single_group_shift 0.916, top20_single_group_shift 16, rho_point_sensitivity_mean 0.828, rho_geoshapley_abs_mean 0.834, intervention_top 0.238, intervention_bottom 0.123, intervention_random_mean 0.165, intervention_top_over_random 1.441, intervention_bottom_over_random 0.746, intervention_p_top 0.001, rho_with_pooled 0.355
+[15:52:55] G = 500 done in 1.4 min
+[15:52:55]   G 500, response pooled, R2 0.556, weighted_R2 0.557, consistency_rank_rho 0.826, consistency_mean_sd 0.001, displacement_rho_median_point -0.563, displacement_rho_expected_donor -0.389, rho_single_group_shift 0.182, top20_single_group_shift 12, rho_point_sensitivity_mean -0.122, rho_geoshapley_abs_mean -0.109, intervention_top 0.236, intervention_bottom 0.157, intervention_random_mean 0.060, intervention_top_over_random 3.947, intervention_bottom_over_random 2.632, intervention_p_top 0.001
+[15:52:55]   G 500, response per_player, R2 0.754, weighted_R2 0.757, consistency_rank_rho 0.942, consistency_mean_sd 0.000, displacement_rho_median_point 0.077, displacement_rho_expected_donor 0.083, rho_single_group_shift 0.907, top20_single_group_shift 13, rho_point_sensitivity_mean 0.834, rho_geoshapley_abs_mean 0.813, intervention_top 0.246, intervention_bottom 0.126, intervention_random_mean 0.165, intervention_top_over_random 1.495, intervention_bottom_over_random 0.764, intervention_p_top 0.001, rho_with_pooled 0.218
+[15:54:55] G = 1000 done in 2.0 min
+[15:54:55]   G 1000, response pooled, R2 0.563, weighted_R2 0.563, consistency_rank_rho 0.773, consistency_mean_sd 0.000, displacement_rho_median_point -0.540, displacement_rho_expected_donor -0.365, rho_single_group_shift 0.159, top20_single_group_shift 9, rho_point_sensitivity_mean -0.139, rho_geoshapley_abs_mean -0.116, intervention_top 0.242, intervention_bottom 0.175, intervention_random_mean 0.060, intervention_top_over_random 4.047, intervention_bottom_over_random 2.930, intervention_p_top 0.001
+[15:54:55]   G 1000, response per_player, R2 0.723, weighted_R2 0.723, consistency_rank_rho 0.860, consistency_mean_sd 0.000, displacement_rho_median_point 0.056, displacement_rho_expected_donor 0.068, rho_single_group_shift 0.875, top20_single_group_shift 12, rho_point_sensitivity_mean 0.799, rho_geoshapley_abs_mean 0.775, intervention_top 0.252, intervention_bottom 0.118, intervention_random_mean 0.165, intervention_top_over_random 1.531, intervention_bottom_over_random 0.719, intervention_p_top 0.001, rho_with_pooled 0.204
+[15:54:55] 
+G                                 100               250               500               1000           
+response                        pooled per_player pooled per_player pooled per_player pooled per_player
+R2                               0.343      0.762  0.501      0.766  0.556      0.754  0.563      0.723
+weighted_R2                      0.351      0.761  0.503      0.767  0.557      0.757  0.563      0.723
+consistency_rank_rho             0.846      0.986  0.858      0.966  0.826      0.942  0.773      0.860
+consistency_mean_sd              0.001      0.000  0.001      0.000  0.001      0.000  0.000      0.000
+displacement_rho_median_point   -0.060      0.123 -0.438      0.103 -0.563      0.077 -0.540      0.056
+displacement_rho_expected_donor -0.046      0.121 -0.243      0.118 -0.389      0.083 -0.365      0.068
+rho_single_group_shift           0.599      0.925  0.281      0.916  0.182      0.907  0.159      0.875
+top20_single_group_shift        12.000     17.000 15.000     16.000 12.000     13.000  9.000     12.000
+rho_point_sensitivity_mean       0.484      0.880 -0.038      0.828 -0.122      0.834 -0.139      0.799
+rho_geoshapley_abs_mean          0.488      0.878 -0.018      0.834 -0.109      0.813 -0.116      0.775
+intervention_top                 0.140      0.213  0.232      0.238  0.236      0.246  0.242      0.252
+intervention_bottom              0.049      0.130  0.116      0.123  0.157      0.126  0.175      0.118
+intervention_random_mean         0.045      0.163  0.058      0.165  0.060      0.165  0.060      0.165
+intervention_top_over_random     3.088      1.306  3.973      1.441  3.947      1.495  4.047      1.531
+intervention_bottom_over_random  1.080      0.793  1.991      0.746  2.632      0.764  2.930      0.719
+intervention_p_top               0.001      0.001  0.001      0.001  0.001      0.001  0.001      0.001
+rho_with_pooled                    NaN      0.720    NaN      0.355    NaN      0.218    NaN      0.204

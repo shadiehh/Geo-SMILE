@@ -1,0 +1,21 @@
+{
+  "q0_donor_draws": "redrawn independently for every perturbation, every draw and every masked group (one RNG stream); nothing fixed per player or reused",
+  "exhaustive": {
+    "fidelity": {
+      "R2": 0.36231786150440437,
+      "Weighted_R2": 0.3714676447276811,
+      "MAE": 0.013133207330963315,
+      "WMAE": 0.013269984023186823,
+      "RMSE": 0.01711971791334769,
+      "WRMSE": 0.01731314965539655
+    },
+    "consistency": {
+      "rank_spearman_mean": 0.8584518451845184,
+      "mean_sd": 0.0010539676986965566
+    }
+  },
+  "decision_branch": "B: non-additive response; Seattle reports no valid Geo ranking; median-point surface shown only as a reference-relative gradient",
+  "median_R_over_S_donor": 0.05710083670715693,
+  "median_R_over_M_donor": 0.4371081164002695,
+  "elapsed_min": 171.15498505036035
+}

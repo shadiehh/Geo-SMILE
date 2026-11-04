@@ -64,6 +64,44 @@ leaves it out.
 | `figures/` | Maps (`maps_signed/`, `maps_abs/`, `maps_compare/`), the GeoShapley triptych, partial dependence, beeswarm |
 | `chapter4_figs/` | The exact figures cited in the thesis chapter |
 
+## Geo-branch designs (current)
+
+| City | Relocation operator | Coalition response | Geo players |
+|---|---|---|---|
+| Seattle | Whole-region random donors (centroid of a random other group), K = 50 | Per-player: each masked group's own W1, row-weighted, mean over draws | 100 KMeans groups |
+| Chicago | Median point (training-median coordinate) | Pooled W1 on the masked rows | 795 tracts (unchanged; `geosmile_pipeline.py`) |
+
+Seattle replaced the median-point design after the operator-adequacy test
+(`geo_operator_adequacy.py`) failed it on reference robustness and displacement bias, and
+the pooled random-donor response proved non-additive (`seattle_donor_checks.py`).
+
+| File | Role |
+|---|---|
+| `geo_operator_adequacy.py` | Median-point adequacy test (alternative references, displacement bias) and the random-donor K choice |
+| `seattle_donor_checks.py` | Pooled random-donor checks: exhaustive 99-donor run, additivity of the coalition response |
+| `seattle_support_sweep.py` | Single-sale sensitivity (real-location donors) and the KMeans support sweep G = 100-1000; look-up engine |
+| `seattle_per_player_fast.py` | Pooled vs per-player response at each G (fidelity, consistency, intervention, displacement, agreement) |
+| `seattle_per_player_g100.py` | Adopted design (G = 100): boundary hold-out stability and GeoSensitivity maps |
+| `seattle_per_player_tables.py` | Paper table entries: fidelity, budget sweep, surrogate families, consistency, intervention |
+| `seattle_donor_pool_sensitivity.py` | Donor-pool sensitivity (real locations, size-weighted, near/far, halves, north/south) |
+| `seattle_cluster_map.py` | Annotated cluster map of the adopted Seattle GeoSensitivity |
+| `location_pairs_figure.py` | Location Feature Effect vs GeoShapley (Seattle) and TreeSHAP (Chicago), shared scale per row |
+
+Outputs: `outputs/geo_operator_adequacy/`, `outputs/seattle_donor_checks/`,
+`outputs/seattle_support_sweep/`, `outputs/seattle_per_player/` (adopted design in `g100/`,
+paper tables in `tables/`, donor pools in `donor_pool/`), `outputs/location_comparison/`.
+
+```bash
+py -3.13 geo_operator_adequacy.py --city seattle chicago
+py -3.13 seattle_support_sweep.py
+py -3.13 seattle_per_player_fast.py
+py -3.13 seattle_per_player_g100.py
+py -3.13 seattle_per_player_tables.py
+py -3.13 seattle_donor_pool_sensitivity.py
+py -3.13 seattle_cluster_map.py
+py -3.13 location_pairs_figure.py
+```
+
 ## Notes
 
 - **Geo sensitivity is the signed coefficient.** The geo branch uses the signed

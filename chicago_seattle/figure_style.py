@@ -126,6 +126,26 @@ def unsigned_norm(values) -> mcolors.Normalize:
     return mcolors.Normalize(vmin=0.0, vmax=hull_limit(values))
 
 
+# Geo-SMILE geographic sensitivity: the signed Ridge coefficient on ONE sequential scale.
+# The geo response is a Wasserstein distance (>= 0), so the sign is not a direction of
+# prediction change; a lower value means a lower relative contribution to the coalition
+# W1 response. Smallest coefficient -> lightest, largest -> darkest; zero is not privileged.
+GEO_SENS_LABEL = "Geo-SMILE geographic sensitivity coefficient"
+# Starts at a pale pink, not white, so the lowest units stay visible on the basemap.
+GEO_SENS_CMAP = mcolors.LinearSegmentedColormap.from_list("geo_sensitivity", ["#FBE0EA", vs.PINK, "#8A0033"])
+GEO_SENS_NOTE = ("Lighter = lower, darker = higher relative contribution to the coalition W1 "
+                 "response; the sign is not a direction of prediction change.")
+
+
+def geo_norm(values, pct: float = HULL_LIMIT_PCT) -> mcolors.Normalize:
+    """Sequential norm from the smallest coefficient to the `pct` percentile (top capped)."""
+    v = np.asarray(values, dtype=float)
+    v = v[np.isfinite(v)]
+    lo = float(v.min()) if len(v) else 0.0
+    hi = float(np.percentile(v, pct)) if len(v) else 1.0
+    return mcolors.Normalize(vmin=lo, vmax=max(hi, lo + 1e-12))
+
+
 def hull_style():
     """Matplotlib defaults, as Hull's map script runs (it never applies viz_style)."""
     return plt.style.context("default")
