@@ -75,7 +75,9 @@ GEO_CONSISTENCY_CSV = "outputs/geosmile_hull_geo_consistency.csv"
 # Robustness sweep (Model Diagnostics tab): eval_by_n_perturb.py output.
 EVAL_SWEEP_DIR = "outputs/eval_by_n_perturb"
 EVAL_SWEEP_N_GRID = (1000, 2000, 3000, 4000, 5000, 7500, 10000)
-PUBLISHED_N = {"feature": 1024, "geo": GEO_DESIGN_N}
+# Feature branch: the published 30-predictor run uses 4,000 masks (run_summary_twobranch.json,
+# n_unique_masks); the earlier 1,024-mask artefacts were replaced.
+PUBLISHED_N = {"feature": 4000, "geo": GEO_DESIGN_N}
 EXPERT_ALIGNMENT_FEATURE_CSV = "outputs/geosmile_hull_expert_alignment_merged_feature.csv"
 EXPERT_ALIGNMENT_GEO_CSV = "outputs/geosmile_hull_expert_alignment_merged_geo.csv"
 PUBLISHED_FEATURE_FIDELITY_CSV = "outputs/geosmile_hull_feat_fidelity.csv"

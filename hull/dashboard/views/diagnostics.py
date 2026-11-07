@@ -83,8 +83,6 @@ def _x_categories(n_grid: list[int], *, branch: str) -> list[str]:
     cats = []
     for n in n_grid:
         cats.append(str(n))
-        if branch == "Feature" and n == 1000:
-            cats.append("1024")
     return cats
 
 

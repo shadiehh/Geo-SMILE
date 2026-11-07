@@ -203,7 +203,14 @@ def _published_metric_row(root: Path, branch: str, ranking: pd.DataFrame | None)
 
     two = _read_json(root / TWOBRANCH_SUMMARY_JSON)
     surrogate_key = "feature_surrogate" if branch == "feature" else "geo_surrogate"
-    kernel_diag_r2 = (two.get(surrogate_key) or {}).get("test_r2")
+    surrogate = two.get(surrogate_key) or {}
+    kernel_diag_r2 = surrogate.get("test_r2")
+    surrogate_r2 = fid.get("R2")
+    if branch == "feature":
+        # The Feature fidelity CSV predates the N=4,000 run; take the held-out R2 of that run
+        # (0.983, as cited in Chapter 6) and the selected kernel's validation R2 as the diagnostic.
+        surrogate_r2 = surrogate.get("test_r2")
+        kernel_diag_r2 = (surrogate.get("validation_r2_by_kernel") or {}).get(surrogate.get("best_kernel"))
 
     v3 = _read_json(root / EVAL_V3_JSON)
     faith = (v3.get("model_based_attribution_faithfulness") or {}).get(branch, {}) or {}
@@ -220,7 +227,7 @@ def _published_metric_row(root: Path, branch: str, ranking: pd.DataFrame | None)
         "n_perturb": n,
         "branch": _branch_label(branch),
         "is_published": True,
-        "surrogate_fidelity_r2": fid.get("R2"),
+        "surrogate_fidelity_r2": surrogate_r2,
         "kernel_diagnostic_r2": kernel_diag_r2,
         "consistency_fidelity_r2_mean": cons.get("Fidelity R2 Mean"),
         "consistency_fidelity_r2_std": cons.get("Fidelity R2 Std"),

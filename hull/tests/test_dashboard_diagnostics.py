@@ -46,11 +46,13 @@ def test_metrics_has_both_branches_never_merged(bundle: SweepBundle):
 
 
 def test_published_n_markers(bundle: SweepBundle):
-    assert bundle.published_n == {"feature": 1024, "geo": 4000}  # area-data Geo design
+    assert bundle.published_n == {"feature": 4000, "geo": 4000}  # N=4,000 Feature run, random-donor Geo
     pub = bundle.metrics[bundle.metrics["is_published"]]
     feat_n = pub.loc[pub["branch"] == "Feature", "n_perturb"].iloc[0]
     geo_n = pub.loc[pub["branch"] == "Geo", "n_perturb"].iloc[0]
-    assert int(feat_n) == 1024
+    assert int(feat_n) == 4000
+    feat_r2 = pub.loc[pub["branch"] == "Feature", "surrogate_fidelity_r2"].iloc[0]
+    assert round(float(feat_r2), 3) == 0.983  # Chapter 6 researcher card
     assert int(geo_n) == 4000
 
 
