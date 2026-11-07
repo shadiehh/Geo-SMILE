@@ -170,6 +170,101 @@ def schematic() -> None:
     print(f"Saved: {out.with_suffix('.pdf')}")
 
 
+HELD_BLUE = "#1E88E5"
+
+
+def _draw_city_blue(ax, city: str, policy: str) -> tuple[int, int, int]:
+    """One city's held-out clusters in a single blue, each named by a text label."""
+    src = fs.OUT / city
+    units = pd.read_csv(src / "units_explanations.csv", dtype={"unit_id": str})
+    held = pd.read_csv(src / "stability_heldout_units.csv", dtype={"unit_id": str})
+    runs = pd.read_csv(src / "stability_boundary_holdout.csv")
+    runs = runs[runs["anchor_policy"] == policy].set_index("direction")
+    held = held[held["anchor_policy"] == policy]
+    x_col = "UTM_X" if "UTM_X" in held.columns else "x_coord"
+    y_col = "UTM_Y" if "UTM_Y" in held.columns else "y_coord"
+
+    fs.draw_units(ax, city, units, np.full(len(units), np.nan), fs.HULL_DIVERGING,
+                  fs.signed_norm(np.array([-1.0, 1.0])), edge_width=0.05,
+                  point_size=1.2 if len(units) > 5000 else None)
+    geometry = fs.unit_geometry(city)
+    if geometry is not None:  # areal units: fill the held-out polygons themselves
+        shapes = geometry[geometry["unit_id"].astype(str).isin(held["unit_id"])]
+        shapes.plot(ax=ax, color=HELD_BLUE, edgecolor=fs.INK, linewidth=0.6, zorder=4)
+    ax.set_axis_off()
+    ax.set_aspect("equal")
+    x0, x1 = ax.get_xlim()
+    y0, y1 = ax.get_ylim()
+    # The map takes the middle of the panel; labels sit in a column on each side, in axes
+    # fraction, clusters west of the map centre labelled on the left and the rest on the right.
+    span = x1 - x0
+    ax.set_xlim(x0 - 0.8 * span, x1 + 0.8 * span)
+    ax.set_ylim(y0 - 0.03 * (y1 - y0), y1 + 0.03 * (y1 - y0))
+    xmid = (x0 + x1) / 2
+    to_frac = lambda y: (y - ax.get_ylim()[0]) / (ax.get_ylim()[1] - ax.get_ylim()[0])  # noqa: E731
+    centres = {d: (p[x_col].median(), p[y_col].median()) for d, p in held.groupby("direction")}
+    for d, part in held.groupby("direction"):
+        if geometry is None:
+            ax.scatter(part[x_col], part[y_col], s=8, color=HELD_BLUE, linewidths=0, zorder=4)
+        else:
+            ax.scatter(part[x_col], part[y_col], s=40, color=HELD_BLUE, edgecolor=fs.INK,
+                       linewidth=0.6, zorder=5)
+    for side in (-1, 1):
+        names = sorted((d for d, (cx, _) in centres.items() if (cx < xmid) == (side < 0)),
+                       key=lambda d: -centres[d][1])
+        ys = []
+        for d in names:
+            y = min(to_frac(centres[d][1]), 0.95)
+            if ys and ys[-1] - y < 0.16:
+                y = ys[-1] - 0.16
+            ys.append(y)
+        for d, y in zip(names, ys):
+            run = runs.loc[d]
+            ax.annotate(f"{d.title()}\nrank {int(run['geo_added_rank'])} / {int(run['geo_n_players'])}",
+                        xy=centres[d], xycoords="data",
+                        xytext=(0.33 if side < 0 else 0.67, y), textcoords="axes fraction",
+                        fontsize=8, color=fs.INK, ha="right" if side < 0 else "left", va="center",
+                        zorder=6,
+                        bbox=dict(boxstyle="round,pad=0.3", facecolor="white", edgecolor=HELD_BLUE, linewidth=0.9),
+                        arrowprops=dict(arrowstyle="-", color=fs.INK, linewidth=0.7, shrinkA=0, shrinkB=3))
+    return len(units), int(runs["n_heldout"].iloc[0]), int(runs["geo_n_players"].iloc[0])
+
+
+def holdout_map_blue(policy: str = "unimportant") -> None:
+    """The hold-out map with every held-out cluster in one blue, named by text labels."""
+    dest = fs.OUT / "figures"
+    dest.mkdir(parents=True, exist_ok=True)
+    with fs.hull_style():
+        fig, axes = plt.subplots(1, 2, figsize=(WIDTH_IN * 1.4, 5.0))
+        sizes = {}
+        for ax, city in zip(axes, ("seattle", "chicago")):
+            sizes[city] = _draw_city_blue(ax, city, policy)
+            n_held = sizes[city][1]
+            noun = fs.UNIT_NOUN[city] if n_held > 1 else fs.UNIT_NOUN[city].rstrip("s")
+            titles = getattr(fig, "_titles", [])
+            titles.append(f"{city.title()} — {n_held} {noun} held out per run")
+            fig._titles = titles
+        fig.subplots_adjust(left=0.0, right=1.0, top=0.95, bottom=0.17, wspace=0.0)
+        for x, title in zip((0.25, 0.75), fig._titles):  # one baseline for both titles
+            fig.text(x, 0.97, title, ha="center", va="top", fontsize=11, fontweight="bold", color=fs.INK)
+        fig.text(0.5, 0.13, textwrap.fill(
+            "Blue = the units held out in each directional run. Each run removes one cluster, retrains "
+            "the black box on the rest, explains that reduced study area, then adds the cluster back as one "
+            "new geo player; the label gives its rank in the signed GeoSensitivity ranking (rank 1 = "
+            "highest signed coefficient). Clusters were "
+            "chosen near each edge where the baseline geo coefficient is closest to zero, a "
+            "perturbation-size heuristic rather than the GeoSensitivity ranking. Geo players after "
+            f"re-admission: {sizes['seattle'][2]} in Seattle, {sizes['chicago'][2]} in Chicago; "
+            f"{sizes['seattle'][0]:,} sales and {sizes['chicago'][0]} tracts drawn in grey.", 130),
+            ha="center", va="top", fontsize=7.5, color=fs.INK_MUTED)
+        out = dest / "stability_holdout_maps_blue.png"
+        fig.savefig(out, dpi=250, bbox_inches="tight", facecolor="white")
+        fig.savefig(out.with_suffix(".pdf"), bbox_inches="tight", facecolor="white")
+        plt.close(fig)
+    print(f"Saved: {out.with_suffix('.pdf')}")
+
+
 if __name__ == "__main__":
     schematic()
     holdout_map()
+    holdout_map_blue()

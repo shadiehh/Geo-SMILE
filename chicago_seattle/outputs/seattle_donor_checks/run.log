@@ -1,0 +1,53 @@
+[20:07:14] exhaustive pool seed 42: R2 = 0.3623 (27.7 min)
+[20:35:02] consistency seed 100 done
+[21:03:36] consistency seed 101 done
+[21:32:18] consistency seed 102 done
+[22:00:31] consistency seed 103 done
+[22:29:07] consistency seed 104 done
+                             Median point (published) Random donor, K = 50 Exhaustive, 99 donors
+Fidelity R2                                  0.924095             0.342708              0.362318
+Weighted R2                                  0.922082              0.35141              0.371468
+MAE                                          0.009529             0.013244              0.013133
+WRMSE                                         0.01438             0.017468              0.017313
+Consistency rank rho                         0.995932             0.845638              0.858452
+Displacement rho                             0.653741            -0.059526             -0.059022
+rho / top-20 vs median point                   1 / 20           -0.262 / 2            -0.270 / 2
+rho / top-20 vs K=50 donor                 -0.262 / 2               1 / 20            0.988 / 20
+rho / top-20 vs exhaustive                 -0.270 / 2           0.988 / 20                1 / 20
+Consistency mean SD                               NaN                  NaN              0.001054
+operator size   n  pearson_R_S  spearman_R_S  median_R_over_S IQR_R_over_S  median_R_over_M IQR_R_over_M  spearman_mixing_vs_R_over_S  spearman_mixing_vs_R_over_M  mean_sign_mixing
+   donor  all 200       -0.183        -0.222            0.057  0.045-0.081            0.437  0.376-0.510                       -0.361                       -0.523             0.345
+   donor    5  31          NaN           NaN            0.101  0.090-0.128            0.492          NaN                          NaN                          NaN             0.303
+   donor    6  35          NaN           NaN            0.077  0.071-0.087            0.456          NaN                          NaN                          NaN             0.367
+   donor    7  34          NaN           NaN            0.058  0.054-0.069            0.401          NaN                          NaN                          NaN             0.319
+   donor    8  33          NaN           NaN            0.051  0.046-0.063            0.402          NaN                          NaN                          NaN             0.356
+   donor    9  33          NaN           NaN            0.045  0.039-0.055            0.412          NaN                          NaN                          NaN             0.364
+   donor   10  34          NaN           NaN            0.039  0.032-0.044            0.386          NaN                          NaN                          NaN             0.356
+  median  all 200        0.660         0.685            0.110  0.092-0.138            0.928  0.842-0.994                       -0.443                       -0.887             0.156
+  median    5  31          NaN           NaN            0.191  0.157-0.201            0.969          NaN                          NaN                          NaN             0.116
+  median    6  35          NaN           NaN            0.138  0.124-0.156            0.905          NaN                          NaN                          NaN             0.171
+  median    7  34          NaN           NaN            0.122  0.110-0.134            0.886          NaN                          NaN                          NaN             0.168
+  median    8  33          NaN           NaN            0.107  0.100-0.118            0.954          NaN                          NaN                          NaN             0.163
+  median    9  33          NaN           NaN            0.096  0.082-0.105            0.911          NaN                          NaN                          NaN             0.165
+  median   10  34          NaN           NaN            0.087  0.080-0.095            0.932          NaN                          NaN                          NaN             0.150
+{
+ "q0_donor_draws": "redrawn independently for every perturbation, every draw and every masked group (one RNG stream); nothing fixed per player or reused",
+ "exhaustive": {
+  "fidelity": {
+   "R2": 0.36231786150440437,
+   "Weighted_R2": 0.3714676447276811,
+   "MAE": 0.013133207330963315,
+   "WMAE": 0.013269984023186823,
+   "RMSE": 0.01711971791334769,
+   "WRMSE": 0.01731314965539655
+  },
+  "consistency": {
+   "rank_spearman_mean": 0.8584518451845184,
+   "mean_sd": 0.0010539676986965566
+  }
+ },
+ "decision_branch": "B: non-additive response; Seattle reports no valid Geo ranking; median-point surface shown only as a reference-relative gradient",
+ "median_R_over_S_donor": 0.05710083670715693,
+ "median_R_over_M_donor": 0.4371081164002695,
+ "elapsed_min": 171.15498505036035
+}

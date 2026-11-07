@@ -251,11 +251,12 @@ class CityFigures:
         signed_dir = self.dest / "maps_signed"
         fs.hull_map(
             self.city, self.units, self.units["geo_sensitivity"].to_numpy(),
-            title=self.hull_title("Geo SMILE coefficient (signed)"),
-            cbar_label="Signed geo SMILE coefficient",
+            title=self.hull_title(fs.GEO_SENS_LABEL),
+            cbar_label=fs.GEO_SENS_LABEL, signed=False,
+            norm=fs.geo_norm(self.units["geo_sensitivity"].to_numpy()),
             path=signed_dir / "geo_coefficient_signed.png", pdf=self.pdf,
-            footer=fs.map_footer(self.city, len(self.units), self.geo_player_note + " Pink: masking the "
-                                 "unit's location shifts its predictions more than typical. Not causal effects."),
+            footer=fs.map_footer(self.city, len(self.units), self.geo_player_note + " "
+                                 + fs.GEO_SENS_NOTE + " Not causal effects."),
         )
         for key, subtitle in (("feature_a", "Feature SMILE coefficient (signed)"),
                               ("feature_b", "Feature SMILE coefficient with location (signed)")):
@@ -289,15 +290,13 @@ class CityFigures:
         values = member_of.map(top.set_index("player")["coefficient"]).to_numpy(dtype=float)
         shown = int(np.isfinite(values).sum())
         lo, hi = float(imp["coefficient"].min()), float(imp["coefficient"].max())
-        # Ranking by the signed coefficient puts the whole top-k on one side of zero, so a
-        # symmetric diverging bar would waste half its range; fall back to it only if not.
-        one_sided = np.nanmin(values) >= 0
+        # Same sequential scale as the full geo map, so a colour means the same value.
         fs.hull_map(
             self.city, self.units, values,
-            title=self.hull_title(f"Top {k} geo players by signed coefficient"),
-            cbar_label="Signed geo SMILE coefficient",
-            signed=not one_sided,
-            norm=None if one_sided else fs.signed_norm(imp["coefficient"].to_numpy()),
+            title=self.hull_title(f"Top {k} geo players by {fs.GEO_SENS_LABEL}"),
+            cbar_label=fs.GEO_SENS_LABEL,
+            signed=False,
+            norm=fs.geo_norm(imp["coefficient"].to_numpy()),
             path=self.dest / "map_geo_top20.png", pdf=self.pdf,
             footer=fs.map_footer(
                 self.city, len(self.units),
@@ -359,19 +358,21 @@ class CityFigures:
 
     def _map_panels(self, panels, suptitle: str, name: str, *, n_cols: int, dpi: int,
                     panel_size=(5.2, 5.6), footer: str | None = None) -> None:
-        """Small multiples in Hull map style. `panels`: (values, title, colourbar label, norm or None)."""
+        """Small multiples in Hull map style. `panels`: (values, title, colourbar label, norm or None[, cmap])."""
         n_rows = int(np.ceil(len(panels) / n_cols))
         with fs.hull_style():
             fig, axes = plt.subplots(n_rows, n_cols, squeeze=False,
                                      figsize=(panel_size[0] * n_cols, panel_size[1] * n_rows))
-            for ax, (values, title, label, norm) in zip(axes.flat, panels):
+            for ax, (values, title, label, norm, *cmap) in zip(axes.flat, panels):
+                # Optional 5th element: a colormap (geo panels use the sequential geo scale).
+                cmap = cmap[0] if cmap else fs.HULL_DIVERGING
                 norm = norm or fs.signed_norm(values)
-                fs.draw_units(ax, self.city, self.units, values, fs.HULL_DIVERGING, norm, edge_width=0.12,
+                fs.draw_units(ax, self.city, self.units, values, cmap, norm, edge_width=0.12,
                               point_size=2.0 if len(self.units) > 5000 else None)
                 fs.add_basemap(ax, self.city)
                 ax.set_axis_off()
                 ax.set_title(title, fontsize=11, fontweight="bold", color=fs.INK, pad=6)
-                fs.hull_colorbar(fig, ax, fs.HULL_DIVERGING, norm, label, shrink=0.8)
+                fs.hull_colorbar(fig, ax, cmap, norm, label, shrink=0.8)
             for ax in list(axes.flat)[len(panels):]:
                 ax.set_visible(False)
             fig.suptitle(suptitle, fontsize=14, fontweight="bold", color=fs.INK)
@@ -395,12 +396,13 @@ class CityFigures:
                          f"map_local_effects_{key}", n_cols=3, dpi=200)
 
     def map_location_vs_geo(self) -> None:
-        # Both panels signed: the geo branch uses its signed coefficient (see BranchResult.importance).
+        # Left: a signed feature attribution (diverging). Right: the geo branch's signed
+        # coefficient, which is not directional, on the sequential geo scale.
+        geo = self.units["geo_sensitivity"].to_numpy()
         panels = [
             (self.units["feature_b__location"].to_numpy(), "Feature-B: location player\n(signed feature coefficient)",
              "Signed feature SMILE coefficient", None),
-            (self.units["geo_sensitivity"].to_numpy(), "Geo branch\n(signed geo coefficient)",
-             "Signed geo SMILE coefficient", None),
+            (geo, "Geo branch\n(geographic sensitivity)", fs.GEO_SENS_LABEL, fs.geo_norm(geo), fs.GEO_SENS_CMAP),
         ]
         self._map_panels(panels, self.hull_title("location as a feature player vs geo branch"),
                          "map_location_vs_geo", n_cols=2, dpi=250, panel_size=(7.0, 7.6))
@@ -470,7 +472,7 @@ class CityFigures:
         for spine in ax.spines.values():
             spine.set_visible(False)
         fs.colorbar(fig, ax, fs.SEQ_BLUE, norm, "co-salience (unsigned)", orientation="vertical")
-        ax.set_title(self.title(f"co-salience, top 30 {self.noun} by signed geo coefficient"), loc="left", fontsize=11)
+        ax.set_title(self.title(f"co-salience, top 30 {self.noun} by {fs.GEO_SENS_LABEL}"), loc="left", fontsize=11)
         fs.tight(fig)
         self.save(fig, "cosalience_heatmap_top30")
 
@@ -718,14 +720,15 @@ class CityFigures:
         panels = [
             (geo, "GeoShapley GEO\n(intrinsic location effect)", "Contribution (shared scale)", shared),
             (loc, "Geo-SMILE Feature-B\n(location player coefficient)", "Contribution (shared scale)", shared),
-            (sens, "Geo-SMILE geo branch\n(signed geo coefficient)", "Signed geo SMILE coefficient",
-             fs.signed_norm(sens, pct=COMPARISON_PCT)),
+            (sens, "Geo-SMILE geo branch\n(geographic sensitivity)", fs.GEO_SENS_LABEL,
+             fs.geo_norm(sens, pct=COMPARISON_PCT), fs.GEO_SENS_CMAP),
         ]
         self._map_panels(panels, self.hull_title(f"three views of location, all {len(self.units):,} {self.noun}"),
                          "map_geoshapley_triptych", n_cols=3, dpi=220, panel_size=(6.4, 7.2),
                          footer=fs.map_footer(self.city, len(self.units),
-                                              f"First two panels share one colour scale. Colour capped at the "
-                                              f"{COMPARISON_PCT}th percentile of |value|. Not causal effects."))
+                                              f"First two panels share one diverging scale, capped at the "
+                                              f"{COMPARISON_PCT}th percentile of |value|. Third panel: "
+                                              f"{fs.GEO_SENS_NOTE} Not causal effects."))
 
     def map_top_player_compare(self) -> None:
         shap = self._geoshapley_on_units(f"svc__{self.effects('feature_a').abs().mean().idxmax()}")

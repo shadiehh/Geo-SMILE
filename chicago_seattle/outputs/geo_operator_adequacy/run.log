@@ -1,0 +1,24 @@
+[11:37:28] chicago: median-point Geo reproduced, Spearman with published = 1.0000 (0.4 min)
+[11:37:47]   reference x P25, y P25 -> 17031650100: rho = -0.140, top-20 overlap 2
+[11:38:09]   reference x P25, y P75 -> 17031210602: rho = 0.247, top-20 overlap 1
+[11:38:29]   reference x P75, y P25 -> 17031834800: rho = 0.712, top-20 overlap 17
+[11:38:47]   reference x P75, y P75 -> 17031063302: rho = 0.810, top-20 overlap 8
+[11:38:47] chicago: min reference rho -0.140, displacement rho -0.088, neutrality percentile 58.7 -> rerun with random donors
+[11:40:33]   chicago random donor K=5: R2=0.6520 consistency rho=0.679 (1.8 min)
+[11:43:06]   chicago random donor K=10: R2=0.7193 consistency rho=0.744 (2.5 min)
+[11:47:16]   chicago random donor K=20: R2=0.7781 consistency rho=0.767 (4.2 min)
+[11:56:15]   chicago random donor K=50: R2=0.8074 consistency rho=0.806 (9.0 min)
+[11:59:42] seattle: median-point Geo reproduced, Spearman with published = 1.0000 (3.3 min)
+[12:03:08]   reference x P25, y P25 -> g97: rho = -0.995, top-20 overlap 0
+[12:06:29]   reference x P25, y P75 -> g14: rho = 0.985, top-20 overlap 20
+[12:09:51]   reference x P75, y P25 -> g84: rho = -0.991, top-20 overlap 0
+[12:13:14]   reference x P75, y P75 -> g10: rho = 0.971, top-20 overlap 20
+[12:13:14] seattle: min reference rho -0.995, displacement rho 0.654, neutrality percentile 64.0 -> rerun with random donors
+[12:23:44]   seattle random donor K=5: R2=0.2065 consistency rho=0.755 (10.5 min)
+[12:43:59]   seattle random donor K=10: R2=0.2633 consistency rho=0.795 (20.2 min)
+[13:27:47]   seattle random donor K=20: R2=0.3210 consistency rho=0.826 (43.8 min)
+[14:57:51]   seattle random donor K=50: R2=0.3427 consistency rho=0.846 (90.1 min)
+           city      min_reference_rho                       displacement_rho neutrality_percentile                          decision
+Hull (existing) 0.25 (range 0.25-0.53) 0.22 median point / -0.01 random donor                                    random donor adopted
+        Chicago                  -0.14                                 -0.088                  58.7 rerun with random donors (K = 50)
+        Seattle                 -0.995                                  0.654                  64.0 rerun with random donors (K = 50)

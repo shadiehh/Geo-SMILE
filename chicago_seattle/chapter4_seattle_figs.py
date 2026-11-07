@@ -10,7 +10,7 @@ Written into outputs/seattle/chapter4_figs/ under the file names the thesis
 
   Local_FI_seattle_location_excluded.pdf   Feature-A beeswarm (8 non-spatial players)
   seattle_feature_maps.png                 Feature-A signed local-effect map grid (copied)
-  sea_geo_sensitivity_signed.pdf           signed geo-branch map, annotated
+  sea_geo_sensitivity_signed.pdf           geographic sensitivity map, annotated
   sea_geo_top20.png                        the 20 top-ranked geo players in place (copied)
   sea_global_feature_importance.pdf        Feature-B signed net attribution vs mean |effect|
   sea_geo_sens_vs_location_effect.pdf      location effect beside geo sensitivity, annotated
@@ -133,12 +133,22 @@ def signed_global_importance(width_in: float = 170 / 25.4, text_pt: float = cb.T
     print(f"Saved: {DEST / 'sea_global_feature_importance.pdf'}  ({width_in:.2f} in at {text_pt:g} pt)")
 
 
-def geo_map_annotated() -> None:
-    """The signed geo-branch map with the two ends of the ranking named.
+def _note(ax, on: bool, *args, **kwargs) -> None:
+    """ax.annotate, skipped for the plain (unannotated) map variants."""
+    if on:
+        ax.annotate(*args, **kwargs)
 
-    Signed, not |coef|: positive means masking the group's coordinates moves its own
-    predictions more than typical, negative that they barely move (see geosmile.py,
-    BranchResult.importance).
+
+def _suffix(annotate: bool) -> str:
+    return "" if annotate else "_plain"
+
+
+def geo_map_annotated(annotate: bool = True) -> None:
+    """Geo-SMILE geographic sensitivity map with the two ends of the ranking named.
+
+    Signed coefficient on one sequential scale (smallest lightest, largest darkest). The
+    geo response is a W1 distance, so the sign is not a direction of prediction change:
+    a lower value is a lower relative contribution to the coalition W1 response.
     """
     u = units()
     imp = geo_importance()
@@ -149,44 +159,43 @@ def geo_map_annotated() -> None:
 
     with fs.hull_style():
         fig, ax = plt.subplots(figsize=fs.CITY_MAP_FIGSIZE[CITY])
-        norm = fs.signed_norm(values)
-        fs.draw_units(ax, CITY, u, values, fs.HULL_DIVERGING, norm, edge_width=0.12)
+        norm = fs.geo_norm(values)
+        fs.draw_units(ax, CITY, u, values, fs.GEO_SENS_CMAP, norm, edge_width=0.12)
         fs.add_basemap(ax, CITY)
         ax.set_axis_off()
-        ax.set_title("Seattle — Geo SMILE coefficient (signed)", fontsize=12,
+        ax.set_title(f"Seattle — {fs.GEO_SENS_LABEL}", fontsize=12,
                      fontweight="bold", color=fs.INK, pad=8)
-        fs.hull_colorbar(fig, ax, fs.HULL_DIVERGING, norm, "Signed geo SMILE coefficient")
+        fs.hull_colorbar(fig, ax, fs.GEO_SENS_CMAP, norm, fs.GEO_SENS_LABEL)
 
         box = dict(boxstyle="round,pad=0.35", facecolor="white", edgecolor=fs.BORDER, alpha=0.92)
         arrow = dict(arrowstyle="-|>", color=fs.INK, linewidth=1.1,
                      connectionstyle="arc3,rad=0.15", shrinkB=6)
-        ax.annotate(f"{top['player']} — rank 1 of 100 ({top['coefficient']:+.3f})\n"
-                    "South King County: masking these\ncoordinates moves this group's own\n"
-                    "predictions far more than typical",
+        _note(ax, annotate, f"{top['player']} — rank 1 of 100 ({top['coefficient']:+.3f})\n"
+                    "South King County: the highest\nrelative contribution to the\n"
+                    "coalition W1 response",
                     xy=tuple(centroid.loc[top["player"]]), xycoords="data",
                     xytext=(0.02, 0.24), textcoords="axes fraction",
                     fontsize=8.5, color=fs.INK, bbox=box, arrowprops=arrow)
-        ax.annotate(f"{bottom['player']} — rank 100 ({bottom['coefficient']:+.3f})\n"
-                    "Central and north Seattle: these\npredictions barely move when the\n"
-                    "group's location is masked",
+        _note(ax, annotate, f"{bottom['player']} — rank 100 ({bottom['coefficient']:+.3f})\n"
+                    "Central and north Seattle: the\nlowest relative contribution to\n"
+                    "the coalition W1 response",
                     xy=tuple(centroid.loc[bottom["player"]]), xycoords="data",
                     xytext=(0.47, 0.90), textcoords="axes fraction",
                     fontsize=8.5, color=fs.INK, bbox=box, arrowprops=arrow)
 
         fs.add_footer(fig, ax, fs.map_footer(
             CITY, len(u), f"One coefficient per KMeans group (k=100), shown on its members. "
-            f"Pink: masking the group's location shifts its predictions more than typical; blue: "
-            f"less. The 20 top-ranked players cover {n_top20:,} sales "
+            f"{fs.GEO_SENS_NOTE} The 20 top-ranked players cover {n_top20:,} sales "
             f"({100 * n_top20 / len(u):.0f}% of the sample) and are the set ATT faithfulness "
             f"intervenes on. Not causal effects."))
-        fig.savefig(DEST / "sea_geo_sensitivity_signed.png", dpi=fs.MAP_DPI,
+        fig.savefig(DEST / f"sea_geo_sensitivity_signed{_suffix(annotate)}.png", dpi=fs.MAP_DPI,
                     bbox_inches="tight", facecolor="white")
-        fig.savefig(DEST / "sea_geo_sensitivity_signed.pdf", bbox_inches="tight", facecolor="white")
+        fig.savefig(DEST / f"sea_geo_sensitivity_signed{_suffix(annotate)}.pdf", bbox_inches="tight", facecolor="white")
         plt.close(fig)
-    print(f"Saved: {DEST / 'sea_geo_sensitivity_signed.pdf'}")
+    print(f"Saved: {DEST / ('sea_geo_sensitivity_signed' + _suffix(annotate) + '.pdf')}")
 
 
-def location_vs_geo_annotated() -> None:
+def location_vs_geo_annotated(annotate: bool = True) -> None:
     """Location effect beside geo sensitivity, with the pair that separates them.
 
     Both sales sit in one geo group, so the right panel gives them the same value while
@@ -205,28 +214,31 @@ def location_vs_geo_annotated() -> None:
         panels = [
             (axes[0], loc, "Feature-B: location player\n(signed local attribution)",
              "Signed feature SMILE coefficient"),
-            (axes[1], geo, "Geo branch\n(signed geo coefficient)", "Signed geo SMILE coefficient"),
+            (axes[1], geo, "Geo branch\n(geographic sensitivity)", fs.GEO_SENS_LABEL),
         ]
         for ax, values, title, label in panels:
-            norm = fs.signed_norm(values)
-            fs.draw_units(ax, CITY, u, values, fs.HULL_DIVERGING, norm, edge_width=0.12, point_size=2.0)
+            # Location effect: signed attribution (diverging). Geo: not directional (sequential).
+            is_geo = values is geo
+            norm = fs.geo_norm(values) if is_geo else fs.signed_norm(values)
+            cmap = fs.GEO_SENS_CMAP if is_geo else fs.HULL_DIVERGING
+            fs.draw_units(ax, CITY, u, values, cmap, norm, edge_width=0.12, point_size=2.0)
             fs.add_basemap(ax, CITY)
             ax.set_axis_off()
             ax.set_title(title, fontsize=11, fontweight="bold", color=fs.INK, pad=6)
-            fs.hull_colorbar(fig, ax, fs.HULL_DIVERGING, norm, label, shrink=0.8)
+            fs.hull_colorbar(fig, ax, cmap, norm, label, shrink=0.8)
 
         box = dict(boxstyle="round,pad=0.35", facecolor="white", edgecolor=fs.BORDER, alpha=0.93)
         arrow = dict(arrowstyle="-|>", color=fs.INK, linewidth=1.1,
                      connectionstyle="arc3,rad=0.15", shrinkB=5)
         high, low = rows[PAIR_HIGH], rows[PAIR_LOW]
-        axes[0].annotate(
+        _note(axes[0], annotate,
             f"Sale #{PAIR_HIGH} (Kirkland)\nlocation effect {high['feature_b__location']:+.3f} "
             f"({10 ** high['feature_b__location'] * 100 - 100:+.0f}% on price),\n"
             f"{pct[PAIR_HIGH]:.0f}th percentile of the sample",
             xy=(high["UTM_X"], high["UTM_Y"]), xycoords="data",
             xytext=(0.02, 0.78), textcoords="axes fraction",
             fontsize=8.5, color=fs.INK, bbox=box, arrowprops=arrow)
-        axes[0].annotate(
+        _note(axes[0], annotate,
             f"Sale #{PAIR_LOW} (Kenmore), 5 km north\n"
             f"location effect {low['feature_b__location']:+.3f} "
             f"({10 ** low['feature_b__location'] * 100 - 100:+.0f}%),\n"
@@ -234,7 +246,7 @@ def location_vs_geo_annotated() -> None:
             xy=(low["UTM_X"], low["UTM_Y"]), xycoords="data",
             xytext=(0.02, 0.93), textcoords="axes fraction",
             fontsize=8.5, color=fs.INK, bbox=box, arrowprops=arrow)
-        axes[1].annotate(
+        _note(axes[1], annotate,
             f"Both sales fall in geo group {PAIR_GROUP}\n"
             f"({len(group)} sales, one coefficient "
             f"{imp.loc[PAIR_GROUP, 'coefficient']:+.3f}, rank {int(imp.loc[PAIR_GROUP, 'rank'])}/100):\n"
@@ -256,11 +268,11 @@ def location_vs_geo_annotated() -> None:
             "signed; +0.92 between |location effect| and geo sensitivity) but they answer "
             "different questions. Not causal effects."), 120),
             ha="center", va="top", fontsize=8, color=fs.INK_MUTED)
-        fig.savefig(DEST / "sea_geo_sens_vs_location_effect.png", dpi=250,
+        fig.savefig(DEST / f"sea_geo_sens_vs_location_effect{_suffix(annotate)}.png", dpi=250,
                     bbox_inches="tight", facecolor="white")
-        fig.savefig(DEST / "sea_geo_sens_vs_location_effect.pdf", bbox_inches="tight", facecolor="white")
+        fig.savefig(DEST / f"sea_geo_sens_vs_location_effect{_suffix(annotate)}.pdf", bbox_inches="tight", facecolor="white")
         plt.close(fig)
-    print(f"Saved: {DEST / 'sea_geo_sens_vs_location_effect.pdf'}")
+    print(f"Saved: {DEST / ('sea_geo_sens_vs_location_effect' + _suffix(annotate) + '.pdf')}")
 
 
 def main() -> None:
@@ -271,6 +283,8 @@ def main() -> None:
     from_pipeline()
     geo_map_annotated()
     location_vs_geo_annotated()
+    geo_map_annotated(annotate=False)      # plain variants, no callouts
+    location_vs_geo_annotated(annotate=False)
     print(f"\nAll Chapter 4 Seattle figures in {DEST}")
 
 

@@ -1,0 +1,87 @@
+{
+  "city": "chicago",
+  "players": 795,
+  "reproduction_spearman_with_published": 1.0,
+  "median_point": {
+    "x_coord": 444129.85232686077,
+    "y_coord": 4635786.783918341
+  },
+  "reference_robustness": {
+    "min_spearman": -0.13971091138406733,
+    "max_spearman": 0.809986031101279,
+    "threshold": 0.8,
+    "pass": false
+  },
+  "displacement": {
+    "spearman_signed": -0.08842176759946302,
+    "spearman_abs_coefficient": 0.021341033383255808,
+    "threshold": 0.2,
+    "pass": true
+  },
+  "neutrality": {
+    "prediction_typical_at_median_point": 9.87622356414795,
+    "percentile_among_player_means": 58.742138364779876,
+    "player_mean_prediction_median": 9.541410446166992,
+    "player_mean_prediction_range": [
+      4.210173606872559,
+      14.304598808288574
+    ]
+  },
+  "decision": "rerun with random donors",
+  "geo_fidelity_median_point": {
+    "R2": 0.9291435641949719,
+    "Weighted_R2": 0.9290345402361693,
+    "MAE": 0.008932613652003074,
+    "WMAE": 0.009045081428984936,
+    "RMSE": 0.011665174687716912,
+    "WRMSE": 0.011849552722234378
+  },
+  "random_donor": {
+    "chosen_K": 50,
+    "k_table": [
+      {
+        "K": 5,
+        "fidelity_R2": 0.652049014329443,
+        "consistency_rank_rho": 0.6787442129615808,
+        "minutes": 1.7673080404599508,
+        "rho_with_K50": 0.8827236558248682,
+        "chosen": false
+      },
+      {
+        "K": 10,
+        "fidelity_R2": 0.7192749249758208,
+        "consistency_rank_rho": 0.74400281431873,
+        "minutes": 2.548955428600311,
+        "rho_with_K50": 0.9091528169816336,
+        "chosen": false
+      },
+      {
+        "K": 20,
+        "fidelity_R2": 0.77809697851523,
+        "consistency_rank_rho": 0.7672009660965824,
+        "minutes": 4.173398315906525,
+        "rho_with_K50": 0.9530374891423994,
+        "chosen": false
+      },
+      {
+        "K": 50,
+        "fidelity_R2": 0.8073916725175201,
+        "consistency_rank_rho": 0.805766981860493,
+        "minutes": 8.979801722367604,
+        "rho_with_K50": 1.0,
+        "chosen": true
+      }
+    ],
+    "spearman_with_median_point": 0.14787778539100138,
+    "top20_overlap_with_median_point": 8,
+    "displacement_spearman": 0.029185803548420302,
+    "fidelity_K50": {
+      "R2": 0.8073916725175201,
+      "Weighted_R2": 0.8077655977504379,
+      "MAE": 0.009954169656955692,
+      "WMAE": 0.01005196287010355,
+      "RMSE": 0.012975491867526162,
+      "WRMSE": 0.013099597232528449
+    }
+  }
+}

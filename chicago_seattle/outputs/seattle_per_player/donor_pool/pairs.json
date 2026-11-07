@@ -1,0 +1,14 @@
+{
+  "half_A_vs_half_B": {
+    "spearman": 0.6175577557755775,
+    "top20_overlap": 7
+  },
+  "north_vs_south": {
+    "spearman": -0.7449504950495047,
+    "top20_overlap": 0
+  },
+  "near_vs_far": {
+    "spearman": -0.5115631563156315,
+    "top20_overlap": 2
+  }
+}

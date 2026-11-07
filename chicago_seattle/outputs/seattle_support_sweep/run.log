@@ -1,0 +1,51 @@
+[15:40:58] points: 100 real-location donors per sale in 0.1 min
+C:\Users\shadi\AppData\Local\Programs\Python\Python313\Lib\site-packages\libpysal\weights\distance.py:164: UserWarning: The weights matrix is not fully connected: 
+ There are 14 disconnected components.
+  W.__init__(self, neighbors, id_order=ids, **kwargs)
+[15:41:21] points: {
+ "n_sales": 16581,
+ "K": 100,
+ "sensitivity_median": 0.15099191665649414,
+ "sensitivity_p90": 0.22047504425048828,
+ "sensitivity_max": 0.3695569705963135,
+ "reliability_split_half_spearman": 0.86875935196281,
+ "reliability_split_half_spearman_brown": 0.9328537454621516,
+ "reliability_noise": 0.933514576989424,
+ "displacement_spearman_distance_moved": 0.173726586879141,
+ "displacement_spearman_distance_to_median": 0.14659736707046564,
+ "moran_I_knn8": 0.8385910764647986,
+ "moran_p_sim": 0.01,
+ "eta2_between_groups": {
+  "G100": 0.7497573722086894,
+  "G250": 0.7879727898632508,
+  "G500": 0.813028119383591,
+  "G1000": 0.8329027942754579
+ },
+ "spearman_location_effect_signed": -0.15829365476103519,
+ "spearman_location_effect_abs": 0.2872666645896756,
+ "spearman_geoshapley_abs": 0.8436659169302168,
+ "spearman_geoshapley_signed": -0.15070490894062247,
+ "spearman_prediction": -0.2140385971112128,
+ "spearman_published_median_point_geo": 0.17949553778125327,
+ "share_sales_mean_shift_up": 0.46016524938182257,
+ "mean_share_draws_minority_direction": 0.2456727579759966
+}
+[15:41:43] G = 100: 100 groups, look-up table in 0.1 min
+[15:41:57] G = 100: R2 0.3427 (N = 4000), 0.3629 (N = 10000), noise ceiling r 0.940
+[15:41:59]   G = 100 reproduction: adequacy K = 50 R2 0.342708, here 0.342708
+[15:41:59] G = 100: {"rows_per_group_median": 157.5, "groups_masked": "5-10", "R2_N4000": 0.342707999071151, "weighted_R2_N4000": 0.35140985141405656, "R2_N10000": 0.36285288441966734, "best_kernel": "inverse", "noise_ceiling_r": 0.9403906888240767, "displacement_rho_median_point": -0.05952595259525952, "displacement_rho_expected_donor": -0.045508550855085504, "additivity_R_over_M_median": 0.4399985584014636, "additivity_R_over_M_IQR": "0.384-0.524", "additivity_R_over_S_median": 0.05895792497783152, "spearman_R_vs_M": 0.37749343733593343, "mean_sign_mixing": 0.35247420634920634, "spearman_single_group_response": 0.5985478547854785, "minutes": 0.36609345277150473, "spearman_point_sensitivity_group_mean": 0.48361236123612356, "reproduces_adequacy_K50_R2": "0.342708 vs 0.342708"}
+[15:42:13] G = 250: 250 groups, look-up table in 0.2 min
+[15:42:30] G = 250: R2 0.5008 (N = 4000), 0.5593 (N = 10000), noise ceiling r 0.952
+[15:42:31] G = 250: {"rows_per_group_median": 63.0, "groups_masked": "12-25", "R2_N4000": 0.5007825800303815, "weighted_R2_N4000": 0.5030626932105794, "R2_N10000": 0.5593300379751559, "best_kernel": "inverse", "noise_ceiling_r": 0.9517675369548907, "displacement_rho_median_point": -0.4378764460231363, "displacement_rho_expected_donor": -0.24278289252628038, "additivity_R_over_M_median": 0.3105872630416421, "additivity_R_over_M_IQR": "0.265-0.367", "additivity_R_over_S_median": 0.0171478905225989, "spearman_R_vs_M": 0.47772294307357693, "mean_sign_mixing": 0.403110677530655, "spearman_single_group_response": 0.2811973311572985, "minutes": 0.5366569677988688, "spearman_point_sensitivity_group_mean": -0.03800086401382422}
+[15:43:01] G = 500: 500 groups, look-up table in 0.5 min
+[15:43:20] G = 500: R2 0.5563 (N = 4000), 0.6003 (N = 10000), noise ceiling r 0.956
+[15:43:21] G = 500: {"rows_per_group_median": 31.0, "groups_masked": "25-50", "R2_N4000": 0.5562511199164998, "weighted_R2_N4000": 0.5574860099525754, "R2_N10000": 0.6002567001718708, "best_kernel": "inverse", "noise_ceiling_r": 0.956296355256655, "displacement_rho_median_point": -0.5625174180696723, "displacement_rho_expected_donor": -0.3887228348913396, "additivity_R_over_M_median": 0.24141381282959296, "additivity_R_over_M_IQR": "0.205-0.285", "additivity_R_over_S_median": 0.00668583247148266, "spearman_R_vs_M": 0.3204380109502738, "mean_sign_mixing": 0.42655108258983565, "spearman_single_group_response": 0.1820687602750411, "minutes": 0.8348610202471415, "spearman_point_sensitivity_group_mean": -0.12161635846543385}
+[15:44:21] G = 1000: 1000 groups, look-up table in 1.0 min
+[15:44:43] G = 1000: R2 0.5632 (N = 4000), 0.6593 (N = 10000), noise ceiling r 0.967
+[15:44:45] G = 1000: {"rows_per_group_median": 16.0, "groups_masked": "50-100", "R2_N4000": 0.5632141113733902, "weighted_R2_N4000": 0.5630183334294696, "R2_N10000": 0.6592905665358565, "best_kernel": "inverse", "noise_ceiling_r": 0.9665154592395252, "displacement_rho_median_point": -0.5395270675270675, "displacement_rho_expected_donor": -0.36503621303621303, "additivity_R_over_M_median": 0.20985625216749648, "additivity_R_over_M_IQR": "0.178-0.246", "additivity_R_over_S_median": 0.002759077688281419, "spearman_R_vs_M": 0.5045661141528539, "mean_sign_mixing": 0.4471648545135947, "spearman_single_group_response": 0.15910807510807512, "minutes": 1.3969921191533408, "spearman_point_sensitivity_group_mean": -0.1394772794772795}
+[15:44:47] sweep:
+   G  rows_per_group_median groups_masked  R2_N4000  weighted_R2_N4000  R2_N10000 best_kernel  noise_ceiling_r  displacement_rho_median_point  displacement_rho_expected_donor  additivity_R_over_M_median additivity_R_over_M_IQR  additivity_R_over_S_median  spearman_R_vs_M  mean_sign_mixing  spearman_single_group_response  spearman_point_sensitivity_group_mean reproduces_adequacy_K50_R2
+ 100                  157.5          5-10  0.342708           0.351410   0.362853     inverse         0.940391                      -0.059526                        -0.045509                    0.439999             0.384-0.524                    0.058958         0.377493          0.352474                        0.598548                               0.483612       0.342708 vs 0.342708
+ 250                   63.0         12-25  0.500783           0.503063   0.559330     inverse         0.951768                      -0.437876                        -0.242783                    0.310587             0.265-0.367                    0.017148         0.477723          0.403111                        0.281197                              -0.038001                        NaN
+ 500                   31.0         25-50  0.556251           0.557486   0.600257     inverse         0.956296                      -0.562517                        -0.388723                    0.241414             0.205-0.285                    0.006686         0.320438          0.426551                        0.182069                              -0.121616                        NaN
+1000                   16.0        50-100  0.563214           0.563018   0.659291     inverse         0.966515                      -0.539527                        -0.365036                    0.209856             0.178-0.246                    0.002759         0.504566          0.447165                        0.159108                              -0.139477                        NaN

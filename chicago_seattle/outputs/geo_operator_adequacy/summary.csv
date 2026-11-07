@@ -1,0 +1,4 @@
+city,min_reference_rho,displacement_rho,neutrality_percentile,decision
+Hull (existing),0.25 (range 0.25-0.53),0.22 median point / -0.01 random donor,,random donor adopted
+Chicago,-0.14,-0.088,58.7,rerun with random donors (K = 50)
+Seattle,-0.995,0.654,64.0,rerun with random donors (K = 50)

@@ -49,6 +49,13 @@ Usage:  py -3.13 faithfulness_accuracy_r2.py
 
 from __future__ import annotations
 
+import sys as _sys
+from pathlib import Path as _Path
+
+# Hull code lives in role folders (core/, experiments/, ...); put them all on the path.
+_HULL = _Path(__file__).resolve().parents[1]
+_sys.path[:0] = [str(_HULL / _d) for _d in ('core', 'experiments', 'evaluation', 'figures', 'legacy') if str(_HULL / _d) not in _sys.path]
+
 import json
 from pathlib import Path
 
@@ -163,7 +170,7 @@ def by_n() -> pd.DataFrame:
     return pd.concat(frames, ignore_index=True)
 
 
-def scatter(t: pd.DataFrame, faith: pd.DataFrame) -> None:
+def scatter(t: pd.DataFrame, faith: pd.DataFrame, note: str | None = None) -> None:
     branches = ["Feature", "Geo"]
     fig, axes = plt.subplots(len(MEASURES), 2, figsize=(11.0, 9.6))
     for (measure, ylabel), row_axes in zip(MEASURES.items(), axes):
@@ -215,7 +222,7 @@ def scatter(t: pd.DataFrame, faith: pd.DataFrame) -> None:
     fig.legend(handles, labels, title="Model family", frameon=False, fontsize=9, title_fontsize=9,
                loc="center left", bbox_to_anchor=(1.0, 0.5))
     missing = t[~t["included"]]
-    note = ("ATT Faithfulness (KG-SMILE Sec. 5.3) = Pearson r between predictive R² and attribution quality "
+    note = note or ("ATT Faithfulness (KG-SMILE Sec. 5.3) = Pearson r between predictive R² and attribution quality "
             "across models. Overlap: Feature k=10, Geo k=20. Feature uses the N=4,096 sweep run, nearest to 4,000.")
     if len(missing):
         note += " No score computed, left out: " + ", ".join(

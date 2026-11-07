@@ -1,0 +1,17 @@
+[16:01:56] full-data per-player run reproduced: max |diff| = 9.97e-17
+[16:02:07]   saved sea_geo_sensitivity_per_player
+[16:02:09]   saved sea_geo_sensitivity_per_player_plain
+[16:02:13]   saved sea_geo_per_player_vs_single_sale
+[16:02:38]   edge north: per-player J 0.818, rho 0.987, added rank 93/101; pooled J 0.818 (0.4 min)
+[16:03:04]   edge south: per-player J 0.905, rho 0.980, added rank 11/101; pooled J 0.905 (0.4 min)
+[16:03:30]   edge east: per-player J 0.818, rho 0.983, added rank 66/101; pooled J 0.818 (0.4 min)
+[16:03:56]   edge west: per-player J 0.905, rho 0.991, added rank 68/101; pooled J 0.818 (0.4 min)
+[16:04:23]   quiet north: per-player J 1.000, rho 0.984, added rank 84/101; pooled J 0.905 (0.4 min)
+[16:04:48]   quiet south: per-player J 0.818, rho 0.986, added rank 27/101; pooled J 0.818 (0.4 min)
+[16:05:14]   quiet east: per-player J 0.905, rho 0.990, added rank 54/101; pooled J 0.739 (0.4 min)
+[16:05:39]   quiet west: per-player J 1.000, rho 0.983, added rank 44/101; pooled J 0.905 (0.4 min)
+[16:05:39] stability:
+            jaccard_top20  top20_retained  spearman_common  added_rank
+response                                                              
+per_player          0.896           0.944            0.986      55.875
+pooled              0.841           0.912            0.876      66.625

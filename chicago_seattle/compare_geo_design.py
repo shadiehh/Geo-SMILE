@@ -42,11 +42,12 @@ def main() -> None:
     new_geo = units["geo_sensitivity"].to_numpy(dtype=float)
 
     n_old = old.loc[units["unit_id"], "geo_group"].nunique()
-    norm = fs.signed_norm(np.concatenate([old_geo, new_geo]), pct=COMPARISON_PCT)
+    # One shared sequential geo scale (the signed coefficient is not directional).
+    norm = fs.geo_norm(np.concatenate([old_geo, new_geo]), pct=COMPARISON_PCT)
     panels = [
-        (old_geo, f"KMeans k={n_old} groups\n(superseded)", "Signed geo SMILE coefficient", norm),
+        (old_geo, f"KMeans k={n_old} groups\n(superseded)", fs.GEO_SENS_LABEL, norm, fs.GEO_SENS_CMAP),
         (new_geo, f"One player per tract\n({units['geo_group'].nunique()} players, reported)",
-         "Signed geo SMILE coefficient", norm),
+         fs.GEO_SENS_LABEL, norm, fs.GEO_SENS_CMAP),
     ]
     rho = pd.Series(old_geo).corr(pd.Series(new_geo), method="spearman")
     figures._map_panels(

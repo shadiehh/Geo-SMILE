@@ -1,4 +1,4 @@
-"""Export five-stakeholder GeoSMILE narrative comparison tables to LaTeX.
+"""Export six-stakeholder GeoSMILE narrative comparison tables to LaTeX.
 
 Standalone script (no Streamlit) for thesis use. Reuses the same evidence
 package and OpenAI call path as dashboard/views/explanation_panel.py's
@@ -16,6 +16,13 @@ repeat run only pays for scenarios/stakeholders not already generated.
 """
 
 from __future__ import annotations
+
+import sys as _sys
+from pathlib import Path as _Path
+
+# Hull code lives in role folders (core/, experiments/, ...); put them all on the path.
+_HULL = _Path(__file__).resolve().parents[1]
+_sys.path[:0] = [str(_HULL / _d) for _d in ('core', 'experiments', 'evaluation', 'figures', 'legacy') if str(_HULL / _d) not in _sys.path]
 
 import json
 import re
@@ -213,6 +220,7 @@ def main(force: bool = False) -> None:
                 current_map_view=CURRENT_MAP_VIEW,
                 scope=scope,
                 selected_lsoa=scenario.lsoa,
+                output_mode="comparison_table_mode",
             )
             evidence["local_attribution_patterns"] = local_patterns
             stakeholder = {"id": stakeholder_id, "label": persona_label}
