@@ -33,7 +33,7 @@ import pandas as pd  # noqa: E402
 from scipy.stats import spearmanr  # noqa: E402
 
 import figure_style as fs  # noqa: E402
-from geosmile.enums import Branch  # noqa: E402
+from per_player_design import fit_per_player  # noqa: E402
 from geosmile.perturbation.spatial import SpatialCoalitionPerturbation  # noqa: E402
 from seattle_per_player_fast import DEST as PP, Engine  # noqa: E402
 from seattle_support_sweep import DEST as SWEEP, Base  # noqa: E402
@@ -123,7 +123,7 @@ def main() -> None:
         pools = pool_of(kind)
         drng = np.random.default_rng(SEED + 7_000_003)
         y = np.array([respond(np.flatnonzero(m), drng, pools) for m in masks])
-        res = eng.gx._fit(eng.ctx, Branch.GEO, masks, y, eng.names, N, SEED, None)
+        res = fit_per_player(eng.gx, eng.ctx, masks, y, eng.names, SEED)
         s = res.importance.set_index("player")["score"].astype(float)
         s.index = s.index.astype(str)
         s = s.loc[names]

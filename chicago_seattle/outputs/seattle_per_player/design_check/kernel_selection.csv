@@ -1,0 +1,7 @@
+design,kernel,validation_R2,chosen,sigma
+binary,rbf,0.7732258813847539,False,0.07
+binary,laplace,0.7813177613635939,False,0.07
+binary,inverse,0.7826679012568791,True,0.07
+weighted,rbf,0.8396912605810389,False,0.07
+weighted,laplace,0.8403839365767922,False,0.07
+weighted,inverse,0.8408558892812436,True,0.07

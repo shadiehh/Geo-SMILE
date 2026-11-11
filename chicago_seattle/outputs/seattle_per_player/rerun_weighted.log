@@ -1,0 +1,200 @@
+===== seattle_design_check.py 16:40:43
+  design  test_R2  test_weighted_R2  rho_direct_shift  top20_shared_direct  rho_geoshapley_abs  rho_single_sale
+  binary   0.7618            0.7610            0.9248                   17              0.8777           0.8802
+weighted   0.8259            0.8255            0.9866                   19              0.9326           0.9511
+  direct   0.8339               NaN            1.0000                   20              0.9466           0.9610
+  design  kernel  validation_R2  chosen  sigma
+  binary     rbf         0.7732   False 0.0700
+  binary laplace         0.7813   False 0.0700
+  binary inverse         0.7827    True 0.0700
+weighted     rbf         0.8397   False 0.0700
+weighted laplace         0.8404   False 0.0700
+weighted inverse         0.8409    True 0.0700
+{'noise_ceiling_r': 0.8404087407923424, 'scale_c_mean_coalition_size': 7.511, 'distance': 'fraction of groups masked', 'distance_range': [0.05, 0.1], 'sigma_rule': 'max(median training distance, 1/G)', 'alpha': 1.0, 'kernels': ['rbf', 'laplace', 'inverse'], 'split': [0.6, 0.2]}
+===== seattle_per_player_fast.py 16:41:19
+[16:43:06] G = 100 done in 1.7 min
+[16:43:06]   G 100, response pooled, R2 0.343, weighted_R2 0.351, consistency_rank_rho 0.846, consistency_mean_sd 0.001, displacement_rho_median_point -0.060, displacement_rho_expected_donor -0.046, rho_single_group_shift 0.599, top20_single_group_shift 12, rho_point_sensitivity_mean 0.484, rho_geoshapley_abs_mean 0.488, intervention_top 0.140, intervention_bottom 0.049, intervention_random_mean 0.045, intervention_top_over_random 3.088, intervention_bottom_over_random 1.080, intervention_p_top 0.001
+[16:43:06]   G 100, response per_player, R2 0.826, weighted_R2 0.825, consistency_rank_rho 0.979, consistency_mean_sd 0.003, displacement_rho_median_point 0.028, displacement_rho_expected_donor 0.025, rho_single_group_shift 0.987, top20_single_group_shift 19, rho_point_sensitivity_mean 0.951, rho_geoshapley_abs_mean 0.933, intervention_top 0.218, intervention_bottom 0.126, intervention_random_mean 0.163, intervention_top_over_random 1.336, intervention_bottom_over_random 0.774, intervention_p_top 0.001, rho_with_pooled 0.608
+[16:44:26] G = 250 done in 1.3 min
+[16:44:26]   G 250, response pooled, R2 0.501, weighted_R2 0.503, consistency_rank_rho 0.858, consistency_mean_sd 0.001, displacement_rho_median_point -0.438, displacement_rho_expected_donor -0.243, rho_single_group_shift 0.281, top20_single_group_shift 15, rho_point_sensitivity_mean -0.038, rho_geoshapley_abs_mean -0.018, intervention_top 0.232, intervention_bottom 0.116, intervention_random_mean 0.058, intervention_top_over_random 3.973, intervention_bottom_over_random 1.991, intervention_p_top 0.001
+[16:44:26]   G 250, response per_player, R2 0.828, weighted_R2 0.830, consistency_rank_rho 0.938, consistency_mean_sd 0.006, displacement_rho_median_point 0.068, displacement_rho_expected_donor 0.073, rho_single_group_shift 0.950, top20_single_group_shift 18, rho_point_sensitivity_mean 0.872, rho_geoshapley_abs_mean 0.868, intervention_top 0.248, intervention_bottom 0.118, intervention_random_mean 0.165, intervention_top_over_random 1.508, intervention_bottom_over_random 0.715, intervention_p_top 0.001, rho_with_pooled 0.304
+[16:45:53] G = 500 done in 1.4 min
+[16:45:53]   G 500, response pooled, R2 0.556, weighted_R2 0.557, consistency_rank_rho 0.826, consistency_mean_sd 0.001, displacement_rho_median_point -0.563, displacement_rho_expected_donor -0.389, rho_single_group_shift 0.182, top20_single_group_shift 12, rho_point_sensitivity_mean -0.122, rho_geoshapley_abs_mean -0.109, intervention_top 0.236, intervention_bottom 0.157, intervention_random_mean 0.060, intervention_top_over_random 3.947, intervention_bottom_over_random 2.632, intervention_p_top 0.001
+[16:45:53]   G 500, response per_player, R2 0.794, weighted_R2 0.795, consistency_rank_rho 0.900, consistency_mean_sd 0.009, displacement_rho_median_point 0.045, displacement_rho_expected_donor 0.039, rho_single_group_shift 0.938, top20_single_group_shift 15, rho_point_sensitivity_mean 0.872, rho_geoshapley_abs_mean 0.848, intervention_top 0.266, intervention_bottom 0.126, intervention_random_mean 0.164, intervention_top_over_random 1.626, intervention_bottom_over_random 0.769, intervention_p_top 0.001, rho_with_pooled 0.190
+[16:47:58] G = 1000 done in 2.1 min
+[16:47:58]   G 1000, response pooled, R2 0.563, weighted_R2 0.563, consistency_rank_rho 0.773, consistency_mean_sd 0.000, displacement_rho_median_point -0.540, displacement_rho_expected_donor -0.365, rho_single_group_shift 0.159, top20_single_group_shift 9, rho_point_sensitivity_mean -0.139, rho_geoshapley_abs_mean -0.116, intervention_top 0.242, intervention_bottom 0.175, intervention_random_mean 0.060, intervention_top_over_random 4.047, intervention_bottom_over_random 2.930, intervention_p_top 0.001
+[16:47:58]   G 1000, response per_player, R2 0.765, weighted_R2 0.761, consistency_rank_rho 0.787, consistency_mean_sd 0.014, displacement_rho_median_point 0.035, displacement_rho_expected_donor 0.038, rho_single_group_shift 0.886, top20_single_group_shift 17, rho_point_sensitivity_mean 0.816, rho_geoshapley_abs_mean 0.787, intervention_top 0.283, intervention_bottom 0.120, intervention_random_mean 0.163, intervention_top_over_random 1.732, intervention_bottom_over_random 0.734, intervention_p_top 0.001, rho_with_pooled 0.168
+[16:47:58] 
+G                                 100               250               500               1000           
+response                        pooled per_player pooled per_player pooled per_player pooled per_player
+R2                               0.343      0.826  0.501      0.828  0.556      0.794  0.563      0.765
+weighted_R2                      0.351      0.825  0.503      0.830  0.557      0.795  0.563      0.761
+consistency_rank_rho             0.846      0.979  0.858      0.938  0.826      0.900  0.773      0.787
+consistency_mean_sd              0.001      0.003  0.001      0.006  0.001      0.009  0.000      0.014
+displacement_rho_median_point   -0.060      0.028 -0.438      0.068 -0.563      0.045 -0.540      0.035
+displacement_rho_expected_donor -0.046      0.025 -0.243      0.073 -0.389      0.039 -0.365      0.038
+rho_single_group_shift           0.599      0.987  0.281      0.950  0.182      0.938  0.159      0.886
+top20_single_group_shift        12.000     19.000 15.000     18.000 12.000     15.000  9.000     17.000
+rho_point_sensitivity_mean       0.484      0.951 -0.038      0.872 -0.122      0.872 -0.139      0.816
+rho_geoshapley_abs_mean          0.488      0.933 -0.018      0.868 -0.109      0.848 -0.116      0.787
+intervention_top                 0.140      0.218  0.232      0.248  0.236      0.266  0.242      0.283
+intervention_bottom              0.049      0.126  0.116      0.118  0.157      0.126  0.175      0.120
+intervention_random_mean         0.045      0.163  0.058      0.165  0.060      0.164  0.060      0.163
+intervention_top_over_random     3.088      1.336  3.973      1.508  3.947      1.626  4.047      1.732
+intervention_bottom_over_random  1.080      0.774  1.991      0.715  2.632      0.769  2.930      0.734
+intervention_p_top               0.001      0.001  0.001      0.001  0.001      0.001  0.001      0.001
+rho_with_pooled                    NaN      0.608    NaN      0.304    NaN      0.190    NaN      0.168
+===== seattle_per_player_g100.py 16:47:59
+[16:48:31] full-data per-player run reproduced: max |diff| = 9.89e-17
+Traceback (most recent call last):
+  File "D:\GEO SMILE CODE\Geo-SMILE\chicago_seattle\seattle_per_player_g100.py", line 286, in <module>
+    main()
+    ~~~~^^
+  File "D:\GEO SMILE CODE\Geo-SMILE\chicago_seattle\seattle_per_player_g100.py", line 269, in main
+    maps(pts, coef, eng.r2p, names)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\GEO SMILE CODE\Geo-SMILE\chicago_seattle\seattle_per_player_g100.py", line 216, in maps
+    annotate_map(ax, ranked, cent)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "D:\GEO SMILE CODE\Geo-SMILE\chicago_seattle\seattle_per_player_g100.py", line 173, in annotate_map
+    (second, (0.72, 0.47), f"Rank 2: {PLACES[second]}\n({second}, {ranked[second]:+.4f})"),
+                                      ~~~~~~^^^^^^^^
+KeyError: 'g54'
+FAILED seattle_per_player_g100.py
+===== done 16:48:46
+===== RESUME after map-callout fix 17:08:17
+===== seattle_per_player_g100.py 17:08:17
+[17:08:48] full-data per-player run reproduced: max |diff| = 9.89e-17
+[MemorizedFunc(func=<function _fetch_tile at 0x00000200EFEAD1C0>, location=C:\Users\shadi\AppData\Local\Temp\tmpbgsnfv1s\joblib)]: Exception while loading results for _fetch_tile('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/11/715/327', 
+0, 2, {}, timeout=None)
+ Traceback (most recent call last):
+  File "C:\Users\shadi\AppData\Local\Programs\Python\Python313\Lib\site-packages\joblib\memory.py", line 540, in _cached_call
+    output = self._load_item(call_id)
+  File "C:\Users\shadi\AppData\Local\Programs\Python\Python313\Lib\site-packages\joblib\memory.py", line 914, in _load_item
+    return self.store_backend.load_item(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        call_id, metadata=metadata, timestamp=self.timestamp, verbose=self._verbose
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\shadi\AppData\Local\Programs\Python\Python313\Lib\site-packages\joblib\_store_backends.py", line 189, in load_item
+    item = numpy_pickle.load(f)
+  File "C:\Users\shadi\AppData\Local\Programs\Python\Python313\Lib\site-packages\joblib\numpy_pickle.py", line 733, in load
+    obj = _unpickle(fobj, ensure_native_byte_order=ensure_native_byte_order)
+  File "C:\Users\shadi\AppData\Local\Programs\Python\Python313\Lib\site-packages\joblib\numpy_pickle.py", line 626, in _unpickle
+    obj = unpickler.load()
+  File "C:\Users\shadi\AppData\Local\Programs\Python\Python313\Lib\pickle.py", line 1256, in load
+    dispatch[key[0]](self)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "C:\Users\shadi\AppData\Local\Programs\Python\Python313\Lib\site-packages\joblib\numpy_pickle.py", line 462, in load_build
+    _array_payload = array_wrapper.read(self, self.ensure_native_byte_order)
+  File "C:\Users\shadi\AppData\Local\Programs\Python\Python313\Lib\site-packages\joblib\numpy_pickle.py", line 284, in read
+    array = self.read_array(unpickler, ensure_native_byte_order)
+  File "C:\Users\shadi\AppData\Local\Programs\Python\Python313\Lib\site-packages\joblib\numpy_pickle.py", line 197, in read_array
+    data = _read_bytes(unpickler.file_handle, read_size, "array data")
+  File "C:\Users\shadi\AppData\Local\Programs\Python\Python313\Lib\site-packages\joblib\numpy_pickle_utils.py", line 266, in _read_bytes
+    r = fp.read(size - len(data))
+MemoryError
+
+[17:09:07]   saved sea_geo_sensitivity_per_player
+[17:09:09]   saved sea_geo_sensitivity_per_player_plain
+[17:09:14]   saved sea_geo_per_player_vs_single_sale
+Traceback (most recent call last):
+  File "D:\GEO SMILE CODE\Geo-SMILE\chicago_seattle\seattle_per_player_g100.py", line 293, in <module>
+    main()
+    ~~~~^^
+  File "D:\GEO SMILE CODE\Geo-SMILE\chicago_seattle\seattle_per_player_g100.py", line 278, in main
+    tab = stability(b, coef.loc[names].to_numpy()[eng.r2p])
+  File "D:\GEO SMILE CODE\Geo-SMILE\chicago_seattle\seattle_per_player_g100.py", line 121, in stability
+    sb, sm = FrameEngine(base).scores(), FrameEngine(mod).scores()
+             ~~~~~~~~~~~^^^^^^
+  File "D:\GEO SMILE CODE\Geo-SMILE\chicago_seattle\seattle_per_player_g100.py", line 67, in __init__
+    arr = xv.copy()
+numpy._core._exceptions._ArrayMemoryError: Unable to allocate 1.25 MiB for an array with shape (16415, 10) and data type float64
+FAILED seattle_per_player_g100.py
+===== seattle_per_player_tables.py 17:09:22
+[17:09:53] N = 4000 prefix reproduces the adopted run: max |diff| = 9.89e-17
+[17:09:53] fidelity: {'R2': 0.8259067947310176, 'Weighted_R2': 0.8254686642873603, 'MAE': 0.004867862088335259, 'WMAE': 0.00497007607214501, 'RMSE': 0.006172731983294341, 'WRMSE': 0.006296852142637294, 'best_kernel': 'inverse', 'sigma': 0.07}
+[17:09:53]   budget N = 1000: R2 0.8021
+[17:09:53]   budget N = 2000: R2 0.8374
+[17:09:53]   budget N = 3000: R2 0.8305
+[17:09:53]   budget N = 4000: R2 0.8259
+[17:09:53]   budget N = 5000: R2 0.8334
+[17:09:53]   budget N = 7500: R2 0.8425
+[17:09:53]   budget N = 10000: R2 0.8373
+[17:09:57] surrogates:
+     role            surrogate        r2  weighted_r2
+candidate         Weighted OLS  0.826269     0.825848
+candidate       Weighted Ridge  0.825907     0.825469
+candidate       Bayesian ridge  0.826044     0.825610
+candidate    Linear regression  0.826565     0.826148
+candidate   Ridge (unweighted)  0.826417     0.825991
+candidate   Elastic net (weak)  0.773158     0.773296
+candidate        Random forest  0.336238     0.336331
+candidate Hist. grad. boosting  0.629752     0.629730
+candidate   Kernel ridge (RBF)  0.667455     0.666431
+candidate          Tweedie GLM  0.827950     0.827642
+candidate          Poisson GLM  0.827740     0.827428
+  control       Unweighted OLS  0.826565     0.826148
+  control      Ridge alpha = 0  0.826269     0.825848
+  control         Shallow tree  0.132283     0.130945
+ baseline Null (permuted mean) -0.032866    -0.033390
+ baseline   Null (permuted SD)  0.019747     0.020018
+[17:10:26] consistency: {'sd_mean': 0.003485686544534067, 'sd_max': 0.01726973655746138, 'Rank Spearman Mean': 0.9778229822982297, 'Rank Spearman Std': 0.003486175945503986, 'Score Pearson Mean': 0.9881539546357658, 'Score Pearson Std': 0.002052090052857818, 'Top-20% Jaccard Mean': 0.8268398268398268, 'Top-20% Jaccard Std': 0.02597402597402596}
+[17:10:34] intervention: {'k': 20, 'top': 0.21779927075630817, 'random_mean': 0.16307366415172164, 'random_ci95': [0.14702044479885681, 0.18054842507438862], 'bottom': 0.12621963817415116, 'p': 0.000999000999000999, 'top_over_random': 1.3355882563212078, 'bottom_over_random': 0.7740038149674372}
+[17:10:34] written: D:\GEO SMILE CODE\Geo-SMILE\chicago_seattle\outputs\seattle_per_player\tables
+===== seattle_donor_pool_sensitivity.py 17:10:35
+[17:11:35] real-location table in 0.8 min
+Traceback (most recent call last):
+  File "D:\GEO SMILE CODE\Geo-SMILE\chicago_seattle\seattle_donor_pool_sensitivity.py", line 188, in <module>
+    main()
+    ~~~~^^
+  File "D:\GEO SMILE CODE\Geo-SMILE\chicago_seattle\seattle_donor_pool_sensitivity.py", line 64, in main
+    span = float(np.ptp(np.concatenate([b.orig, table.ravel()]))) + 1.0
+                        ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+numpy._core._exceptions._ArrayMemoryError: Unable to allocate 139. MiB for an array with shape (18255681,) and data type float64
+FAILED seattle_donor_pool_sensitivity.py
+===== seattle_cluster_map.py 17:11:38
+Traceback (most recent call last):
+  File "D:\GEO SMILE CODE\Geo-SMILE\chicago_seattle\seattle_cluster_map.py", line 134, in <module>
+    main()
+    ~~~~^^
+  File "D:\GEO SMILE CODE\Geo-SMILE\chicago_seattle\seattle_cluster_map.py", line 48, in main
+    assert set(members["D"]) <= set(grp.index[lat.between(47.49, 47.59) & (lon < -122.35)]), "D is not West Seattle"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: D is not West Seattle
+FAILED seattle_cluster_map.py
+===== done 17:11:42
+===== RETRY (alone, low-memory) 17:12:32
+===== seattle_per_player_g100.py --parts stability 17:12:32
+[17:12:56] full-data per-player run reproduced: max |diff| = 9.89e-17
+[17:13:23]   edge north: per-player J 0.818, rho 0.984, added rank 96/101; pooled J 0.818 (0.4 min)
+[17:13:49]   edge south: per-player J 0.818, rho 0.968, added rank 11/101; pooled J 0.905 (0.4 min)
+[17:14:15]   edge east: per-player J 0.818, rho 0.956, added rank 59/101; pooled J 0.818 (0.4 min)
+[17:14:40]   edge west: per-player J 0.905, rho 0.980, added rank 62/101; pooled J 0.818 (0.4 min)
+[17:15:06]   quiet north: per-player J 0.739, rho 0.951, added rank 79/101; pooled J 0.818 (0.4 min)
+[17:15:32]   quiet south: per-player J 0.818, rho 0.978, added rank 35/101; pooled J 0.667 (0.4 min)
+[17:15:58]   quiet east: per-player J 0.818, rho 0.983, added rank 55/101; pooled J 0.905 (0.4 min)
+[17:16:24]   quiet west: per-player J 0.739, rho 0.983, added rank 40/101; pooled J 0.818 (0.4 min)
+[17:16:24] stability:
+            jaccard_top20  top20_retained  spearman_common  added_rank
+response                                                              
+per_player          0.809           0.894            0.973      54.625
+pooled              0.821           0.900            0.880      63.375
+===== seattle_donor_pool_sensitivity.py 17:16:24
+[17:17:24] real-location table in 0.8 min
+Traceback (most recent call last):
+  File "D:\GEO SMILE CODE\Geo-SMILE\chicago_seattle\seattle_donor_pool_sensitivity.py", line 188, in <module>
+    main()
+    ~~~~^^
+  File "D:\GEO SMILE CODE\Geo-SMILE\chicago_seattle\seattle_donor_pool_sensitivity.py", line 126, in main
+    res = fit_per_player(eng.gx, eng.ctx, masks, y, eng.names, SEED)
+  File "D:\GEO SMILE CODE\Geo-SMILE\chicago_seattle\per_player_design.py", line 59, in fit_per_player
+    x, c = weighted_design(masks, ctx.units.rows_per_player)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\GEO SMILE CODE\Geo-SMILE\chicago_seattle\per_player_design.py", line 34, in weighted_design
+    z = m * n / (m @ n)[:, None]
+        ~~~~~~^~~~~~~~~~~~~~~~~~
+numpy._core._exceptions._ArrayMemoryError: Unable to allocate 3.05 MiB for an array with shape (4000, 100) and data type float64
+FAILED donor_pool
+===== done 17:17:32

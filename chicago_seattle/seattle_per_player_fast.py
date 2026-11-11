@@ -33,6 +33,7 @@ from scipy.stats import spearmanr
 
 import geo_operator_adequacy as ga
 from geosmile.enums import Branch
+from per_player_design import fit_per_player
 from geosmile.perturbation.spatial import SpatialCoalitionPerturbation, selection_bounds
 from seattle_support_sweep import GRID, Base, w1_rows
 from seattle_support_sweep import DEST as SWEEP
@@ -82,7 +83,9 @@ class Engine:
                                              self.bounds).generate(N, np.random.default_rng(seed))
         drng = np.random.default_rng(seed + 7_000_003)
         y = np.array([self.respond(np.flatnonzero(m), drng) for m in masks])
-        return {r: self.gx._fit(self.ctx, Branch.GEO, masks, y[:, i], self.names, N, seed, None)
+        # pooled W1 couples groups (binary masks, as Hull/Chicago); per-player is separable -> weighted design
+        return {r: (self.gx._fit(self.ctx, Branch.GEO, masks, y[:, i], self.names, N, seed, None) if r == "pooled"
+                    else fit_per_player(self.gx, self.ctx, masks, y[:, i], self.names, seed))
                 for i, r in enumerate(RESP)}
 
     def singles(self) -> np.ndarray:

@@ -36,6 +36,7 @@ from geosmile.enums import Branch  # noqa: E402
 from geosmile.perturbation.spatial import SpatialCoalitionPerturbation, selection_bounds  # noqa: E402
 from geosmile_eval import kmeans_spatial_groups  # noqa: E402
 from models import fit_black_box  # noqa: E402
+from per_player_design import fit_per_player  # noqa: E402
 from seattle_per_player_fast import DEST as PP, RESP, Engine  # noqa: E402
 from seattle_support_sweep import DEST as SWEEP, Base, w1_rows  # noqa: E402
 
@@ -86,7 +87,8 @@ class FrameEngine:
             y[j] = (w1_rows(np.sort(o), pred).mean(), np.abs(np.sort(pred + off, axis=1) - np.sort(o + off)).mean())
         out = {}
         for i, r in enumerate(RESP):
-            res = self.gx._fit(self.ctx, Branch.GEO, masks, y[:, i], self.names, N, SEED, None)
+            res = (self.gx._fit(self.ctx, Branch.GEO, masks, y[:, i], self.names, N, SEED, None) if r == "pooled"
+                   else fit_per_player(self.gx, self.ctx, masks, y[:, i], self.names, SEED))
             out[r] = res.importance.set_index("player")["score"].astype(float)
         return out
 
@@ -135,7 +137,13 @@ def stability(b: Base, coef_rows: np.ndarray) -> pd.DataFrame:
 # Place names for the groups the annotated map calls out, read off each group centroid's
 # latitude/longitude (UTM 10N -> WGS84); they label areas, not administrative boundaries.
 PLACES = {"g64": "Madison Park–Washington Park", "g81": "Medina–Clyde Hill", "g33": "Queen Anne",
-          "g05": "West Seattle", "g58": "North Seattle", "g12": "Federal Way (Dash Point)"}
+          "g05": "West Seattle", "g58": "North Seattle", "g12": "Federal Way (Dash Point)",
+          "g54": "Hunts Point–Yarrow Point", "g24": "Richmond Beach (Shoreline)"}
+
+
+def place(g: str) -> str:
+    """Place name for a group, or the group id when none has been assigned."""
+    return PLACES.get(g, g)
 NORTH_CENTRAL = ("g64", "g50", "g00", "g20", "g33", "g90", "g63", "g09")   # Lake Union / Ship Canal ring
 SOUTH_KING = ("g12", "g08", "g62", "g41", "g39", "g31", "g43", "g91", "g13")
 WEST_SEATTLE = ("g05", "g76", "g40")
@@ -166,14 +174,15 @@ def annotate_map(ax, ranked: pd.Series, cent: pd.DataFrame) -> None:
     first, second, last = ranked.index[0], ranked.index[1], ranked.index[-1]
     # Left-hand callouts sit in the water margin that maps() adds west of the data.
     notes = (
-        (first, (0.60, 0.935), f"Rank 1 of {n}: {PLACES[first]}\n({first}, {ranked[first]:+.4f}): the group\n"
+        (first, (0.60, 0.935), f"Rank 1 of {n}: {place(first)}\n({first}, {ranked[first]:+.4f}): the group\n"
                                "whose own predictions move\nmost on relocation"),
-        (second, (0.72, 0.47), f"Rank 2: {PLACES[second]}\n({second}, {ranked[second]:+.4f})"),
+        (second, (0.72, 0.47), f"Rank 2: {place(second)}\n({second}, {ranked[second]:+.4f})"),
         (NORTH_SHORELINE[-1], (0.01, 0.90), f"North Seattle–Shoreline:\nranks {ranks(NORTH_SHORELINE)}, among\n"
                                             "the least sensitive"),
         ("g33", (0.01, 0.70), f"Lake Union–Ship Canal ring\n(Queen Anne, Fremont,\nCapitol Hill, Laurelhurst):\n"
                               f"{n_top(NORTH_CENTRAL, 10)} of the top 10"),
-        (last, (0.01, 0.47), f"{PLACES[last]}: ranks\n{ranks(WEST_SEATTLE)}, the lowest three\n({last}, {ranked[last]:+.4f})"),
+        ("g05", (0.01, 0.47), f"West Seattle: ranks {ranks(WEST_SEATTLE)}\n(lowest overall: {place(last)},\n"
+                              f"{last}, {ranked[last]:+.4f})"),
         ("g12", (0.01, 0.13), f"South King County\n(Federal Way–Kent–Auburn):\n{n_top(SOUTH_KING, TOP)} of the top 20"),
     )
     for p, xytext, text in notes:

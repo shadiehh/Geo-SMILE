@@ -26,7 +26,7 @@ from scipy.stats import spearmanr
 
 import geosmile_eval as ev
 from geosmile import split_masks
-from geosmile.enums import Branch
+from per_player_design import fit_per_player
 from geosmile.perturbation.spatial import SpatialCoalitionPerturbation
 from seattle_per_player_fast import DEST as PP, Engine, N_RANDOM, TOP
 from seattle_support_sweep import Base
@@ -55,7 +55,7 @@ def main() -> None:
         return masks, y
 
     def fit(masks, y, seed):
-        return eng.gx._fit(eng.ctx, Branch.GEO, masks, y, eng.names, len(masks), seed, None)
+        return fit_per_player(eng.gx, eng.ctx, masks, y, eng.names, seed)
 
     def coef(res) -> pd.Series:
         s = res.importance.set_index("player")["score"].astype(float)
