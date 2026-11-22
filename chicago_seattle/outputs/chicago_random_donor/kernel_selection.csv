@@ -1,0 +1,4 @@
+kernel,val_R2,chosen
+rbf,0.765843538466072,False
+laplace,0.7767825730109384,False
+inverse,0.7798235407540807,True

@@ -1,0 +1,104 @@
+{
+ "feature": {
+  "1000": {
+   "topk": 9,
+   "jaccard_abs_mean": 0.9199999999999999,
+   "jaccard_signed_top_mean": 0.8036363636363635,
+   "mean_sd_across_seeds": 0.02720833710085372,
+   "max_sd": 0.04022471159021774
+  },
+  "2000": {
+   "topk": 9,
+   "jaccard_abs_mean": 1.0,
+   "jaccard_signed_top_mean": 0.7345454545454546,
+   "mean_sd_across_seeds": 0.019088793373180202,
+   "max_sd": 0.033004101496878074
+  },
+  "3000": {
+   "topk": 9,
+   "jaccard_abs_mean": 1.0,
+   "jaccard_signed_top_mean": 0.8400000000000001,
+   "mean_sd_across_seeds": 0.015656373203751246,
+   "max_sd": 0.031505073599644176
+  },
+  "4000": {
+   "topk": 9,
+   "jaccard_abs_mean": 1.0,
+   "jaccard_signed_top_mean": 0.8800000000000001,
+   "mean_sd_across_seeds": 0.012287606425514342,
+   "max_sd": 0.022588298783826354
+  },
+  "5000": {
+   "topk": 9,
+   "jaccard_abs_mean": 1.0,
+   "jaccard_signed_top_mean": 0.9199999999999999,
+   "mean_sd_across_seeds": 0.011699440741827884,
+   "max_sd": 0.022144974780343052
+  },
+  "7500": {
+   "topk": 9,
+   "jaccard_abs_mean": 1.0,
+   "jaccard_signed_top_mean": 1.0,
+   "mean_sd_across_seeds": 0.009303529655932456,
+   "max_sd": 0.016072656703118245
+  },
+  "10000": {
+   "topk": 9,
+   "jaccard_abs_mean": 1.0,
+   "jaccard_signed_top_mean": 0.9199999999999999,
+   "mean_sd_across_seeds": 0.007693622799221425,
+   "max_sd": 0.013734383328089423
+  }
+ },
+ "geo": {
+  "1000": {
+   "topk": 17,
+   "jaccard_abs_mean": 0.8690058479532163,
+   "jaccard_signed_top_mean": 0.8602339181286549,
+   "mean_sd_across_seeds": 0.0007991054720185439,
+   "max_sd": 0.003138749328412312
+  },
+  "2000": {
+   "topk": 17,
+   "jaccard_abs_mean": 0.9222222222222222,
+   "jaccard_signed_top_mean": 0.9222222222222223,
+   "mean_sd_across_seeds": 0.0005258610411575102,
+   "max_sd": 0.001903652321505553
+  },
+  "3000": {
+   "topk": 17,
+   "jaccard_abs_mean": 0.9222222222222223,
+   "jaccard_signed_top_mean": 0.9555555555555555,
+   "mean_sd_across_seeds": 0.00043344152392920494,
+   "max_sd": 0.0013578050829489556
+  },
+  "4000": {
+   "topk": 17,
+   "jaccard_abs_mean": 0.9333333333333333,
+   "jaccard_signed_top_mean": 0.9333333333333333,
+   "mean_sd_across_seeds": 0.00035714712354955957,
+   "max_sd": 0.0013682527946664628
+  },
+  "5000": {
+   "topk": 17,
+   "jaccard_abs_mean": 1.0,
+   "jaccard_signed_top_mean": 0.9555555555555555,
+   "mean_sd_across_seeds": 0.000339080358133883,
+   "max_sd": 0.0013416756089430577
+  },
+  "7500": {
+   "topk": 17,
+   "jaccard_abs_mean": 1.0,
+   "jaccard_signed_top_mean": 0.9555555555555555,
+   "mean_sd_across_seeds": 0.0002852235698739298,
+   "max_sd": 0.0008315352299298044
+  },
+  "10000": {
+   "topk": 17,
+   "jaccard_abs_mean": 0.9555555555555555,
+   "jaccard_signed_top_mean": 0.9555555555555555,
+   "mean_sd_across_seeds": 0.00023911786529195024,
+   "max_sd": 0.0005134907980678901
+  }
+ }
+}

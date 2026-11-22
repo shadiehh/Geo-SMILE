@@ -1,0 +1,118 @@
+{
+ "Feature": {
+  "1000": {
+   "n": 30,
+   "k": 10,
+   "Intersection": 4,
+   "Accuracy": 0.4,
+   "ATT AUROC": 0.655,
+   "p_hypergeom": 0.4396605892857766
+  },
+  "2000": {
+   "n": 30,
+   "k": 10,
+   "Intersection": 4,
+   "Accuracy": 0.4,
+   "ATT AUROC": 0.685,
+   "p_hypergeom": 0.4396605892857766
+  },
+  "3000": {
+   "n": 30,
+   "k": 10,
+   "Intersection": 4,
+   "Accuracy": 0.4,
+   "ATT AUROC": 0.645,
+   "p_hypergeom": 0.4396605892857766
+  },
+  "4000": {
+   "n": 30,
+   "k": 10,
+   "Intersection": 4,
+   "Accuracy": 0.4,
+   "ATT AUROC": 0.655,
+   "p_hypergeom": 0.4396605892857766
+  },
+  "5000": {
+   "n": 30,
+   "k": 10,
+   "Intersection": 4,
+   "Accuracy": 0.4,
+   "ATT AUROC": 0.6100000000000001,
+   "p_hypergeom": 0.4396605892857766
+  },
+  "7500": {
+   "n": 30,
+   "k": 10,
+   "Intersection": 4,
+   "Accuracy": 0.4,
+   "ATT AUROC": 0.65,
+   "p_hypergeom": 0.4396605892857766
+  },
+  "10000": {
+   "n": 30,
+   "k": 10,
+   "Intersection": 4,
+   "Accuracy": 0.4,
+   "ATT AUROC": 0.64,
+   "p_hypergeom": 0.4396605892857766
+  }
+ },
+ "Geo": {
+  "1000": {
+   "n": 168,
+   "k": 20,
+   "Intersection": 16,
+   "Accuracy": 0.8,
+   "ATT AUROC": 0.6213166144200627,
+   "p_hypergeom": 1.248407869482926e-05
+  },
+  "2000": {
+   "n": 168,
+   "k": 20,
+   "Intersection": 15,
+   "Accuracy": 0.75,
+   "ATT AUROC": 0.6039184952978057,
+   "p_hypergeom": 0.00010213830610008144
+  },
+  "3000": {
+   "n": 168,
+   "k": 20,
+   "Intersection": 15,
+   "Accuracy": 0.75,
+   "ATT AUROC": 0.6289968652037617,
+   "p_hypergeom": 0.00010213830610008144
+  },
+  "4000": {
+   "n": 168,
+   "k": 20,
+   "Intersection": 15,
+   "Accuracy": 0.75,
+   "ATT AUROC": 0.6084639498432602,
+   "p_hypergeom": 0.00010213830610008144
+  },
+  "5000": {
+   "n": 168,
+   "k": 20,
+   "Intersection": 15,
+   "Accuracy": 0.75,
+   "ATT AUROC": 0.6067398119122257,
+   "p_hypergeom": 0.00010213830610008144
+  },
+  "7500": {
+   "n": 168,
+   "k": 20,
+   "Intersection": 15,
+   "Accuracy": 0.75,
+   "ATT AUROC": 0.5989028213166144,
+   "p_hypergeom": 0.00010213830610008144
+  },
+  "10000": {
+   "n": 168,
+   "k": 20,
+   "Intersection": 15,
+   "Accuracy": 0.75,
+   "ATT AUROC": 0.6010971786833856,
+   "p_hypergeom": 0.00010213830610008144
+  }
+ }
+}

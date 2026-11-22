@@ -1,0 +1,40 @@
+{
+ "city": "chicago",
+ "R": 50,
+ "n_random_sets": 200,
+ "baseline_mean_pred": 9.760964384019,
+ "geo": {
+  "top_abs": -0.03236955968988653,
+  "bottom_abs": -0.0028837884267165492,
+  "top_signed": -0.0729492921409367,
+  "bottom_signed": 0.051118612217454285,
+  "random_mean": -0.004501429830166508,
+  "random_abs_mean": 0.007147162388675347,
+  "random_abs_q95": 0.020507550934124274,
+  "random_q025_q975": [
+   -0.023641384335583247,
+   0.009230386752602328
+  ],
+  "k": 16,
+  "magnitude_hyp_top>random>bottom": true,
+  "frac_random_abs_below_top": 0.99,
+  "signed_hyp_top_signed<0_and_bottom_signed>0": true
+ },
+ "feature": {
+  "top_abs": 0.06917169438968074,
+  "bottom_abs": -0.06434464424661002,
+  "top_signed": -0.2185620127983814,
+  "bottom_signed": 0.1782531864238237,
+  "random_mean": -0.040651887119940305,
+  "random_abs_mean": 0.08205362516079287,
+  "random_abs_q95": 0.19010114981693232,
+  "random_q025_q975": [
+   -0.21805010845076325,
+   0.1779252670096163
+  ],
+  "k": 3,
+  "magnitude_hyp_top>random>bottom": false,
+  "frac_random_abs_below_top": 0.505,
+  "signed_hyp_top_signed<0_and_bottom_signed>0": true
+ }
+}

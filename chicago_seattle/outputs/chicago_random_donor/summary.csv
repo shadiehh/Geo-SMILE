@@ -1,0 +1,29 @@
+Category,Metric,Value
+Fidelity,test R2,0.8073916725175201
+Fidelity,test weighted R2,0.8077655977504379
+Fidelity,WMAE,0.0100519628701035
+Fidelity,WRMSE,0.0130995972325284
+Consistency,mean coefficient SD,0.0008028134644875441
+Consistency,max coefficient SD,0.0018134458409049025
+Consistency,rank Spearman,0.7903389553632905
+Consistency,top-20% Jaccard,0.6428614371209365
+Stability,mean geo_jaccard_top20,0.7605401844532279
+Stability,mean geo_spearman,0.7999703575191246
+Stability,mean geo_added_rank,194.25
+Stability,mean top20_retained,0.8624999999999999
+Intervention,top-20 W1,1.2759206538200378
+Intervention,random mean,0.24667134731483462
+Intervention,bottom-20 W1,0.24362361526489257
+Intervention,empirical p,0.000999000999000999
+Single-unit shift,Spearman with signed coefficient,0.5141568782078731
+Operator,displacement Spearman,0.029185803548420302
+Operator,Spearman with median-point ranking,0.14787778539100138
+Budget,test R2 at N = 1000,0.485999561811942
+Budget,test R2 at N = 2000,0.7235906366970137
+Budget,test R2 at N = 3000,0.7941229941247592
+Budget,test R2 at N = 4000,0.8073916725175201
+Budget,test R2 at N = 5000,0.8165891989076199
+Budget,test R2 at N = 7500,0.8304894333781132
+Budget,test R2 at N = 10000,0.8457670720243244
+Spatial,moran_I,0.6004917709939019
+Spatial,moran_p_sim,0.001

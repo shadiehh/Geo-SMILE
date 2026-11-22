@@ -1,0 +1,40 @@
+{
+ "city": "hull",
+ "R": 50,
+ "n_random_sets": 200,
+ "baseline_mean_pred": 18.49436940997839,
+ "geo": {
+  "top_abs": -0.18558077820709684,
+  "bottom_abs": 0.002264435915719787,
+  "top_signed": -0.2146510007551754,
+  "bottom_signed": 0.04903499133530076,
+  "random_mean": -0.02276396576758655,
+  "random_abs_mean": 0.023170756296565162,
+  "random_abs_q95": 0.0641199443478669,
+  "random_q025_q975": [
+   -0.07457128126120942,
+   0.0029146174279365954
+  ],
+  "k": 17,
+  "magnitude_hyp_top>random>bottom": true,
+  "frac_random_abs_below_top": 1.0,
+  "signed_hyp_top_signed<0_and_bottom_signed>0": true
+ },
+ "feature": {
+  "top_abs": -3.317130697270235,
+  "bottom_abs": -0.4946010762027342,
+  "top_signed": -4.746382940737973,
+  "bottom_signed": 1.531856105086348,
+  "random_mean": -1.8742277938482306,
+  "random_abs_mean": 1.9241196631178967,
+  "random_abs_q95": 3.9186194360610975,
+  "random_q025_q975": [
+   -4.029414085582608,
+   0.33307574386043365
+  ],
+  "k": 9,
+  "magnitude_hyp_top>random>bottom": true,
+  "frac_random_abs_below_top": 0.81,
+  "signed_hyp_top_signed<0_and_bottom_signed>0": true
+ }
+}

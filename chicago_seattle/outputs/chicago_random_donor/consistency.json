@@ -1,0 +1,15 @@
+{
+  "seeds": [
+    42,
+    52,
+    62,
+    72,
+    82
+  ],
+  "sd_mean": 0.0008028134644875441,
+  "sd_max": 0.0018134458409049025,
+  "sd_max_over_rank20_coefficient": 0.18475839243463008,
+  "rank_spearman_mean": 0.7903389553632905,
+  "score_pearson_mean": 0.9435036221147038,
+  "top_20pct_jaccard_mean": 0.6428614371209365
+}

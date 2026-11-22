@@ -1,0 +1,40 @@
+{
+ "city": "seattle",
+ "R": 50,
+ "n_random_sets": 200,
+ "baseline_mean_pred": 5.652356702853914,
+ "geo": {
+  "top_abs": -0.01887620011569968,
+  "bottom_abs": -0.00013986368618112976,
+  "top_signed": -0.030294199310232806,
+  "bottom_signed": 0.02047569172006103,
+  "random_mean": -0.001492425639962165,
+  "random_abs_mean": 0.0039015525937820296,
+  "random_abs_q95": 0.00983944121422797,
+  "random_q025_q975": [
+   -0.010197214523979703,
+   0.0063013539094421995
+  ],
+  "k": 10,
+  "magnitude_hyp_top>random>bottom": true,
+  "frac_random_abs_below_top": 1.0,
+  "signed_hyp_top_signed<0_and_bottom_signed>0": true
+ },
+ "feature": {
+  "top_abs": -0.05715612484889565,
+  "bottom_abs": -0.008936346659260685,
+  "top_signed": -0.05715612484889565,
+  "bottom_signed": 0.009168011152473454,
+  "random_mean": -0.022375320853488496,
+  "random_abs_mean": 0.023015954667311947,
+  "random_abs_q95": 0.05387361500722054,
+  "random_q025_q975": [
+   -0.054106973550638315,
+   0.004486666392319982
+  ],
+  "k": 3,
+  "magnitude_hyp_top>random>bottom": true,
+  "frac_random_abs_below_top": 0.98,
+  "signed_hyp_top_signed<0_and_bottom_signed>0": true
+ }
+}

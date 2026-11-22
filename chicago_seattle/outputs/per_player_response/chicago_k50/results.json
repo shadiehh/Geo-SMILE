@@ -1,0 +1,130 @@
+{
+  "city": "chicago",
+  "operator": "random",
+  "K": 50,
+  "pooled": {
+    "fidelity": {
+      "R2": 0.8073916725175201,
+      "Weighted_R2": 0.8077655977504379,
+      "MAE": 0.009954169656955692,
+      "WMAE": 0.01005196287010355,
+      "RMSE": 0.012975491867526162,
+      "WRMSE": 0.013099597232528449
+    },
+    "consistency": {
+      "rank_spearman_mean": 0.805766981860493,
+      "mean_sd": 0.0007753831083344171
+    },
+    "intervention": {
+      "top": 1.2746049637794494,
+      "bottom": 0.26855421924591066,
+      "random_mean": 0.24814508812618255,
+      "random_ci95": [
+        0.16877280163764954,
+        0.3551580398201942
+      ],
+      "top_minus_random": 1.0264598756532668,
+      "p": 0.000999000999000999
+    },
+    "vs_pooled": {
+      "spearman": 1.0,
+      "top20_overlap": 20
+    },
+    "vs_single_player_shift": {
+      "spearman": 0.5141568782078731,
+      "top20_overlap": 14
+    },
+    "displacement_rho": 0.029185803548420302,
+    "stability": {
+      "north": {
+        "jaccard": 0.8181818181818182,
+        "spearman": 0.7754936752618874,
+        "added_rank": 416,
+        "n_players": 795
+      },
+      "south": {
+        "jaccard": 0.7391304347826086,
+        "spearman": 0.7634602663999602,
+        "added_rank": 795,
+        "n_players": 795
+      },
+      "east": {
+        "jaccard": 0.7391304347826086,
+        "spearman": 0.7621428840695518,
+        "added_rank": 13,
+        "n_players": 795
+      },
+      "west": {
+        "jaccard": 0.8181818181818182,
+        "spearman": 0.7938542255188678,
+        "added_rank": 443,
+        "n_players": 795
+      },
+      "jaccard_mean": 0.7786561264822134,
+      "spearman_mean": 0.7737377628125668
+    }
+  },
+  "per_player": {
+    "fidelity": {
+      "R2": 0.9181911620912586,
+      "Weighted_R2": 0.9184265509279628,
+      "MAE": 0.007321285731224785,
+      "WMAE": 0.007384462209222469,
+      "RMSE": 0.009451380605919735,
+      "WRMSE": 0.00953476216340547
+    },
+    "consistency": {
+      "rank_spearman_mean": 0.9160868216372963,
+      "mean_sd": 0.0006059228509541739
+    },
+    "intervention": {
+      "top": 1.3581588110923766,
+      "bottom": 0.10694377183914186,
+      "random_mean": 0.3378302966928482,
+      "random_ci95": [
+        0.24189513188600537,
+        0.46390209627151485
+      ],
+      "top_minus_random": 1.0203285143995284,
+      "p": 0.000999000999000999
+    },
+    "vs_pooled": {
+      "spearman": 0.5525220800069928,
+      "top20_overlap": 13
+    },
+    "vs_single_player_shift": {
+      "spearman": 0.9539235314445904,
+      "top20_overlap": 19
+    },
+    "displacement_rho": -0.15546880354913678,
+    "stability": {
+      "north": {
+        "jaccard": 0.8181818181818182,
+        "spearman": 0.9238798831057817,
+        "added_rank": 704,
+        "n_players": 795
+      },
+      "south": {
+        "jaccard": 0.8181818181818182,
+        "spearman": 0.9423390818130675,
+        "added_rank": 597,
+        "n_players": 795
+      },
+      "east": {
+        "jaccard": 0.8181818181818182,
+        "spearman": 0.9139974419725664,
+        "added_rank": 38,
+        "n_players": 795
+      },
+      "west": {
+        "jaccard": 0.9047619047619048,
+        "spearman": 0.9404174627414812,
+        "added_rank": 476,
+        "n_players": 795
+      },
+      "jaccard_mean": 0.8398268398268398,
+      "spearman_mean": 0.9301584674082242
+    }
+  },
+  "elapsed_min": 242.07437648773194
+}

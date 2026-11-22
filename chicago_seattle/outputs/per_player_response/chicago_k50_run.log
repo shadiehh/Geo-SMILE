@@ -1,0 +1,13 @@
+[23:43:20] chicago_k50: main pool done (8.0 min); pooled R2 0.8074, per-player R2 0.9182
+[23:51:14]   consistency seed 100 done
+[23:58:53]   consistency seed 101 done
+[00:07:15]   consistency seed 102 done
+[00:17:12]   consistency seed 103 done
+[00:28:13]   consistency seed 104 done
+[00:30:00]   pooled: intervention done
+[00:31:03]   per_player: intervention done
+[01:02:22]     stability north: pooled J=0.818 per-player J=0.818
+[01:51:30]     stability south: pooled J=0.739 per-player J=0.818
+[03:01:04]     stability east: pooled J=0.739 per-player J=0.818
+[03:37:22]     stability west: pooled J=0.818 per-player J=0.905
+[03:37:22] chicago_k50 done in 242.1 min
