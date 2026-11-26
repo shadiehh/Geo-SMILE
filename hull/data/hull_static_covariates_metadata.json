@@ -22,9 +22,9 @@
     "source": "OpenStreetMap contributors via direct Overpass API queries",
     "license": "ODbL 1.0",
     "snapshot_retrieved_utc": "2026-08-06T00:37:37.246917+00:00",
-    "feature_cache": "D:\\GEO SMILE CODE\\hull\\data\\hull_osm_features.geojson",
-    "road_cache": "D:\\GEO SMILE CODE\\hull\\data\\hull_osm_drive_edges.geojson",
-    "intersection_cache": "D:\\GEO SMILE CODE\\hull\\data\\hull_osm_intersections.geojson",
+    "feature_cache": "hull/data/hull_osm_features.geojson",
+    "road_cache": "hull/data/hull_osm_drive_edges.geojson",
+    "intersection_cache": "hull/data/hull_osm_intersections.geojson",
     "query_bbox_wgs84": [
       -0.42251931120966596,
       53.719562420567115,

@@ -7,15 +7,29 @@ The geospatial counterpart of XWhy's ``TabularExplainer``: a
 
 What it explains differs from XWhy's tabular explainer. XWhy explains one
 instance; Geo-SMILE explains the whole prediction distribution of a dataset,
-along two branches:
+along two branches, each evaluated over ``M`` independent Gaussian-jittered
+secondary samples per coalition (``config.secondary_samples``, ``M=10`` by
+default; ``config.jitter_scale`` sets the jitter's standard deviation as a
+fraction of each jittered column's own SD):
 
 * **Feature branch.** Players are non-spatial predictors. A coalition masks a
-  random subset of them to their baseline, holding the coordinates at each row's
-  true value. The response is W1 between the original and perturbed prediction
-  distributions over all rows.
-* **Geo branch.** Players are spatial units. A coalition moves the coordinates
-  of 5-10% of the units (at least 5-10 units) to the baseline location. The
-  response is W1 over the moved units' rows only.
+  random subset of them to their baseline, holding the coordinates at each
+  row's true value. The response is the mean black-box prediction over the
+  ``M`` secondary samples and every row.
+* **Geo branch.** Players are spatial units. A coalition relocates 5-10% of
+  the units (at least 5-10 units) to a freshly, independently drawn donor
+  unit's centroid *for each secondary sample*; coordinates of every row (not
+  only the relocated ones) are jittered on every secondary sample. The
+  response is the mean black-box prediction over the ``M`` secondary samples
+  and every row (not only the relocated units' own rows).
+
+Each branch's locality weight comes from the deployed distance
+(:func:`~geosmile.distance.locality.input_marginal_wasserstein`): the summed
+univariate Wasserstein-1 distance, over each permitted column, between a
+coalition's own jittered sample and a shared jittered reference built from
+the unperturbed input - not a function of the mask alone. The published
+method fixes a single Gaussian/RBF kernel over that distance (the config's
+``kernels`` default), rather than selecting a kernel shape per branch.
 
 Each pool is fitted with a kernel-weighted linear surrogate
 (:class:`~geosmile.surrogate.trainer.KernelSelectingTrainer`) whose coefficients
@@ -38,8 +52,7 @@ from geosmile.core.config import GeoSMILEConfig
 from geosmile.core.context import GeoContext, baseline_key
 from geosmile.core.explainer import BaseExplainer
 from geosmile.core.result import GeoSMILEXWhyResult
-from geosmile.distance.calculator import get_distance
-from geosmile.distance.coalition import coalition_distance
+from geosmile.distance.locality import input_marginal_wasserstein
 from geosmile.distance.types import DistanceType
 from geosmile.enums import Branch
 from geosmile.exceptions import GeoSMILETypeError, GeoSMILEValueError
@@ -56,6 +69,12 @@ _FEATURE_OPTIONS = frozenset({"num_perturbations", "seed", "keep_perturbations"}
 _GEO_OPTIONS = frozenset({"num_perturbations", "seed", "min_sel", "max_sel"})
 # Keyword arguments XWhy callers pass to ``explain`` that have no meaning here.
 _XWHY_TOLERATED = frozenset({"feature_names"})
+
+
+def _std_floor(values: Array) -> Array:
+    """Column standard deviations, floored so a constant column still jitters."""
+    sd = np.asarray(values).std(axis=0)
+    return np.where(sd > 0, sd, 1.0)
 
 
 class GeoSMILEExplainer(BaseExplainer):
@@ -106,6 +125,8 @@ class GeoSMILEExplainer(BaseExplainer):
         validation_fraction: float | None = None,
         geo_selection_fraction: tuple[float, float] | None = None,
         geo_selection_floor: tuple[int, int] | None = None,
+        secondary_samples: int | None = None,
+        jitter_scale: float | None = None,
     ) -> None:
         """Initialize the explainer.
 
@@ -125,15 +146,20 @@ class GeoSMILEExplainer(BaseExplainer):
                 player per feature column.
             baseline: Masking values per column; default the data's medians.
             num_perturbations: Perturbations per branch.
-            seed: Seed of the perturbation draws and the surrogate split.
+            seed: Seed of the perturbation draws, the secondary-sample jitter
+                and the surrogate split.
             ridge_alpha: Ridge penalty of the surrogate.
             kernels: Candidate locality kernels.
             surrogate_type: Kernel-weighted linear surrogate to fit.
-            distance_type: Response distance.
+            distance_type: Unused; kept for XWhy field parity (see
+                :class:`GeoSMILEConfig`).
             train_fraction: Share of the pool used to fit candidate surrogates.
             validation_fraction: Share used to choose the kernel.
             geo_selection_fraction: Share of geo players masked per coalition.
             geo_selection_floor: Minimum geo players masked per coalition.
+            secondary_samples: Independent Gaussian-jitter draws averaged per
+                coalition (``M``).
+            jitter_scale: Jitter SD as a fraction of each column's own SD.
 
         Raises:
             GeoSMILEValueError: If both ``config`` and method keyword arguments
@@ -151,6 +177,8 @@ class GeoSMILEExplainer(BaseExplainer):
             "validation_fraction": validation_fraction,
             "geo_selection_fraction": geo_selection_fraction,
             "geo_selection_floor": geo_selection_floor,
+            "secondary_samples": secondary_samples,
+            "jitter_scale": jitter_scale,
         }
         given: dict[str, Any] = {
             name: value for name, value in overrides.items() if value is not None
@@ -172,7 +200,6 @@ class GeoSMILEExplainer(BaseExplainer):
         self.spatial_unit_id = spatial_unit_id
         self.player_groups = player_groups
         self.baseline = baseline
-        self._distance = get_distance(config.distance_type)
 
     # ------------------------------------------------------------------ data
 
@@ -294,13 +321,20 @@ class GeoSMILEExplainer(BaseExplainer):
     ) -> GeoSMILEXWhyResult:
         """Explain the feature players.
 
+        Each coalition's response is the mean black-box prediction over
+        ``config.secondary_samples`` independent Gaussian-jittered secondary
+        samples and every row (Geo-SMILE's expected-prediction
+        target); its locality weight comes from the deployed distance
+        (:func:`~geosmile.distance.locality.input_marginal_wasserstein`)
+        between that same jittered sample and a shared jittered reference.
+
         Args:
             context: Prepared dataset.
             num_perturbations: Coalitions to draw (default from config).
             seed: Seed (default from config).
-            keep_perturbations: Keep the ``(n_masks, n_rows)`` perturbed
-                predictions for :meth:`local_effects`. ``False`` saves memory
-                (265 MB per explanation on 16,581 rows) and changes nothing else.
+            keep_perturbations: Keep the ``(n_masks, n_rows)`` per-row
+                expected-prediction responses for :meth:`local_effects`.
+                ``False`` saves memory and changes nothing else.
 
         Returns:
             GeoSMILEXWhyResult: The feature-branch explanation.
@@ -321,24 +355,56 @@ class GeoSMILEExplainer(BaseExplainer):
             len(perturbation.players),
         )
 
+        M = self.config.secondary_samples
+        scale = self.config.jitter_scale
+        feature_cols = context.feature_columns
+        spatial_cols = context.spatial_columns
+        n_rows = context.n_rows
         model_input = context.model_input
+        x_feat = model_input[list(feature_cols)].to_numpy(dtype=float)
+        spatial_vals = model_input[list(spatial_cols)].to_numpy(dtype=float)
+        col_mean, col_std = x_feat.mean(axis=0), _std_floor(x_feat)
+        base = context.baseline[list(feature_cols)].to_numpy(dtype=float)
+        player_cols = [
+            [feature_cols.index(c) for c in context.player_groups[p]]
+            for p in perturbation.players
+        ]
+        rng = np.random.default_rng(seed)
+
+        reference = x_feat[None, :, :] + rng.normal(
+            scale=scale * col_std, size=(M, n_rows, len(feature_cols))
+        )
+        reference_z = (reference - col_mean) / col_std
+
         all_pert = (
-            np.empty((len(masks), context.n_rows), dtype=np.float32)
+            np.empty((len(masks), n_rows), dtype=np.float32)
             if keep_perturbations
             else None
         )
         responses = np.empty(len(masks), dtype=float)
+        distances = np.empty(len(masks), dtype=float)
         for j, mask in enumerate(masks):
-            pert = self.model.predict(perturbation.apply_mask(model_input, mask))
+            pt = x_feat.copy()
+            for p_idx in np.flatnonzero(mask == 0):
+                pt[:, player_cols[p_idx]] = base[player_cols[p_idx]]
+            samp = pt[None, :, :] + rng.normal(
+                scale=scale * col_std, size=(M, n_rows, len(feature_cols))
+            )
+            pred = self._predict_mn(samp, spatial_vals, feature_cols, spatial_cols, M)
+            per_row = pred.mean(axis=0)
             if all_pert is not None:
-                all_pert[j] = pert
-            responses[j] = self._distance.compute(context.predictions, pert)
+                all_pert[j] = per_row
+            responses[j] = float(per_row.mean())
+            distances[j] = input_marginal_wasserstein(
+                reference_z, samp, col_mean, col_std
+            )
 
         return self._fit(
             context,
             Branch.FEATURE,
             masks,
             responses,
+            distances,
             perturbation.players,
             n_perturb,
             seed,
@@ -356,6 +422,14 @@ class GeoSMILEExplainer(BaseExplainer):
     ) -> GeoSMILEXWhyResult:
         """Explain the spatial units.
 
+        Each coalition independently draws a fresh donor unit for every
+        selected player *on each secondary sample*, relocates that player's
+        rows to the donor's centroid, jitters every row's coordinates (not
+        only the relocated rows'), and averages the black-box prediction over
+        all secondary samples and every row - Geo-SMILE's
+        expected-prediction target. The locality weight uses the same
+        deployed distance as the Feature branch, over the coordinate columns.
+
         Args:
             context: Prepared dataset.
             num_perturbations: Coalitions to draw (default from config).
@@ -371,6 +445,11 @@ class GeoSMILEExplainer(BaseExplainer):
         context = self.prepare(context)
         n_perturb, seed = self._resolve(num_perturbations, seed)
         units = context.units
+        if units.n_players < 3:
+            raise GeoSMILEValueError(
+                "The geo branch needs at least three spatial units to draw a "
+                "donor distinct from every selected player."
+            )
         bounds = selection_bounds(
             units.n_players,
             min_sel,
@@ -387,22 +466,129 @@ class GeoSMILEExplainer(BaseExplainer):
             units.n_players,
             *bounds,
         )
-
         masks = perturbation.generate(n_perturb, np.random.default_rng(seed))
+
+        M = self.config.secondary_samples
+        scale = self.config.jitter_scale
+        spatial_cols = context.spatial_columns
+        n_rows = context.n_rows
         model_input = context.model_input
+        feature_vals = model_input[list(context.feature_columns)].to_numpy(dtype=float)
+        coords = model_input[list(spatial_cols)].to_numpy(dtype=float)
+        col_std = _std_floor(coords)
+        col_mean = coords.mean(axis=0)
+        row_to_player = units.row_to_player
+        centroids = np.vstack(
+            [coords[row_to_player == g].mean(axis=0) for g in range(units.n_players)]
+        )
+        rng = np.random.default_rng(seed)
+        donor_rng = np.random.default_rng(seed + 1)
+
+        reference = coords[None, :, :] + rng.normal(
+            scale=scale * col_std, size=(M, n_rows, len(spatial_cols))
+        )
+        reference_z = (reference - col_mean) / col_std
+
         responses = np.zeros(n_perturb, dtype=float)
+        distances = np.zeros(n_perturb, dtype=float)
+        n_players = units.n_players
         for j, mask in enumerate(masks):
-            rows = perturbation.masked_rows(mask)
-            pred = self.model.predict(perturbation.move_rows(model_input, rows))
-            responses[j] = (
-                self._distance.compute(context.predictions[rows], pred[rows])
-                if rows.any()
-                else 0.0
+            selected = np.flatnonzero(mask)
+            if selected.size == 0:
+                distances[j] = input_marginal_wasserstein(
+                    reference_z, reference, col_mean, col_std
+                )
+                responses[j] = float(context.predictions.mean())
+                continue
+            rows_by_player = [np.flatnonzero(row_to_player == g) for g in selected]
+            samp = np.empty((M, n_rows, len(spatial_cols)), dtype=float)
+            for k in range(M):
+                donor_offset = donor_rng.integers(0, n_players - 1, size=selected.size)
+                donors = donor_offset + (donor_offset >= selected)
+                relocated = coords.copy()
+                for donor, rows in zip(donors, rows_by_player, strict=True):
+                    relocated[rows] = centroids[donor]
+                samp[k] = relocated
+            samp += rng.normal(scale=scale * col_std, size=samp.shape)
+            pred = self._predict_mn_geo(
+                samp, feature_vals, context.feature_columns, spatial_cols, M
+            )
+            responses[j] = float(pred.mean())
+            distances[j] = input_marginal_wasserstein(
+                reference_z, samp, col_mean, col_std
             )
 
         return self._fit(
-            context, Branch.GEO, masks, responses, units.names, n_perturb, seed, None
+            context,
+            Branch.GEO,
+            masks,
+            responses,
+            distances,
+            units.names,
+            n_perturb,
+            seed,
+            None,
         )
+
+    def _predict_mn(
+        self,
+        samp: Array,
+        spatial_vals: Array,
+        feature_cols: Sequence[str],
+        spatial_cols: Sequence[str],
+        M: int,
+    ) -> Array:
+        """Predict a Feature-branch ``(M, n_rows, n_feature_cols)`` jittered sample.
+
+        Args:
+            samp: Jittered feature-column values.
+            spatial_vals: Each row's (unjittered) coordinate values.
+            feature_cols: Feature-column names, in ``samp``'s column order.
+            spatial_cols: Coordinate-column names.
+            M: Secondary samples.
+
+        Returns:
+            Array: ``(M, n_rows)`` predictions.
+
+        """
+        n_rows = samp.shape[1]
+        flat_feat = samp.reshape(M * n_rows, -1)
+        flat_spatial = np.tile(spatial_vals, (M, 1))
+        frame = pd.DataFrame(flat_feat, columns=list(feature_cols))
+        for i, col in enumerate(spatial_cols):
+            frame[col] = flat_spatial[:, i]
+        pred = self.model.predict(frame[[*feature_cols, *spatial_cols]])
+        return pred.reshape(M, n_rows)
+
+    def _predict_mn_geo(
+        self,
+        samp: Array,
+        feature_vals: Array,
+        feature_cols: Sequence[str],
+        spatial_cols: Sequence[str],
+        M: int,
+    ) -> Array:
+        """Predict a Geo-branch ``(M, n_rows, n_spatial_cols)`` jittered sample.
+
+        Args:
+            samp: Jittered, relocated coordinate values.
+            feature_vals: Each row's (unperturbed) substantive predictor values.
+            feature_cols: Feature-column names.
+            spatial_cols: Coordinate-column names, in ``samp``'s column order.
+            M: Secondary samples.
+
+        Returns:
+            Array: ``(M, n_rows)`` predictions.
+
+        """
+        n_rows = samp.shape[1]
+        flat_spatial = samp.reshape(M * n_rows, -1)
+        flat_feat = np.tile(feature_vals, (M, 1))
+        frame = pd.DataFrame(flat_feat, columns=list(feature_cols))
+        for i, col in enumerate(spatial_cols):
+            frame[col] = flat_spatial[:, i]
+        pred = self.model.predict(frame[[*feature_cols, *spatial_cols]])
+        return pred.reshape(M, n_rows)
 
     def _resolve(
         self, num_perturbations: int | None, seed: int | None
@@ -422,12 +608,12 @@ class GeoSMILEExplainer(BaseExplainer):
         branch: Branch,
         masks: Array,
         responses: Array,
+        distances: Array,
         players: Sequence[str],
         n_perturb: int,
         seed: int,
         all_pert: Array | None,
     ) -> GeoSMILEXWhyResult:
-        distances = coalition_distance(masks, branch)
         trained = KernelSelectingTrainer.fit(
             x=masks,
             y=responses,
@@ -478,11 +664,15 @@ class GeoSMILEExplainer(BaseExplainer):
         Reuses the branch's mask pool, chosen kernel, bandwidth and split, so the
         local surrogates sit on exactly the geometry of the global one.
 
-        SIGN. Masks are ``1`` = kept and the response is ``perturbed[i] -
-        prediction[i]``, so coefficient ``j`` is the change from keeping player
-        ``j`` at its true value instead of the baseline: player ``j``'s local
-        contribution. Positive means the row's actual value raises its
-        prediction above the baseline.
+        SIGN. ``result.all_pert[j, i]`` is the expected prediction at row
+        ``i`` under coalition ``j`` (the mean over the ``M`` secondary
+        samples); the local response is that value minus row ``i``'s
+        unperturbed prediction, so coefficient ``j`` is the change from
+        keeping player ``j`` at its true value instead of the baseline:
+        player ``j``'s local contribution. Positive means the row's actual
+        value raises its prediction above the baseline. Subtracting a
+        per-row constant before fitting changes only the per-row surrogate's
+        intercept, not its coefficients.
 
         Args:
             context: The context the result was computed on.
@@ -554,37 +744,3 @@ class GeoSMILEExplainer(BaseExplainer):
         index = context.frame.index
         effects = pd.DataFrame(coefficients, columns=fit.player_names, index=index)
         return effects, pd.Series(r2_per_row, index=index, name="local_r2")
-
-    # ------------------------------------------------------- interventions
-
-    def intervene(
-        self, context: GeoContext, branch: str | Branch, players: Sequence[str]
-    ) -> float:
-        """Response to masking exactly ``players`` (used by ATT faithfulness).
-
-        Args:
-            context: Prepared dataset.
-            branch: Branch the players belong to.
-            players: Player names to mask together.
-
-        Returns:
-            float: W1 between original and perturbed predictions (feature: all
-            rows; geo: the masked units' rows, ``0.0`` if none).
-
-        """
-        context = self.prepare(context)
-        model_input = context.model_input
-        if Branch.from_str(branch) is Branch.FEATURE:
-            perturbation = FeatureMaskPerturbation(
-                context.player_groups, context.baseline
-            )
-            pred = self.model.predict(perturbation.mask_players(model_input, players))
-            return self._distance.compute(context.predictions, pred)
-        rows = context.units.rows_of(context.units.indices_of(players))
-        if not rows.any():
-            return 0.0
-        spatial = SpatialCoalitionPerturbation(
-            context.units, context.spatial_columns, context.baseline, (1, 1)
-        )
-        pred = self.model.predict(spatial.move_rows(model_input, rows))
-        return self._distance.compute(context.predictions[rows], pred[rows])

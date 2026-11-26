@@ -1,0 +1,43 @@
+{
+  "protocol": "Geo-SMILE Paper 1",
+  "estimand": "Response = expected black-box prediction (mean over M secondary samples and over the whole explained observation set). Locality = input Wasserstein-1 distance between the reference and the perturbed (secondary-sampled) inputs.",
+  "budget_N": 4000,
+  "secondary_samples_M": 10,
+  "seed_primary": 42,
+  "seeds_consistency": [42, 7, 123, 2024, 31415],
+  "jitter_sd_in_column_sd": 0.1,
+  "reference": "M jittered copies of the original data, same noise columns as the perturbed set",
+  "standardisation": "original-data column mean and sd",
+  "mask_distribution": {
+    "feature": "Bernoulli(1/2) per predictor, row 0 all ones",
+    "geo": "package spatial coalition sampler (eng.masks(seed)); random-donor relocation with a fresh donor per secondary sample"
+  },
+  "baseline": {"feature": "column median", "geo": "random donor players"},
+  "feature_branch": {
+    "players": "predictors only (coordinates are unchanged, receive no noise and are not in the distance)",
+    "distance": "sum over predictor columns of the marginal Wasserstein-1 distance (exact ECDF area)"
+  },
+  "geo_branch": {
+    "players": {"hull": "168 LSOAs", "seattle": "100 KMeans groups of sales", "chicago": "160 KMeans groups of tracts"},
+    "coalition_size": {"hull": [5, 10], "seattle": [5, 10], "chicago": [8, 16]},
+    "distance": "sum over the two coordinate columns of the marginal Wasserstein-1 distance, whole fixed n x 2 matrix",
+    "noise": "coordinate columns only",
+    "orientation": "GeoSensitivity = -(relocation coefficient), the keep orientation"
+  },
+  "target_global": "mean over all n rows and M samples (fixed support)",
+  "kernel": "w = exp(-D^2 / sigma^2), sigma = median of the training distances",
+  "surrogate": "weighted Ridge, alpha = 1, unpenalised intercept; coefficients as fitted",
+  "split": "60/20/20 by distinct mask (group split with a seed-dependent permutation); zero mask overlap asserted; fidelity from the train-only fit, reported coefficients from the train+validation refit",
+  "tuning": "none",
+  "stability": {
+    "hull": "one real neighbouring LSOA per cardinal direction (cached neighbours outside Hull) is added to the explained set; black box fixed; baseline medians and standardisation fixed",
+    "seattle_chicago": "four quiet-anchor hold-outs (north, south, east, west): a cluster around the anchor is withheld (Seattle 166 sales, Chicago 5 tracts), XGBoost is retrained without it, groups are refitted by KMeans (seed 42) on the retained units, and the cluster is re-admitted as one additional Geo player",
+    "metrics": "Geo: Spearman of signed beta_keep on shared players, top-20 Jaccard and retention by |beta_keep|, rank of the added player by |beta_keep|. Feature: Spearman of the global coefficients and top-3 Jaccard by |coefficient|."
+  },
+  "consistency": "five seeds; per-coefficient across-run standard deviation, summarised by its mean and maximum over players; pairwise Spearman and top-k Jaccard of the coefficient vectors",
+  "budget": {
+    "grid": [1000, 2000, 3000, 4000, 5000, 7500, 10000],
+    "method": "one run per case and branch at N = 10000 (seed 42); each grid value uses the first N coalitions, a group split by distinct mask, sigma from the training distances and the held-out weighted R2"
+  },
+  "geo_ridge_alpha_sensitivity_grid": [1, 10, 100, 1000]
+}

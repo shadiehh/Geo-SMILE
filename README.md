@@ -1,40 +1,305 @@
 # Geo-SMILE
 
-**Geo-SMILE** explains a black-box model's predictions with a spatial extension of
-SMILE (Statistical Model-agnostic Interpretability with Local Explanations). It
-attributes the model's behaviour to its **features** and to **location**, using two
-branches that perturb different things:
+Geo-SMILE explains a fitted geospatial predictor with two separate perturbation
+experiments built on SMILE's perturb–predict–distance–weight–fit principle:
 
-| Branch | Players | A perturbation... | Response |
+* a **Feature branch**, which masks substantive predictors to their median while the
+  coordinates stay fixed, and
+* a **Geo branch**, which relocates selected geographic players to randomly drawn donor
+  locations while the predictors stay fixed.
+
+Each branch fits a weighted linear surrogate whose coefficients are the explanation:
+Feature coefficients for the predictors, and **GeoSensitivity** for the geographic
+players. The two branches are reported side by side and are never added. The coefficients
+describe how the fitted model responds to the specified perturbations; they are not causal
+effects of location.
+
+This repository contains
+
+1. the `geosmile` package (`src/geosmile`), laid out like [XWhy](https://github.com/Dependable-Intelligent-Systems-Lab/xwhy);
+2. the three case studies of Paper 1 — **Hull** (crime), **Seattle** (house prices) and
+   **Chicago** (ride-hailing demand) — and the code that runs, evaluates and maps them;
+3. `paper1/`, the scripts that produce every table and figure input of Paper 1.
+
+---
+
+## 1. Method
+
+### 1.1 Setting and notation
+
+Let X = {(**x**ᵢ, **c**ᵢ)}, i = 1…n, where **x**ᵢ ∈ ℝᴾ holds the substantive predictors and
+**c**ᵢ = (Eᵢ, Nᵢ) the projected coordinates. A regressor f : ℝᴾ⁺² → ℝ (XGBoost in every case
+study) is fitted on predictors **and** coordinates. B ∈ {F, G} denotes the Feature or Geo
+branch and j = 1…N indexes a sampled coalition (a binary mask).
+
+### 1.2 Feature branch
+
+A mask **m**ⱼ ∈ {0,1}ᴾ retains predictor p when mⱼₚ = 1 and otherwise replaces it by its
+reference median b\_p:
+
+```
+x_ip^(j,F) = m_jp · x_ip + (1 − m_jp) · b_p ,        c_i^(j,F) = c_i
+```
+
+Masks use an independent retention probability of 0.5; the all-retained mask is the
+reference. The same mask is applied to all explained observations. Coordinates remain
+inputs to f but are not Feature players.
+
+### 1.3 Geo branch
+
+Let A\_g be the observations assigned to geographic player g (g = 1…G). In the mask
+**s**ⱼ ∈ {0,1}ᴳ, sⱼg = 1 means player g is *relocated*. Each coalition draws a size
+uniformly from a fixed integer range and selects that many players without replacement. For
+every selected player a donor d\_j(g) ≠ g is drawn from the eligible players, and the
+player's rows receive the donor's representative centroid:
+
+```
+c_i^(j,G) = c_d_j(g)  if s_jg = 1 (i in A_g),     c_i otherwise ;        x_i^(j,G) = x_i
+```
+
+The two masks therefore have opposite codings: **Feature 1 = retain, Geo 1 = relocate**.
+Geo coefficients refer to players, not independently to every observation inside a group.
+
+| Case | Geographic players G | Players relocated per coalition |
+|---|---|---|
+| Hull | 168 LSOAs | 5–10 |
+| Seattle | 100 KMeans groups of sales | 5–10 |
+| Chicago | 160 KMeans groups of tracts | 8–16 |
+
+### 1.4 Secondary sampling and responses
+
+Every coalition is evaluated on **M = 10** independent secondary samples.
+
+* Feature branch: Gaussian jitter with standard deviation 0.1 × the column's standard
+  deviation is added to the substantive predictors (continuous, binary and ordinal alike).
+* Geo branch: each secondary sample independently assigns a randomly selected eligible donor
+  to every relocated player, then applies jitter of the same relative scale to the
+  coordinate columns of all n observations (so unselected players' coordinates also vary).
+
+All perturbed samples are scored by the same fitted black box. The response is the
+**expected prediction**:
+
+```
+y_ij^F = (1/M) Σ_k f(X_i^(j,F,k)) ,      y_j^F = (1/n) Σ_i y_ij^F          (Feature)
+y_j^G  = (1/(M·n)) Σ_k Σ_i f(X_i^(j,G,k))                                  (Geo)
+```
+
+The per-observation response y\_ij^F is kept for local Feature maps. Because the Geo mean runs
+over retained and relocated observations alike, a player's coefficient also depends on its
+share of the explained observation set.
+
+### 1.5 Locality weights
+
+As in SMILE, a statistical distance defines the surrogate's locality, here between the
+distributions of the **inputs**. The original and perturbed values of each permitted column
+are standardised with the original mean and standard deviation; with F̂₀,c and F̂ⱼ,c their
+empirical CDFs,
+
+```
+D_j^B = Σ_{c ∈ C_B}  W1( F̂_0,c , F̂_j,c ) ,        C_F = {1…P} ,   C_G = {E, N}
+```
+
+where W1 is the univariate Wasserstein-1 distance (the integral of the absolute ECDF
+difference). The marginal sum is not a multivariate spatial distance. SMILE's exponential
+kernel turns it into a weight:
+
+```
+w_j^B = exp[ −(D_j^B / σ_B)² ] ,        σ_B = median of D_j^B over the training coalitions
+```
+
+The bandwidth is estimated on the training coalitions and then held fixed.
+
+### 1.6 Surrogate and GeoSensitivity
+
+Each branch fits a weighted Ridge surrogate h(**z**) = β₀ + **z**ᵀ**β**, with **z**ⱼᶠ = **m**ⱼ and
+**z**ⱼᴳ = **s**ⱼ, by minimising
+
+```
+Σ_j  w_j^B · ( y_j^B − h(z_j^B) )²  +  α ‖β‖² ,        α = 1 , intercept unpenalised
+```
+
+Feature coefficients describe retention relative to median masking. Because the Geo mask
+codes relocation as 1, GeoSensitivity is reported in the **keep orientation**:
+
+```
+GeoSensitivity_g = − β̂_g^G
+```
+
+— the coefficient of keeping player g at its true location rather than relocating it to a
+random donor. A positive value raises the expected prediction relative to relocation, a
+negative value lowers it. The signed value is used for direction and for the full-vector
+consistency and stability comparisons; the magnitude |GeoSensitivity| is used for the
+GeoSensitivity surfaces, the top-20 stability overlap and the expert-reference comparison.
+GeoSensitivity is conditional on the geographic grouping, the number of observations in each
+player and the donor distribution.
+
+### 1.7 Implementation parameters
+
+| Quantity | Value |
+|---|---|
+| Coalitions per branch, N | 4,000 |
+| Secondary samples, M | 10 |
+| Jitter (× column SD) | 0.1 |
+| Mask retention probability (Feature) | 0.5 |
+| Partition | 60 / 20 / 20 train / validation / test, grouped by **distinct mask** |
+| Kernel bandwidth σ | median of the training distances |
+| Surrogate | weighted Ridge, α = 1, unpenalised intercept |
+| Fidelity | from the train-only fit on the held-out test coalitions |
+| Reported coefficients | refit on train + validation (test masks unused) |
+| Primary seed | 42 |
+| Consistency seeds | 42, 7, 123, 2024, 31415 |
+| Perturbation-budget grid | 1,000 · 2,000 · 3,000 · 4,000 · 5,000 · 7,500 · 10,000 |
+
+The same values are stored machine-readably in [`paper1/config/protocol.json`](paper1/config/protocol.json).
+
+---
+
+## 2. Evaluation framework
+
+Four attribution (ATT) properties are assessed — fidelity, stability, consistency and
+accuracy — plus two diagnostics.
+
+| Property | Question | Measures |
+|---|---|---|
+| **ATT fidelity** | Does the surrogate reproduce the black-box response on unseen coalitions? | held-out R², weighted R²ᵥ, WMAE, WRMSE |
+| **ATT stability** | Does the explanation survive a small change of the study area? | top-k Jaccard, full-ranking Spearman, rank of the added / re-admitted unit |
+| **ATT consistency** | Do independently seeded runs agree? | across-run SD of each coefficient (mean and maximum over players); rank correlations |
+| **ATT accuracy** (Hull) | Do the rankings match an independent expert reference? | ATT ACC, F1, AUROC, top-k overlap, lift over chance, hypergeometric *p* |
+| Perturbation budget | Is N sufficient for the number of players? | held-out fidelity for N = 1,000 … 10,000 |
+| Design diagnostics | Are conclusions robust to configuration? | five linear surrogate families; kernel shape; Seattle categorical-jitter check |
+
+* **Fidelity** uses coalition-disjoint partitions, so it measures generalisation beyond the
+  masks used for fitting.
+* **Stability.** One unit is added at each cardinal direction in turn with everything else
+  fixed. *Hull* adds a real neighbouring LSOA (black box fixed). *Seattle* and *Chicago* use
+  quiet-anchor boundary hold-outs: a cluster around the anchor is withheld (166 sales in
+  Seattle; five tracts in Chicago), XGBoost is retrained without it, groups are refit on the
+  retained units, and the cluster is re-admitted as one additional Geo player (101 and 161
+  players). Hull therefore holds the black box fixed whereas Seattle and Chicago retrain it.
+* **Consistency.** Each branch is recomputed over five seeds with everything else fixed:
+  s\_j² = (1/(R−1)) Σᵣ (β\_j⁽ʳ⁾ − β̄\_j)².
+* **Accuracy.** The reference is ten substantive predictors for Feature and 58 of the 168
+  LSOAs for Geo. With G units, expert set 𝓡 and k selected units, the overlap *m* is tested
+  with p = Pr(X ≥ m), X ~ Hypergeometric(G, |𝓡|, k). The test assumes exchangeable units and
+  is not adjusted for spatial autocorrelation.
+
+## 3. Case studies
+
+| | Hull | Seattle | Chicago |
 |---|---|---|---|
-| Feature | non-spatial predictors | masks a random set of predictors to their baseline | Wasserstein-1 between original and perturbed predictions (all rows) |
-| Geo | spatial units (tracts, LSOAs, KMeans groups) | moves 5-10% of the units to the baseline location | Wasserstein-1 over the moved units' rows |
+| Outcome | next-month crime count | log₁₀ sale price | log(1 + ride-hailing trips) |
+| Units | 168 LSOAs, monthly | 16,581 sales (points) | 795 census tracts |
+| Predictors | 30 (crime history, census, built environment) | 8 (structure, quality) | 9 (socio-economic, built environment) |
+| Coordinates | LSOA centroid (British National Grid) | sale location (UTM) | tract centroid |
+| Black box | XGBoost, Poisson objective (500 trees, learning rate 0.04, depth 5, min child weight 3, subsample 0.85, L2 = 2.0) | XGBoost | XGBoost |
+| Held-out units | months from January 2026 | 3,317 sales | 159 tracts |
+| Stability protocol | real neighbour added | boundary hold-out | boundary hold-out |
+| Accuracy reference | expert predictor list and map | – | – |
 
-In each branch a kernel-weighted Ridge surrogate is fitted on (mask → response).
-Its coefficients are the attributions. The kernel (rbf / laplace / inverse) is
-chosen by validation R², and fidelity is reported on a held-out split.
+Seattle and Chicago reuse the data of the corresponding spatial-XAI studies (Li 2024; Li 2022);
+Hull is an independent application with an expert reference. Data locations:
 
-This repository contains the **`geosmile` package** (`src/geosmile`), which is
-designed to fit into [XWhy](https://github.com/Dependable-Intelligent-Systems-Lab/xwhy),
-and the three case studies that use it.
+| Case | Data in this repository |
+|---|---|
+| Hull | `hull/Police.uk.zip` (Humberside street crime), `hull/data/` (LSOA 2021 boundaries, Census 2021 cache, static and neighbour covariates), expert references `hull/*.xlsx` |
+| Seattle | `chicago_seattle/data/seattle_sample_all.csv` (16,581 King County sales) |
+| Chicago | `chicago_seattle/data/chicago_tnp_cached.geojson` (tract panel) |
 
-## Install
+---
+
+## 4. Repository layout
+
+```
+src/geosmile/        the package (explainer, perturbations, distances, kernels, surrogates, evaluation, plots)
+tests/               unit, integration and XWhy-compatibility tests of the package
+examples/            six runnable examples of the package API
+chicago_seattle/     Seattle and Chicago: data, loaders, black-box models, geo-operator checks, model selection, boundary stability
+hull/                Hull: data, models, evaluation, experiments, figures, dashboard
+paper1/              Paper 1 pipeline (below)
+mismatch.md          where the package cannot yet match XWhy's interfaces
+```
+
+`paper1/`
+
+```
+config/protocol.json   every design constant of §1.7
+scripts/               all runs, evaluations, tables and figures (index in §5)
+out/                   result files written by the scripts (coefficients, per-run JSON); coalition arrays (*.npz) are re-created
+tables/                tables written by the scripts
+requirements.txt       tested environment
+```
+
+Every script locates the repository from its own position (`paper1/scripts/_paths.py`), so
+the scripts can be run from any working directory. Two environment variables redirect
+output: `GEOSMILE_OUT` (default `paper1/out`) and `GEOSMILE_FIG` (default `paper1/figures`).
+
+## 5. Running the pipeline
+
+### 5.1 Install
 
 Python 3.12 or 3.13.
 
 ```bash
-pip install -e .              # core: numpy, pandas, scipy, scikit-learn, pydantic, matplotlib
-pip install -e ".[maps]"      # + geopandas and contextily for polygon maps and basemaps
-pip install -e ".[dev]"       # + pytest, ruff, mypy
+pip install -e ".[paper1,dev]"
+pip install -r paper1/requirements.txt          # exact versions of the tested environment
 ```
 
-## Quick start
+The model-screening script (`chicago_seattle/geosmile_modelselect.py`) additionally needs
+`pip install -e ".[screening]"`. Basemaps and the Hull boundary download need network access.
+
+### 5.2 Primary runs (both branches, N = 4,000)
+
+```bash
+cd paper1/scripts
+python hull_core_run.py 42                         # Hull
+python core_run.py seattle 42                      # Seattle (100 KMeans groups)
+KGROUPS=160 python core_run.py chicago 42          # Chicago (160 KMeans groups)
+```
+
+Append `feature` or `geo` to run one branch only. Each run writes
+`out/<case>_s<seed>_<branch>_{results.json, arrays.npz, coef*.csv}`; the arrays hold the
+masks, responses, distances and partition and are reused by the budget, surrogate and
+re-split analyses. Repeat with seeds `7 123 2024 31415` for consistency. `NBUDGET=<N>` sets the
+coalition budget and tags the output names with `_N<N>`.
+
+### 5.3 Evaluation and diagnostics
+
+| Analysis | Script(s) | Writes |
+|---|---|---|
+| Black-box test metrics (Seattle, Chicago) | `model_audit.py` | `out/model_audit_chi_sea.json` |
+| Stability, Seattle / Chicago | `stability_run.py <city> [feature geo] [north south east west]` | `out/stability_<city>.json`, `out/stab_*` |
+| Stability, Hull | `hull_stability.py [feature geo]`, `hull_stability_coefs_west.py`, `hull_stability_coefs_nes.py <direction>` | `out/stability_hull.json`, `out/stab_hull_*` |
+| Stability table | `stability_table.py` | `tables/stability.csv` |
+| Consistency (5 seeds) | `consistency.py` | `tables/consistency_5seeds.csv` |
+| ATT accuracy (Hull) | `hull_accuracy.py`, `hull_accuracy_by_n.py` | `tables/hull_accuracy_primary.{csv,tex}`, `tables/hull_accuracy_5seeds.csv` |
+| Perturbation budget | `NBUDGET=10000` runs of `hull_core_run.py 42`, `core_run.py seattle 42` and `KGROUPS=160 core_run.py chicago 42`, then `budget_table.py`, `budget_sweep_validation.py` | `tables/budget_table.csv` |
+| Surrogate families | `surrogate_table.py`, `surrogate_table_full.py`, `surrogate_tex.py` | `tables/surrogate_families*.{csv,tex}` |
+| Kernel shape | `kernel_shape_comparison.py` | `tables/kernel_shape_comparison.csv` |
+| Ridge α and re-split sensitivity (Geo) | `geo_alpha.py <city> <seed>`, `geo_resplit.py <city> <seed>` | `out/<city>_s<seed>_geo_alpha_selected.json`, `…_geo_resplit.json` |
+| Seattle categorical-jitter check | `seattle_type_preserving_jitter.py` | `out/seattle_typejitter_*_coef.csv` |
+| Geo operator adequacy, model selection, stability protocol (shared modules) | `chicago_seattle/geo_operator_adequacy.py`, `geosmile_modelselect.py`, `geosmile_stability.py` | `chicago_seattle/outputs/` |
+| Hull screened-model evaluation and expert alignment | `hull/evaluation/*.py`, `hull/experiments/*.py` | `hull/outputs/` |
+
+### 5.4 Maps and figures (written to `paper1/figures/`)
+
+| Output | Script |
+|---|---|
+| **Local Feature maps for every predictor** (30 Hull, 8 Seattle, 9 Chicago), signed, keep orientation | `feature_maps.py` |
+| Feature local-coefficient beeswarms | `feature_beeswarm.py` |
+| **Signed GeoSensitivity** maps | `hull_geo_signed_map.py` (Hull), `geo_signed_maps.py` (Seattle, Chicago) |
+| **Absolute GeoSensitivity** maps, \|β\| | `geo_magnitude_maps.py` (all three cases) |
+| Hull global Feature drivers | `hull_global_feature_bar.py` |
+| Stability panels; Hull top-20 expert map | `stability_figure_hull.py` (panel and expert map), `stability_figure_seattle.py`, `stability_figure_chicago.py` |
+| Hull west-neighbour stability figures | `hull_geo_stability_west.py`, `hull_feature_stability_west.py` |
+| Hull budget sweep | `hull_budget_sweep.py` |
+
+### 5.5 Package quick start
 
 ```python
 from geosmile import GeoSMILEExplainer
 
 explainer = GeoSMILEExplainer(
-    model,                                   # fitted on feature + coordinate columns
+    model,                                   # fitted on predictor + coordinate columns
     feature_columns=["income", "density"],
     spatial_columns=["easting", "northing"],
     spatial_unit_id="tract_id",              # one geo player per tract (None: per row)
@@ -45,132 +310,32 @@ context = explainer.prepare(frame)           # predictions, baseline, units: com
 feature = explainer.explain(context, branch="feature")
 geo = explainer.explain(context, branch="geo")
 
-feature.importance          # players ranked by |coefficient|
-geo.importance              # units ranked by the SIGNED coefficient (see below)
-feature.metrics             # XWhy RegressionMetricResult on the held-out split
-feature.to_explanation()    # XWhy-style Explanation (values, feature_names, ...)
+feature.importance      # players ranked by |coefficient|
+geo.importance          # players ranked by the signed relocation coefficient; GeoSensitivity = -coefficient
+feature.metrics         # held-out fidelity (XWhy RegressionMetricResult)
 ```
 
-A prepared context belongs to the explainer (model and column specification)
-that built it; passing it to another explainer raises instead of mixing two
-models' predictions. Evaluation lives in `geosmile.evaluation` (ATT accuracy,
-faithfulness, stability, consistency, the KG-SMILE `faithfulness_correlation`,
-and the design diagnostics).
+`geosmile.evaluation` holds the ATT accuracy, stability, consistency and diagnostic
+functions. See `examples/` for runnable scripts (`01`–`04` use synthetic data and run in
+seconds; `05` draws maps; `06` is the Chicago case end to end).
 
-Code written for the original single-module API still works unchanged:
-
-```python
-from geosmile import GeoSMILE
-explainer = GeoSMILE(X=X, y=y, feature_columns=..., spatial_columns=..., model=model)
-result = explainer.explain_feature_branch(n_perturb=4000)
-```
-
-### Examples
-
-| Script | Shows |
-|---|---|
-| [`examples/01_basic_explanation.py`](examples/01_basic_explanation.py) | Both branches on synthetic data |
-| [`examples/02_geospatial_distances.py`](examples/02_geospatial_distances.py) | W1 response distance; coalition and coordinate-space locality distances |
-| [`examples/03_spatial_neighbourhood.py`](examples/03_spatial_neighbourhood.py) | Spatial units, KMeans grouping, geo coalitions |
-| [`examples/04_surrogate_explanation.py`](examples/04_surrogate_explanation.py) | Kernel selection, surrogate factory, surrogate-family benchmark |
-| [`examples/05_map_visualisation.py`](examples/05_map_visualisation.py) | Signed geo map (plus a magnitude-only companion), importance and fidelity plots |
-| [`examples/06_chicago_end_to_end.py`](examples/06_chicago_end_to_end.py) | Real data: 795 Chicago tracts, XGBoost, faithfulness, tract map with basemap |
-
-### Two things to know when reading results
-
-- **Geo units are ranked by the signed coefficient.** The geo response is measured
-  only on the moved units' rows. As a result, a large unit whose rows barely move
-  gets a large *negative* coefficient. Ranking by |coef| would put those units
-  first, and in both published case studies |coef| is uncorrelated with a unit's
-  isolated effect.
-- **Attributions are not causal effects.** They describe how the fitted model
-  responds to perturbation.
-
-## Package layout and its relationship to XWhy
-
-`geosmile` follows XWhy's `src/xwhy` layout. The abstract bases have XWhy's names
-and signatures (checked against XWhy's source in `tests/compat`).
-
-| `geosmile` | XWhy counterpart | Relation |
-|---|---|---|
-| `core.BaseExplainer` | `core.explainer.BaseExplainer` | same interface (signature checked) |
-| `core.ExplainerConfig` → `GeoSMILEConfig` | `ExplainerConfig` → `TabularConfig` | base fields, defaults and constraints identical; subclass restricts `surrogate_type` to weighted linear types |
-| `core.BaseXWhyResult` → `GeoSMILEXWhyResult` | `BaseXWhyResult` → `TabularXWhyResult` | same fields and methods (`to_explanation`, `to_shap`, `plot`, `feature_list`); `raw_data` keys row-aligned over the held-out split; `data` is `None` |
-| `explainers.GeoSMILEExplainer` | `explainers.TabularExplainer` | same `(model, config, ...)` pattern and tolerant `explain(**kwargs)`; explains a dataset, one branch per call, so not a drop-in instance explainer |
-| `surrogate.*` (base, types, factory, linear, tree) | `xwhy.surrogate.*` | same signatures and builders; `XGBOOST` omitted; `GLM_*` rejected (unweighted in XWhy) |
-| `surrogate.KernelSelectingTrainer` | `SurrogateTrainer` | adapted: kernel chosen on validation, data-driven bandwidth, held-out fidelity |
-| `distance.BaseDistance`, `DistanceType`, `calculate_distance` | `xwhy.distance.*` | same signatures and properties; `WassersteinDistance` is exact W1 (XWhy's loop drops the last interval) |
-| `perturbation.BasePerturbation` → feature / spatial | `xwhy.perturbation.*` | same base; geo masks use 1 = masked (XWhy: 1 = keep) |
-| `metrics.regression` | `xwhy.metrics.regression` | same fidelity container and calculator |
-| `models.GeoModelAdapter` | `models.tabular.TabularModelAdapter` | adapted: passes DataFrames, no torch |
-| `explanation.Explanation`, `plots.plot_fidelity` | `xwhy.plots` | same fields, slicing, reductions and signature |
-| `spatial`, `core.GeoContext`, `distance.coalition` / `locality`, `plots.maps`, `evaluation` | none (closest: `PointCloudExplainer`'s clustering) | new geospatial components |
-
-The package does not depend on XWhy: XWhy imports torch, transformers and several
-LLM SDKs at package import, which a tabular geospatial explainer does not need.
-[`mismatch.md`](mismatch.md) lists every place where Geo-SMILE cannot currently
-match XWhy, and what a merge would need. [`review_report.md`](review_report.md)
-records the independent review of this refactor. [`docs/xwhy_refactor_report.md`](docs/xwhy_refactor_report.md)
-summarises the whole refactor, from starting point to final state.
-
-**What remains before integration.** The main pieces are:
-- Make Geo-SMILE's kernel selection an option of XWhy's `SurrogateTrainer`.
-- Replace XWhy's Wasserstein implementation with an exact one, or register Geo-SMILE's.
-- Give XWhy a way to explain a dataset as well as a single instance.
-
-The details are in `mismatch.md`.
-
-## Tests
+## 6. Tests
 
 ```bash
-pytest                                   # package: unit, integration, compat, regression
-pytest -m "not slow"                     # skip the real-data regression check
-# CI (.github/workflows/ci.yml) runs lint, mypy and tests on 3.12/3.13, Linux + Windows
-XWHY_SRC=/path/to/xwhy/src/xwhy pytest tests/compat   # compare signatures with XWhy
-ruff check src tests examples && mypy    # XWhy's lint rules; strict typing
+pytest                                  # package tests
+ruff check src tests examples && ruff format --check src tests examples
+mypy
+cd hull && pytest tests                 # Hull dashboard and evaluation tests (see hull/README.md)
 ```
 
-The regression tests keep a frozen copy of the pre-refactor implementation
-(`tests/regression/reference`) and require the package to reproduce it **exactly**:
-both branches (per unit and per row, with non-default seeds, `min_sel`/`max_sel`
-overrides, Feature-B player groups and a nine-feature pool), local effects,
-faithfulness, accuracy, stability against a modified dataset, consistency, and the
-evaluation suite, on synthetic data. On the Chicago data the two branches are
-checked. Deliberate behaviour changes affect only inputs the original accepted
-silently and got wrong (see `review_report.md`).
+## 7. Package relationship to XWhy
 
-## Case studies
+`geosmile` follows XWhy's `src/xwhy` layout, with the same abstract-base names and
+signatures where the two packages overlap (checked against XWhy's source by
+`tests/compat`, which needs `XWHY_SRC` pointing at an XWhy checkout). The package does not
+depend on XWhy. [`mismatch.md`](mismatch.md) lists every place where Geo-SMILE cannot
+currently match XWhy and what a merge would need.
 
-| Folder | Case study | Unit | Target | Black box |
-|---|---|---|---|---|
-| [`chicago_seattle/`](chicago_seattle/) | Chicago ride-hailing | 795 census tracts | log1p(trip count) | XGBoost |
-| [`chicago_seattle/`](chicago_seattle/) | Seattle (King County) house sales | 16,581 sales | log10 price | XGBoost |
-| [`hull/`](hull/) | Hull next-month street crime | 168 LSOAs x month | crime count | 10 models in 3 families |
+## Licence
 
-The Chicago/Seattle pipeline imports this package as its core (`import geosmile`).
-The Hull study predates the package and keeps its own implementation
-(`hull/core/geosmile_hull_twobranch.py`). Its design differs in ways that change the
-numbers, as `mismatch.md` explains. Each folder has its own README.
-
-Re-running Hull's final Chapter 4 analysis through the package with Hull's two-model
-design leaves the results essentially unchanged: the same top-10 features, the same
-expert overlaps (6/10, 15/20) and a geo rank correlation of 0.994. A unified model
-changes the geo branch completely. See
-[`validation/hull_package_rerun/`](validation/hull_package_rerun/).
-
-In Hull, **ATT Faithfulness** follows KG-SMILE (2025, Sec. 5.3). It is the Pearson
-correlation, across the screened models, between predictive R² and attribution
-quality. This is available as `geosmile.metrics.faithfulness_correlation`.
-
-## Licence and data
-
-The code is released under the MIT licence ([`LICENSE`](LICENSE)). The case-study
-data are third-party and keep their own terms:
-
-- **Chicago:** Li (2022) ride-hailing tracts, from `Ziqi-Li/SHAP_spatial_data_paper`.
-- **Seattle:** Li (2024) King County sales, from `Ziqi-Li/geoshapley`, derived from
-  King County public records.
-- **Hull:** Police.uk street-crime data (Open Government Licence v3.0), with
-  Census 2021 and OSM covariates (OGL / ODbL).
-
-Cite the original sources when using them.
+MIT; see [`LICENSE`](LICENSE).

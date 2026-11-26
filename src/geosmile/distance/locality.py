@@ -1,10 +1,16 @@
-"""Alternative locality distances, for the distance-definition ablation.
+"""Locality distances between a perturbation and the original input.
 
-Geo-SMILE weights perturbations by the coalition distance
-(:mod:`geosmile.distance.coalition`). These are the alternatives it was compared
-against: distances between the original and the perturbed *data*. They are
-computed in closed form from per-column (or per-unit) summaries, so no perturbed
-data matrix is ever built. Cardinality-based distances are deliberately absent.
+:func:`input_marginal_wasserstein` is the locality distance of Geo-SMILE
+(Equation 5 of Paper 1): the summed univariate Wasserstein-1 distance, over each
+permitted column, between the standardised jittered reference distribution and
+the standardised jittered perturbed sample, both built from ``M`` secondary
+Gaussian draws per coalition (see :mod:`geosmile.explainers.geospatial`). The
+remaining functions below are alternative distance definitions for the
+distance-definition ablation (distances between the original and the perturbed
+*data*, computed in closed form from per-column/per-unit summaries, no
+perturbed-sample array required); they are design diagnostics, not the metric
+used for the locality weights. Cardinality-based distances are deliberately
+absent from both.
 """
 
 from __future__ import annotations
@@ -12,11 +18,51 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import numpy as np
+from scipy.stats import wasserstein_distance
 
 from geosmile._typing import Array
 
 if TYPE_CHECKING:
     from geosmile.core.context import GeoContext
+
+
+def input_marginal_wasserstein(
+    reference_z: Array, perturbed: Array, column_mean: Array, column_std: Array
+) -> float:
+    """Deployed locality distance for one coalition: summed marginal W1.
+
+    Both arrays hold ``M`` secondary Gaussian-jittered draws over the same
+    columns (feature columns for the Feature branch, coordinate columns for
+    the Geo branch). Called once per coalition (``perturbed`` is that
+    coalition's own jittered sample); ``reference_z`` is shared across every
+    coalition and should be standardised once up front with the same
+    ``column_mean``/``column_std`` passed here.
+
+    Args:
+        reference_z: ``(M, n_rows, n_cols)`` standardised, jittered,
+            unperturbed draws (``(x - column_mean) / column_std``, already
+            applied by the caller).
+        perturbed: ``(M, n_rows, n_cols)`` jittered, perturbed draws for this
+            coalition, on the original (not yet standardised) scale.
+        column_mean: ``(n_cols,)`` means used to standardise ``perturbed``
+            (the same ones used to build ``reference_z``).
+        column_std: ``(n_cols,)`` standard deviations used to standardise
+            ``perturbed`` (original-data scale, not the jittered sample's
+            own).
+
+    Returns:
+        float: Summed per-column Wasserstein-1 distance.
+
+    """
+    std = np.where(column_std > 0, column_std, 1.0)
+    pert_z = (perturbed - column_mean) / std
+    n_cols = perturbed.shape[-1]
+    return float(
+        sum(
+            wasserstein_distance(reference_z[..., c].ravel(), pert_z[..., c].ravel())
+            for c in range(n_cols)
+        )
+    )
 
 
 def feature_distance_variants(context: GeoContext, masks: Array) -> dict[str, Array]:

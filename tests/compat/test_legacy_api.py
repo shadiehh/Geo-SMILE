@@ -66,7 +66,6 @@ def test_legacy_constructor_fits_estimator_and_exposes_attributes(data) -> None:
     assert set(res) == {"feature", "geo"}
     assert res["feature"].seed == 9
     assert res["geo"].surrogate.masks.shape == (150, 25)
-    assert gs._intervene_feature(["a"]) > gs._intervene_feature(["c"])
 
 
 def test_legacy_errors_are_still_value_errors(data, model) -> None:

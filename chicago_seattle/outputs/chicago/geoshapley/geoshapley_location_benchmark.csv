@@ -1,8 +1,0 @@
-metric,value
-GEO vs Feature-B location: Spearman,0.3986435193886833
-GEO vs Feature-B location: Pearson,0.40642281935608376
-GEO vs Feature-B location: sign agreement,0.6616352201257861
-|GEO| vs geo-branch sensitivity: Spearman,-0.10027730019328142
-|GEO| vs geo-branch sensitivity: Pearson,-0.15133563140853903
-Moran's I of |standardised difference|,0.3031494934791557
-Moran's I p (permutation),0.001

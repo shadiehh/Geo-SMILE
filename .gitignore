@@ -22,3 +22,9 @@ coverage.xml
 htmlcov/
 .mypy_cache/
 .ruff_cache/
+
+# Paper 1 generated artefacts (re-created by the scripts)
+paper1/out/*.npz
+paper1/out/*.pkl
+paper1/figures/
+paper1/logs/

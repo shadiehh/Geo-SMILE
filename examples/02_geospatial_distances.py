@@ -1,7 +1,8 @@
 """The two distances in Geo-SMILE, and the geospatial alternatives.
 
-1. The response distance: Wasserstein-1 between prediction distributions.
-2. The locality distance that weights each perturbation: the coalition
+1. The Wasserstein-1 distance between two samples (the building block of the
+   locality distance, which Geo-SMILE applies to input columns).
+2. The locality distances that weight each perturbation: the coalition
    distance, plus the coordinate-space alternatives used in the ablation.
 
 Run:  python examples/02_geospatial_distances.py
@@ -33,7 +34,7 @@ frame = pd.DataFrame(
 target = frame["f"] + np.sin(frame["x"] / 800)
 model = RandomForestRegressor(100, random_state=0).fit(frame[["f", "x", "y"]], target)
 
-# 1. Response distance between two prediction samples (lengths may differ).
+# 1. Wasserstein-1 between two prediction samples (lengths may differ).
 original = model.predict(frame[["f", "x", "y"]])
 moved = frame[["f", "x", "y"]].assign(x=frame["x"].median())
 print(

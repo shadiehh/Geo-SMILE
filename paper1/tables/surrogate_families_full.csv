@@ -1,0 +1,33 @@
+case,branch,surrogate,role,test_plain_R2,test_weighted_R2
+Seattle,Feature,Elastic net (weak),candidate,0.9858573709609586,0.9867398617975373
+Seattle,Feature,Random forest,candidate,0.9912247590853372,0.9901811804842616
+Seattle,Feature,Hist. grad. boosting,candidate,0.9986385138731163,0.9983684754832776
+Seattle,Feature,Kernel ridge (RBF),candidate,-0.6995875967192704,-0.255608110859765
+Seattle,Feature,Tweedie GLM,candidate,0.98846458791579,0.9884391365587699
+Seattle,Feature,Poisson GLM,candidate,0.9884712534459092,0.9883586997069848
+Seattle,Feature,Unweighted OLS,control,0.9906410952800122,0.988054363738111
+Seattle,Feature,Shallow tree,control,0.881068174604215,0.8434766783632652
+Seattle,Geo,Elastic net (weak),candidate,0.7595930472160212,0.7472311172217434
+Seattle,Geo,Random forest,candidate,0.3193487721474668,0.2913399668965715
+Seattle,Geo,Hist. grad. boosting,candidate,0.5695985786887139,0.5613501898189752
+Seattle,Geo,Kernel ridge (RBF),candidate,-211.16157905915603,-335.7494209070773
+Seattle,Geo,Tweedie GLM,candidate,0.8768406872071325,0.8322583419274103
+Seattle,Geo,Poisson GLM,candidate,0.8891068118703627,0.84135472047922
+Seattle,Geo,Unweighted OLS,control,0.8923659301804738,0.8343925283458979
+Seattle,Geo,Shallow tree,control,0.11220115356596105,-0.014342750881025657
+Chicago,Feature,Elastic net (weak),candidate,0.9352433278248427,0.9380741645342948
+Chicago,Feature,Random forest,candidate,0.9565892975558087,0.9527485128847211
+Chicago,Feature,Hist. grad. boosting,candidate,0.9937227880331493,0.9933964249762729
+Chicago,Feature,Kernel ridge (RBF),candidate,0.6423412596839037,0.8358117915219405
+Chicago,Feature,Tweedie GLM,candidate,0.9361967323029674,0.940660444840245
+Chicago,Feature,Poisson GLM,candidate,0.9361422105804784,0.940646881129036
+Chicago,Feature,Unweighted OLS,control,0.9449694208877083,0.9355948328812503
+Chicago,Feature,Shallow tree,control,0.8480043364591534,0.8067412894473718
+Chicago,Geo,Elastic net (weak),candidate,0.7633752120807344,0.7557325510090955
+Chicago,Geo,Random forest,candidate,0.5008402522735784,0.4721100534357684
+Chicago,Geo,Hist. grad. boosting,candidate,0.6657119895396093,0.6572035778219489
+Chicago,Geo,Kernel ridge (RBF),candidate,-172.23039749794108,-184.19327673862242
+Chicago,Geo,Tweedie GLM,candidate,0.8446127719876995,0.8382391262364137
+Chicago,Geo,Poisson GLM,candidate,0.8510579602773296,0.8443650992977207
+Chicago,Geo,Unweighted OLS,control,0.8496296006922393,0.8405900994524588
+Chicago,Geo,Shallow tree,control,0.3634481882086713,0.31758000776954465

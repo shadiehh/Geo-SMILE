@@ -19,7 +19,7 @@ class BaseSurrogate(ABC):
 
         Args:
             x: Feature matrix (here: the coalition masks).
-            y: Target values (here: the W1 responses).
+            y: Target values (here: the expected-prediction responses).
             weights: Optional sample weights.
 
         """

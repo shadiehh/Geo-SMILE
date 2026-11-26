@@ -1,0 +1,12 @@
+\begin{table}[htbp!]\centering
+\caption{Held-out $R^2$ by linear surrogate model and case (weighted $R^2$ on the held-out coalitions, seed 42, $N=4{,}000$; Chicago Geo uses the 160-group design).}\label{tab:surrogates}
+\begin{tabular}{lrrrrrr}\toprule
+& \multicolumn{2}{c}{Hull} & \multicolumn{2}{c}{Seattle} & \multicolumn{2}{c}{Chicago}\\
+Surrogate & Feature & Geo & Feature & Geo & Feature & Geo\\midrule
+Weighted Ridge (deployed) & 0.9098 & 0.9055 & 0.9885 & 0.8423 & 0.9405 & 0.8437\\
+Weighted OLS & 0.9097 & 0.9064 & 0.9885 & 0.8414 & 0.9406 & 0.8444\\
+Bayesian ridge & 0.9097 & 0.9064 & 0.9885 & 0.8417 & 0.9406 & 0.8441\\
+Linear regression (OLS) & 0.9096 & 0.9076 & 0.9881 & 0.8344 & 0.9356 & 0.8406\\
+Ridge (unweighted) & 0.9096 & 0.9074 & 0.9881 & 0.8353 & 0.9356 & 0.8406\\\bottomrule
+\end{tabular}\end{table}
+\FloatBarrier

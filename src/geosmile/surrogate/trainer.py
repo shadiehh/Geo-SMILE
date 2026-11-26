@@ -12,7 +12,7 @@ weights are chosen, not in the model: both fit a registered surrogate (here
 4. refits on train + validation, and
 5. reports fidelity on the untouched test split.
 
-That procedure is the published method and is reproduced here exactly.
+That is the Geo-SMILE fitting procedure.
 """
 
 from __future__ import annotations

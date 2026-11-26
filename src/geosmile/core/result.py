@@ -160,18 +160,17 @@ class GeoSMILEXWhyResult(BaseXWhyResult):
     def importance(self) -> pd.DataFrame:
         """Players ranked by ``score``, the branch's importance measure.
 
-        Feature branch: ``score = |coefficient|``. The response is W1 over all
-        rows and masks are ``1`` = kept, so an important player carries a large
-        coefficient of either sign, and magnitude ranks it.
+        Feature branch: ``score = |coefficient|``. The response is the expected
+        prediction and masks are ``1`` = kept, so a player's coefficient is the
+        change in the expected prediction associated with retaining it rather
+        than masking it to its median.
 
-        Geo branch: ``score`` is the SIGNED coefficient. The response is W1 over
-        only the masked units' rows, an intensive quantity, so a large unit whose
-        rows barely move dilutes the shift and earns a large NEGATIVE
-        coefficient. Ranked by magnitude those diluters would come first: in both
-        published case studies ``|coef|`` is uncorrelated with each unit's
-        isolated shift (Spearman 0.01) while the signed coefficient tracks it
-        (0.89 Chicago, 0.95 Seattle). Positive means masking the unit's location
-        shifts its predictions more than typical.
+        Geo branch: ``score`` is the signed coefficient as fitted, with mask
+        ``1`` = relocated: a positive value means that relocating the player to a
+        random donor raises the expected prediction. Paper 1 reports
+        GeoSensitivity in the keep orientation, ``-coefficient``, and uses
+        ``abs_coefficient`` for magnitude surfaces and rankings; both columns are
+        returned.
 
         Returns:
             pd.DataFrame: ``player``, ``coefficient``, ``abs_coefficient`` and

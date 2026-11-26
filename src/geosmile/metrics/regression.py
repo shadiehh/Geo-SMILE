@@ -135,7 +135,7 @@ def fidelity_metrics(y_true: Array, y_pred: Array, weights: Array) -> dict[str, 
     """Geo-SMILE's six fidelity numbers on a held-out perturbation split.
 
     Args:
-        y_true: Held-out W1 responses.
+        y_true: Held-out expected-prediction responses.
         y_pred: Surrogate predictions for them.
         weights: Kernel weights of the held-out perturbations.
 

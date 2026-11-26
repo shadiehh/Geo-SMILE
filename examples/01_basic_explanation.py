@@ -40,7 +40,7 @@ explainer = GeoSMILEExplainer(
     feature_columns=features,
     spatial_columns=spatial,
     spatial_unit_id="zone_id",  # one geo player per zone
-    num_perturbations=500,  # the published runs use 4,000
+    num_perturbations=500,  # Paper 1 uses 4,000
     seed=42,
 )
 context = explainer.prepare(frame)  # predictions, baseline and units, computed once

@@ -1,0 +1,110 @@
+{
+ "north": {
+  "direction": "north",
+  "added_lsoa": "E01012953",
+  "n_rows_added": 3,
+  "feature": {
+   "spearman": 0.9741935483870968,
+   "top3_jaccard_abs": 1.0,
+   "fidelity_test_wR2": [
+    0.9097541904994674,
+    0.9086690608724931
+   ]
+  },
+  "geo": {
+   "spearman_signed_shared": 0.9393655630412887,
+   "spearman_abs_shared": 0.8621893997297039,
+   "top20_jaccard_abs": 0.9047619047619048,
+   "top20_retention_abs": 0.95,
+   "top20_jaccard_signed": 0.8181818181818182,
+   "added_rank_abs": 145,
+   "n_players_mod": 169,
+   "added_beta_keep": -0.0002227233050483086,
+   "fidelity_test_wR2": [
+    0.9055275391407424,
+    0.8999254278806523
+   ]
+  }
+ },
+ "east": {
+  "direction": "east",
+  "added_lsoa": "E01013094",
+  "n_rows_added": 3,
+  "feature": {
+   "spearman": 0.9737486095661846,
+   "top3_jaccard_abs": 1.0,
+   "fidelity_test_wR2": [
+    0.9097541904994674,
+    0.9075848794841929
+   ]
+  },
+  "geo": {
+   "spearman_signed_shared": 0.9421495133148751,
+   "spearman_abs_shared": 0.8692985963828895,
+   "top20_jaccard_abs": 1.0,
+   "top20_retention_abs": 1.0,
+   "top20_jaccard_signed": 0.8181818181818182,
+   "added_rank_abs": 84,
+   "n_players_mod": 169,
+   "added_beta_keep": 0.0009616540336512733,
+   "fidelity_test_wR2": [
+    0.9055275391407424,
+    0.9001004235509703
+   ]
+  }
+ },
+ "south": {
+  "direction": "south",
+  "added_lsoa": "E01013009",
+  "n_rows_added": 3,
+  "feature": {
+   "spearman": 0.9737486095661846,
+   "top3_jaccard_abs": 1.0,
+   "fidelity_test_wR2": [
+    0.9097541904994674,
+    0.9090115529348778
+   ]
+  },
+  "geo": {
+   "spearman_signed_shared": 0.9437920439762909,
+   "spearman_abs_shared": 0.870508349319957,
+   "top20_jaccard_abs": 0.9047619047619048,
+   "top20_retention_abs": 0.95,
+   "top20_jaccard_signed": 0.8181818181818182,
+   "added_rank_abs": 65,
+   "n_players_mod": 169,
+   "added_beta_keep": -0.0014459972572800378,
+   "fidelity_test_wR2": [
+    0.9055275391407424,
+    0.9004971471629086
+   ]
+  }
+ },
+ "west": {
+  "direction": "west",
+  "added_lsoa": "E01013112",
+  "n_rows_added": 3,
+  "feature": {
+   "spearman": 0.9737486095661846,
+   "top3_jaccard_abs": 1.0,
+   "fidelity_test_wR2": [
+    0.9097541904994674,
+    0.9078306837020165
+   ]
+  },
+  "geo": {
+   "spearman_signed_shared": 0.9421798836814962,
+   "spearman_abs_shared": 0.8677193373186005,
+   "top20_jaccard_abs": 0.9047619047619048,
+   "top20_retention_abs": 0.95,
+   "top20_jaccard_signed": 0.8181818181818182,
+   "added_rank_abs": 142,
+   "n_players_mod": 169,
+   "added_beta_keep": 0.00022193031637248418,
+   "fidelity_test_wR2": [
+    0.9055275391407424,
+    0.9006155469398264
+   ]
+  }
+ }
+}

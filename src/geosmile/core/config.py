@@ -15,13 +15,14 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from geosmile._defaults import (
     GEO_SELECTION_FLOOR,
     GEO_SELECTION_FRACTION,
+    JITTER_SCALE,
     NUM_PERTURBATIONS,
+    SECONDARY_SAMPLES,
     TRAIN_FRACTION,
     VALIDATION_FRACTION,
 )
 from geosmile.distance.types import DistanceType
 from geosmile.logger import logger
-from geosmile.surrogate.kernels import KERNEL_TYPES
 from geosmile.surrogate.types import KernelType, SurrogateType
 
 
@@ -42,20 +43,24 @@ class ExplainerConfig(BaseModel):
 class GeoSMILEConfig(ExplainerConfig):
     """Configuration for :class:`~geosmile.explainers.GeoSMILEExplainer`.
 
-    Inherited fields keep XWhy's meaning. ``kernel_width``, ``epsilon`` and
-    ``min_valid_ratio`` exist for field parity but are unused: Geo-SMILE sets
-    the kernel bandwidth from the data and rejects non-finite responses instead
-    of filtering them. Setting them logs a warning (see ``mismatch.md``).
-    ``surrogate_type`` must be a kernel-weighted linear surrogate (``LIME``,
-    ``LIME_RIDGE`` or ``BAYLIME``); strings are coerced to the enums.
+    Inherited fields keep XWhy's meaning. ``kernel_width``, ``epsilon``,
+    ``min_valid_ratio`` and ``distance_type`` exist for field parity but are
+    unused: Geo-SMILE sets the kernel bandwidth from the data, rejects
+    non-finite responses instead of filtering them, and its response is an
+    expected prediction, so no response distance is used.
+    Setting them logs a warning (see ``mismatch.md``). ``surrogate_type`` must
+    be a kernel-weighted linear surrogate (``LIME``, ``LIME_RIDGE`` or
+    ``BAYLIME``); strings are coerced to the enums.
 
     Attributes:
         num_perturbations: Perturbations per branch (Geo-SMILE default 4,000).
         surrogate_type: Linear surrogate; Geo-SMILE uses weighted Ridge.
         use_best_surrogate: Search surrogate families (off: the coefficients
             must come from a linear surrogate to be attributions).
-        kernels: Candidate locality kernels, selected by validation R^2.
-        distance_type: Response distance between prediction distributions.
+        kernels: Candidate locality kernels. Geo-SMILE uses a single
+            Gaussian/RBF kernel (the default), so with the default ``kernels``
+            no selection among alternatives takes place.
+        distance_type: Unused (see above); kept for XWhy field parity.
         train_fraction: Share of the pool used to fit candidate surrogates.
         validation_fraction: Share used to choose the kernel; the rest is the
             held-out fidelity split.
@@ -63,6 +68,10 @@ class GeoSMILEConfig(ExplainerConfig):
             ``(low, high)``.
         geo_selection_floor: Minimum ``(low, high)`` player counts masked per
             coalition, whatever the fractions give.
+        secondary_samples: Independent Gaussian-jitter draws averaged per
+            coalition (``M`` in the paper; default 10).
+        jitter_scale: Jitter standard deviation as a fraction of each
+            jittered column's own standard deviation (default 0.1).
 
     """
 
@@ -77,12 +86,14 @@ class GeoSMILEConfig(ExplainerConfig):
     surrogate_type: SurrogateType | str = SurrogateType.LIME_RIDGE
     use_best_surrogate: bool = False
 
-    kernels: tuple[KernelType, ...] = KERNEL_TYPES
+    kernels: tuple[KernelType, ...] = (KernelType.RBF,)
     distance_type: DistanceType | str = DistanceType.WASSERSTEIN
     train_fraction: float = Field(default=TRAIN_FRACTION, gt=0.0, lt=1.0)
     validation_fraction: float = Field(default=VALIDATION_FRACTION, gt=0.0, lt=1.0)
     geo_selection_fraction: tuple[float, float] = GEO_SELECTION_FRACTION
     geo_selection_floor: tuple[int, int] = GEO_SELECTION_FLOOR
+    secondary_samples: int = Field(default=SECONDARY_SAMPLES, ge=1)
+    jitter_scale: float = Field(default=JITTER_SCALE, ge=0.0)
 
     @field_validator("surrogate_type", mode="before")
     @classmethod
@@ -124,6 +135,9 @@ class GeoSMILEConfig(ExplainerConfig):
             for name in ("kernel_width", "epsilon", "min_valid_ratio")
             if getattr(self, name) != base[name].default
         ]
+        own = type(self).model_fields
+        if self.distance_type != own["distance_type"].default:
+            unused.append("distance_type")
         if unused:
             logger.warning("GeoSMILEConfig ignores the XWhy fields %s.", unused)
         return self

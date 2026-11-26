@@ -40,7 +40,7 @@ from pathlib import Path as _Path
 
 # Hull code lives in role folders (core/, experiments/, ...); put them all on the path.
 _HULL = _Path(__file__).resolve().parents[1]
-_sys.path[:0] = [str(_HULL / _d) for _d in ('core', 'experiments', 'evaluation', 'figures', 'legacy') if str(_HULL / _d) not in _sys.path]
+_sys.path[:0] = [str(_HULL / _d) for _d in ('core', 'experiments', 'evaluation', 'figures') if str(_HULL / _d) not in _sys.path]
 
 from pathlib import Path
 

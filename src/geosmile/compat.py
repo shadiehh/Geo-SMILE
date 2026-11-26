@@ -338,40 +338,6 @@ class GeoSMILE:
         """
         return att.accuracy(result, reference_players, k)
 
-    def faithfulness(
-        self,
-        result: GeoSMILEXWhyResult,
-        k: int,
-        n_random: int = 1000,
-        seed: int | None = None,
-    ) -> dict[str, Any]:
-        """Top-k / bottom-k / random-k intervention test (see :func:`att.faithfulness`).
-
-        Args:
-            result: A branch result.
-            k: Players masked per intervention.
-            n_random: Random k-sets for the null distribution.
-            seed: Seed of the random draws (default: the instance's).
-
-        Returns:
-            dict[str, Any]: Intervention responses and the empirical p-value.
-
-        """
-        return att.faithfulness(
-            self.explainer,
-            self.context,
-            result,
-            k,
-            n_random,
-            self.seed if seed is None else seed,
-        )
-
-    def _intervene_feature(self, players: list[str]) -> float:
-        return self.explainer.intervene(self.context, Branch.FEATURE, players)
-
-    def _intervene_geo(self, players: list[str]) -> float:
-        return self.explainer.intervene(self.context, Branch.GEO, players)
-
     def stability(
         self,
         baseline_result: GeoSMILEXWhyResult,
@@ -457,10 +423,10 @@ class GeoSMILE:
 
 
 def as_context(obj: GeoContext | GeoSMILE) -> GeoContext:
-    """Accept a :class:`GeoContext` or a legacy :class:`GeoSMILE` instance.
+    """Accept a :class:`GeoContext` or a :class:`GeoSMILE` instance.
 
     Args:
-        obj: Context or legacy explainer.
+        obj: Context or original-API explainer.
 
     Returns:
         GeoContext: The context.

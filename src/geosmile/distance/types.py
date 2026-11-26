@@ -8,7 +8,7 @@ from geosmile.exceptions import GeoSMILEValueError
 
 
 class DistanceType(StrEnum):
-    """Supported response distances.
+    """Supported distances between two samples.
 
     Only Wasserstein-1 is used by Geo-SMILE. The member keeps XWhy's value
     (``"wasserstein"``) so a configuration written for one package reads in the

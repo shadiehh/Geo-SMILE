@@ -9,7 +9,6 @@ from geosmile.evaluation.att import (
     accuracy,
     compare_results,
     consistency,
-    faithfulness,
     faithfulness_correlation,
 )
 from geosmile.evaluation.diagnostics import (
@@ -33,7 +32,6 @@ __all__ = [
     "consistency_metrics",
     "convergence_table",
     "distance_ablation_table",
-    "faithfulness",
     "faithfulness_correlation",
     "fit_score",
     "long_rows",

@@ -4,14 +4,10 @@ These are the attribution-quality properties used in the Geo-SMILE evaluations.
 XWhy has fidelity metrics (:mod:`geosmile.metrics.regression` mirrors them) and a
 text stability score; the ATT properties below are Geo-SMILE's own.
 
-Two faithfulness measures are provided, because the case studies use both:
-
-* :func:`faithfulness` - model-based intervention test. Mask the top-k players
-  and compare the response with bottom-k and random-k (Chicago, Seattle).
-* :func:`faithfulness_correlation` - KG-SMILE (2025, Sec. 5.3). Across a set of
-  models, the Pearson correlation between an external measure of model
-  competence (e.g. predictive R2) and an attribution-quality score (e.g. ATT
-  accuracy or ATT-AUC) (Hull).
+:func:`faithfulness_correlation` is the ATT Faithfulness of KG-SMILE (2025,
+Sec. 5.3): across a set of models, the Pearson correlation between an external
+measure of model competence (e.g. predictive R2) and an attribution-quality
+score (e.g. ATT accuracy or ATT-AUC) (Hull).
 """
 
 from __future__ import annotations
@@ -27,7 +23,6 @@ from sklearn.metrics import roc_auc_score
 from geosmile._typing import Array
 from geosmile.enums import Branch
 from geosmile.exceptions import GeoSMILEValueError
-from geosmile.logger import logger
 
 if TYPE_CHECKING:
     from geosmile.core.context import GeoContext
@@ -101,72 +96,6 @@ def accuracy(
         "TN": tn,
         "FP": fp,
         "FN": fn,
-    }
-
-
-def faithfulness(
-    explainer: GeoSMILEExplainer,
-    context: GeoContext,
-    result: GeoSMILEXWhyResult,
-    k: int,
-    n_random: int = 1000,
-    seed: int | None = None,
-) -> dict[str, Any]:
-    """Top-k vs bottom-k vs random-k intervention test (no reference needed).
-
-    Args:
-        explainer: The explainer that produced ``result``.
-        context: The context ``result`` was computed on.
-        result: The branch explanation whose ranking is tested.
-        k: Number of players masked per intervention.
-        n_random: Random k-sets drawn for the null distribution.
-        seed: Seed of the random draws (default: the explainer's).
-
-    Returns:
-        dict[str, Any]: Responses to top/bottom/random masking, their
-        differences, the random 95% interval and an empirical p-value.
-
-    Raises:
-        GeoSMILEValueError: If ``k`` is not between 1 and the number of players.
-
-    """
-    seed = explainer.config.seed if seed is None else seed
-    rng = np.random.default_rng(seed)
-    ranked = result.importance["player"].tolist()
-    _check_k(k, len(ranked))
-    if 2 * k > len(ranked):
-        logger.warning(
-            "Faithfulness: top-%d and bottom-%d overlap among %d players, so "
-            "top_minus_bottom is biased towards 0.",
-            k,
-            k,
-            len(ranked),
-        )
-    top_k, bottom_k = ranked[:k], ranked[-k:]
-
-    def respond(players: Sequence[str]) -> float:
-        return explainer.intervene(context, result.branch, players)
-
-    w_top = respond(top_k)
-    w_bottom = respond(bottom_k)
-    random_responses = np.array(
-        [
-            respond(list(rng.choice(ranked, size=k, replace=False)))
-            for _ in range(n_random)
-        ]
-    )
-    random_mean = float(random_responses.mean())
-    ci_lo, ci_hi = np.percentile(random_responses, [2.5, 97.5])
-    p_emp = (1 + int(np.sum(random_responses >= w_top))) / (n_random + 1)
-    return {
-        "top_response": w_top,
-        "bottom_response": w_bottom,
-        "random_mean": random_mean,
-        "random_ci95": (float(ci_lo), float(ci_hi)),
-        "top_minus_random": w_top - random_mean,
-        "top_minus_bottom": w_top - w_bottom,
-        "empirical_p": p_emp,
-        "n_random": n_random,
     }
 
 

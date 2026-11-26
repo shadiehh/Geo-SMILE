@@ -34,7 +34,7 @@ def sparsity_entropy_metrics(
 
     Args:
         scores_raw: One coefficient per player.
-        signed: ``False`` (the published default) measures ``|scores|``. For the
+        signed: ``False`` (the default) measures ``|scores|``. For the
             geo branch, whose importance is the SIGNED coefficient, ``True``
             measures the positive part instead, so large negative "diluter"
             coefficients do not count as concentration.

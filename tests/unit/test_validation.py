@@ -133,25 +133,15 @@ def test_perturbation_counts_and_k_are_validated(model, data) -> None:
     with pytest.raises(pytest.importorskip("pydantic").ValidationError):
         GeoSMILEConfig(num_perturbations=1)
     feat = explainer.explain(context, "feature")
-    for bad_k in (0, 4):
-        with pytest.raises(GeoSMILEValueError, match="k must be"):
-            att.faithfulness(explainer, context, feat, k=bad_k, n_random=5)
     with pytest.raises(GeoSMILEValueError, match="k must be"):
         att.accuracy(feat, {"a"}, k=0)
 
 
 def test_unknown_players_raise_and_ids_normalise(model, data) -> None:
     """Unknown names raise; integer ids match string player names."""
-    explainer = make_explainer(model, num_perturbations=64)
-    context = explainer.prepare(data[0].head(80))
-    with pytest.raises(GeoSMILEKeyError):
-        explainer.intervene(context, "geo", ["no-such-unit"])
-    with pytest.raises(GeoSMILEKeyError):
-        explainer.intervene(context, "feature", ["no-such-feature"])
-    assert explainer.intervene(context, "geo", [0, 1, 2]) == explainer.intervene(
-        context, "geo", ["0", "1", "2"]
-    )
     units = SpatialUnits.from_frame(data[0], None)
+    with pytest.raises(GeoSMILEKeyError):
+        units.indices_of(["no-such-unit"])
     assert units.indices_of([3, "4"]) == [3, 4]
 
 

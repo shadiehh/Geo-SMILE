@@ -31,6 +31,19 @@ dependencies = [
 
 [project.optional-dependencies]
 maps = ["geopandas>=1.0", "contextily>=1.6"]
+paper1 = [
+    "xgboost>=2.1",
+    "shap>=0.46",
+    "geopandas>=1.0",
+    "contextily>=1.6",
+    "shapely>=2.0",
+    "pyproj>=3.6",
+    "requests>=2.31",
+    "pillow>=10.0",
+    "lightgbm>=4.0",
+    "catboost>=1.2",
+]
+screening = ["tensorflow>=2.16", "statsmodels>=0.14"]
 dev = ["pytest>=8.0", "pytest-cov>=5.0", "ruff>=0.6", "mypy>=1.10", "pandas-stubs"]
 
 # PEP 735 groups (uv, pip>=25.1); the `dev` extra above is kept for older pip.
@@ -64,6 +77,8 @@ ignore = ["D203", "D213"]
 "examples/**" = ["D100", "D103", "N806", "T201"]
 # Legacy public API keeps its historical upper-case argument name `X`.
 "src/geosmile/compat.py" = ["N803", "N806"]
+# ``M`` is the number of secondary samples, as in the paper.
+"src/geosmile/explainers/geospatial.py" = ["N803", "N806"]
 
 [tool.ruff.format]
 quote-style = "double"
