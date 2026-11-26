@@ -7,7 +7,6 @@ or compare their magnitudes, never blend them into a single score.
 
 from __future__ import annotations
 
-import numpy as np
 import pandas as pd
 import pytest
 

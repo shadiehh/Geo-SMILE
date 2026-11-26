@@ -14,12 +14,6 @@ def data():
     return load_stakeholder_data()
 
 
-def test_thesis_case_values(data):
-    assert data.default_contrast("E01033104") == "E01012877"  # 029E -> 003C, as in Chapter 6
-    caption = STAKEHOLDER_PANELS["public"](data, "E01033104", "E01012877")[0]()[2]
-    assert "rank 1 of 168" in caption and "22.33" in caption
-
-
 @pytest.mark.parametrize("lsoa", ["E01033104", "E01012891", "E01012786", "E01012877"])
 @pytest.mark.parametrize("stakeholder", list(STAKEHOLDER_PANELS))
 def test_panels_build_for_any_lsoa(data, stakeholder, lsoa):

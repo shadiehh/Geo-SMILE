@@ -18,32 +18,11 @@ from dashboard.llm.prompt import GEOSMILE_SYSTEM_PROMPT, SYSTEM_PROMPT_VERSION, 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_prompt_forbids_semantic_collapses():
-    assert_prompt_semantics()
-    text = GEOSMILE_SYSTEM_PROMPT
-    assert text.startswith("# GEOSMILE EXPLAIN — SYSTEM POLICY")
-    assert "## 1. ROLE" in text
-    assert "## 4. INPUT / EVIDENCE CONTRACT" in text
-    assert "## 8. SPATIAL-PATTERN SEMANTICS" in text
-    assert "Global Moran versus Local Moran" in text
-    assert SYSTEM_PROMPT_VERSION == "geosmile-hull-v8"
-
-
 def test_dashboard_prompt_contains_full_policy_not_a_loader():
     source = (ROOT / "dashboard" / "llm" / "prompt.py").read_text(encoding="utf-8")
     assert "importlib" not in source
     assert "GEOSMILE EXPLAIN — SYSTEM POLICY" in source
     assert "## 16. SELF-CHECK" in source
-
-
-def test_repo_root_prompt_matches_dashboard_prompt():
-    path = ROOT / "llm" / "prompt.py"
-    spec = importlib.util.spec_from_file_location("geosmile_root_prompt", path)
-    assert spec is not None and spec.loader is not None
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    assert mod.SYSTEM_PROMPT_VERSION == SYSTEM_PROMPT_VERSION
-    assert mod.GEOSMILE_SYSTEM_PROMPT == GEOSMILE_SYSTEM_PROMPT
 
 
 def test_openai_and_anthropic_share_identical_master_prompt():

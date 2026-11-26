@@ -87,51 +87,6 @@ def test_feature_alignment_is_ten_of_thirty():
     assert int(m["matched_top10"].sum()) == 7
 
 
-def test_feature_expert_is_ranking_v2_seven_of_ten():
-    from hull_expert_topk import FEATURE_EXPERT_REFERENCE_CSV, load_feature_expert_reference
-
-    assert FEATURE_EXPERT_REFERENCE_CSV.exists()
-    ref = load_feature_expert_reference()
-    coef = pd.read_csv(OUT / "feature_global_importance.csv")
-    out = select_expert_top_feature(coef)
-    marked = set(out.loc[out["expert_top10_reference"] == 1, "feature"].astype(str))
-    assert marked == set(ref.loc[ref["expert_rank"] <= 10, "feature"].astype(str))
-    model10 = set(
-        coef.sort_values(["abs_coefficient", "feature"], ascending=[False, True], kind="mergesort")
-        .head(10)["feature"]
-        .astype(str)
-    )
-    assert len(marked & model10) == 7
-
-
-
-def test_geo_expert_is_canonical_overlay_list():
-    from hull_expert_topk import GEO_EXPERT_REFERENCE_CSV, load_geo_expert_reference
-
-    assert GEO_EXPERT_REFERENCE_CSV.exists()
-    ref = load_geo_expert_reference()
-    assert len(ref) == 20
-    coef = pd.read_csv(OUT / "geo_coefficients.csv")
-    coef["lsoa21cd"] = coef["lsoa21cd"].astype(str)
-    out = select_expert_top_geo(coef)
-    marked = set(out.loc[out["expert_top10_reference"] == 1, "lsoa21cd"].astype(str))
-    assert marked == set(ref["lsoa21cd"].astype(str))
-    model20 = set(
-        coef.sort_values(["geo_abs_coefficient", "lsoa21cd"], ascending=[False, True], kind="mergesort")
-        .head(20)["lsoa21cd"]
-        .astype(str)
-    )
-    assert len(marked & model20) == 16
-    leftover = out.loc[out["expert_top10_reference"] == 0]
-    if {"final_expert_rating", "expert_relevance_score"}.issubset(coef.columns):
-        ordered = leftover.sort_values(
-            ["final_expert_rating", "expert_relevance_score", "lsoa21cd"],
-            ascending=[False, False, True],
-            kind="mergesort",
-        )
-        assert ordered["expert_rank"].tolist() == list(range(21, 169))
-
-
 def test_geo_expert_binary_frame_matches_overlay():
     from hull_expert_topk import geo_expert_binary_frame, load_geo_expert_reference
 

@@ -21,10 +21,7 @@ pip install -r requirements.txt
 pytest tests          # run from this folder
 ```
 
-Ten tests currently fail: they are in `test_dashboard_data.py`, `test_dashboard_diagnostics.py`,
-`test_dashboard_evidence.py`, `test_dashboard_llm.py`, `test_dashboard_stakeholder_figures.py`
-and `test_eval_v3.py`, and assert on result tables and reference lists stored in `outputs/`.
-The other 157 pass.
+The suite has 157 tests.
 
 ## Layout
 

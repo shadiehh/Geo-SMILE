@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import math
 from pathlib import Path
 
 import numpy as np
@@ -13,10 +12,8 @@ from hull_expert_alignment import (
     assert_primary_coverage,
     binary_discrimination,
     build_evaluation_full_v2,
-    compute_alignment_metrics,
     coverage_report,
     detect_magnitude_column,
-    expert_positive_from_rating,
     merge_feature,
     merge_geo,
     ndcg_at_k,

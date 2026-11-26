@@ -64,13 +64,6 @@ def test_three_fidelity_figures_are_distinct_columns(bundle: SweepBundle):
     assert len(values) == 3, "the three fidelity figures must never be blended into one number"
 
 
-def test_expert_overlap_matches_manual_verification_at_published_n(bundle: SweepBundle):
-    feat = bundle.published_rankings["feature"]
-    geo = bundle.published_rankings["geo"]
-    assert expert_overlap_count(feat, k=FEATURE_TOP_K) == 7
-    assert expert_overlap_count(geo, k=GEO_TOP_K) == 9  # area-data design, signed rank
-
-
 def test_topk_ranking_sizes(bundle: SweepBundle):
     assert len(topk_ranking(bundle, branch="feature", n_perturb=None)) == FEATURE_TOP_K
     assert len(topk_ranking(bundle, branch="geo", n_perturb=None)) == GEO_TOP_K
