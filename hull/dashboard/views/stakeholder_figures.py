@@ -337,22 +337,22 @@ def beta_vs_shift(d: StakeholderData, lsoa: str | None) -> Panel:
     if lsoa is not None:
         r = d.row(lsoa)
         ax.scatter([r["geo_coefficient"]], [r["exact_w1"]], s=90, facecolor="none", edgecolor=TEXT, lw=1.6, zorder=5)
-        ax.annotate(f"{d.short(lsoa)}: beta {r['geo_coefficient']:.2f}, W1 {r['exact_w1']:.1f}",
+        ax.annotate(f"{d.short(lsoa)}: beta {r['geo_coefficient']:.2f}, shift {r['exact_w1']:.1f}",
                     xy=(r["geo_coefficient"], r["exact_w1"]), xytext=(-0.9, g["exact_w1"].max() * 0.6), fontsize=8,
                     arrowprops=dict(arrowstyle="-", color=TEXT, lw=0.8))
     ax.set_xscale("symlog", linthresh=1)
     ax.set_yscale("log")
     ax.set_xlabel("Signed Geo-SMILE coefficient (symlog)", color=MUTED, fontsize=8)
-    ax.set_ylabel("Single-LSOA W1 shift (log)", color=MUTED, fontsize=8)
+    ax.set_ylabel("Single-LSOA Wasserstein prediction shift (log)", color=MUTED, fontsize=8)
     if lsoa is not None:
         ax.legend(title="LISA class", title_fontsize=7.5, frameon=False, fontsize=7, loc="lower right")
     ax.set_title(f"Surrogate vs exact single-LSOA masking (rho_s = {rho:.3f})", loc="left", color=TEXT, fontsize=10)
-    head = f"Signed beta tracks the exact single-LSOA W1 shift (rho_s = {rho:.3f}); "
+    head = f"Signed beta tracks the exact single-LSOA Wasserstein prediction shift (rho_s = {rho:.3f}); "
     if lsoa is None:
         return fig, "Surrogate check.", head + (
-            f"median W1 {g['exact_w1'].median():.1f}, 90th percentile {g['exact_w1'].quantile(0.9):.1f}.")
+            f"median shift {g['exact_w1'].median():.1f}, 90th percentile {g['exact_w1'].quantile(0.9):.1f}.")
     return fig, "Surrogate check.", head + (
-        f"{d.short(lsoa)} has W1 {r['exact_w1']:.1f} against a median of {g['exact_w1'].median():.1f}.")
+        f"{d.short(lsoa)} has a shift of {r['exact_w1']:.1f} against a median of {g['exact_w1'].median():.1f}.")
 
 
 def lisa_map(d: StakeholderData, lsoa: str | None) -> Panel:
@@ -553,8 +553,9 @@ def stability_image(d: StakeholderData, lsoa: str) -> Panel:
     stab = d.metrics["stability"]
     ranks = ", ".join(f"{k} {v['added_rank']}" for k, v in stab["directions"].items())
     return d.stability_png, "Stability.", (
-        f"The top {TOP_K} is unchanged under all four neighbouring-LSOA additions (Jaccard "
-        f"{stab['jaccard_mean']:.1f}; added units rank {ranks}). City-wide test, the same for every LSOA.")
+        f"The top {TOP_K} keeps at least {min(v['top20_retained'] for v in stab['directions'].values())} areas "
+        f"under each of the four neighbouring-LSOA additions (mean Jaccard "
+        f"{stab['jaccard_mean']:.2f}; added units rank {ranks}). City-wide test, the same for every LSOA.")
 
 
 NEIGHBOUR_GEOJSON = Path(__file__).resolve().parents[2] / "data" / "cardinal_neighbor_lsoas.geojson"
@@ -585,6 +586,11 @@ def stability_map(d: StakeholderData, lsoa: str | None = None) -> Panel:
         ax.annotate(f"{row['direction'].title()}: rank {stab['directions'][row['direction']]['added_rank']}",
                     xy=xy, xytext=off, textcoords="offset points", fontsize=9, color=ORANGE_EDGE,
                     fontweight="bold", ha=ha, va=va)
+    # room for the direction labels outside the map
+    x0, x1 = ax.get_xlim()
+    y0, y1 = ax.get_ylim()
+    ax.set_xlim(x0 - 0.12 * (x1 - x0), x1 + 0.12 * (x1 - x0))
+    ax.set_ylim(y0 - 0.08 * (y1 - y0), y1 + 0.08 * (y1 - y0))
     ax.set_axis_off()
     s = d.metrics["smile_diagnostics"]
     kept = min(v["top20_retained"] for v in stab["directions"].values())
@@ -594,8 +600,8 @@ def stability_map(d: StakeholderData, lsoa: str | None = None) -> Panel:
                        Patch(facecolor="#FFE08A", edgecolor=ORANGE_EDGE, label="Added neighbouring LSOA")],
               frameon=False, fontsize=7.5, loc="upper center", bbox_to_anchor=(0.5, -0.01), ncol=2)
     return fig, "Stability.", (
-        f"The top {TOP_K} is unchanged under all four neighbouring-LSOA additions (Jaccard "
-        f"{stab['jaccard_mean']:.1f}); each perturbation masks {s['min_lsoas_per_perturbation']}-"
+        f"The top {TOP_K} keeps at least {kept} areas under each of the four neighbouring-LSOA "
+        f"additions (mean Jaccard {stab['jaccard_mean']:.2f}); each perturbation masks {s['min_lsoas_per_perturbation']}-"
         f"{s['max_lsoas_per_perturbation']} LSOAs. City-wide test, the same for every LSOA.")
 
 
