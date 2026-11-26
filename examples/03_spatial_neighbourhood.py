@@ -1,7 +1,10 @@
 """How the geo branch builds its perturbation neighbourhood.
 
-Spatial units become players; each coalition moves 5-10% of them to the
-baseline location. Points (e.g. house sales) are first grouped with KMeans.
+Spatial units become players; each coalition selects 5-10% of them. This example shows
+the coalition draw and the single-reference-location relocation primitive; the
+explainer's Geo branch relocates each selected unit to a randomly drawn donor unit
+instead (see the README).
+Points (e.g. house sales) are first grouped with KMeans.
 
 Run:  python examples/03_spatial_neighbourhood.py
 """
@@ -41,7 +44,7 @@ moved = perturbation.apply_mask(
     sales[["utm_x", "utm_y"]], masks[0]
 )  # unit-level coalition
 print(
-    f"Coalition 0 moves {rows.sum()} sales to the median location "
+    f"Coalition 0 moves {rows.sum()} sales to the reference location "
     f"({baseline['utm_x']:.0f}, {baseline['utm_y']:.0f}); "
     f"{(moved != sales[['utm_x', 'utm_y']]).any(axis=1).sum()} rows changed."
 )

@@ -80,21 +80,25 @@ print(
     f"weighted R2 {geo.metrics.weighted_r2:.3f}"
 )
 
-faith = att.faithfulness(explainer, context, feature, k=3, n_random=200)
+consistent = att.consistency(
+    explainer, context, "feature", seeds=[42, 7], num_perturbations=N
+)
 print(
-    f"\nATT faithfulness (top-3 vs random): {faith['top_minus_random']:+.4f}, "
-    f"p = {faith['empirical_p']:.3f}"
+    "\nATT consistency of the Feature branch over two seeds: rank Spearman "
+    f"{consistent['rank_spearman_mean']:.3f}, top-20% Jaccard "
+    f"{consistent['top_20pct_jaccard_mean']:.3f}"
 )
 
+# GeoSensitivity is reported in the keep orientation: minus the relocation coefficient.
 coefficient = dict(zip(geo.feature_names, geo.coefficients, strict=True))
-values = np.array([coefficient[t] for t in context.frame["tract_id"]])
+values = -np.array([coefficient[t] for t in context.frame["tract_id"]])
 plot_unit_map(
     values,
     geometry=tracts.geometry,
     signed=True,
     crs=str(tracts.crs),
-    title="Chicago: geo sensitivity (signed)",
-    cbar_label="Signed geo SMILE coefficient",
+    title="Chicago: GeoSensitivity (keep orientation)",
+    cbar_label="GeoSensitivity",
     footer=f"{len(values)} tracts, one geo player each; N = {N}. Not causal effects.",
     save_path=OUT / "chicago_geo_signed.png",
     show=False,

@@ -53,7 +53,7 @@ def export(stakeholder: str, lsoa: str, width: float = PRINT_WIDTH) -> list[Path
         paths.append(path)
         captions.append(rf"\textbf{{{cm.tex_escape(title)}}} {cm.tex_escape(caption)}")
         print(f"{path.name}: {title} {caption}")
-    lines = [f"% Dashboard captions for {stakeholder} / {lsoa} (export_dashboard_panels.py). Do not edit by hand."]
+    lines = [f"% Dashboard captions for {stakeholder} / {lsoa} (export_dashboard_panels.py)."]
     lines += [rf"\renewcommand{{\dashCap{chr(64 + k)}}}{{{c}}}" for k, c in enumerate(captions, start=1)]
     tex = DEST / f"dashboard_{stakeholder}_{lsoa}_captions.tex"
     tex.write_text("\n".join(lines) + "\n", encoding="utf-8")

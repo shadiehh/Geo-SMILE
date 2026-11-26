@@ -14,12 +14,57 @@ players. The two branches are reported side by side and are never added. The coe
 describe how the fitted model responds to the specified perturbations; they are not causal
 effects of location.
 
-This repository contains
+## Run Geo-SMILE on your own data
 
-1. the `geosmile` package (`src/geosmile`), laid out like [XWhy](https://github.com/Dependable-Intelligent-Systems-Lab/xwhy);
-2. the three case studies of Paper 1 — **Hull** (crime), **Seattle** (house prices) and
-   **Chicago** (ride-hailing demand) — and the code that runs, evaluates and maps them;
-3. `paper1/`, the scripts that produce every table and figure input of Paper 1.
+```bash
+pip install -e ".[paper1]"
+geosmile run data.csv --target price --coords easting northing --out results/my_run
+```
+
+The input is a table (CSV, Parquet, or a GeoJSON / GeoPackage / Shapefile, whose centroids
+become the coordinates) with a numeric target, two coordinate columns and numeric predictors.
+`geosmile run` fits a black box (XGBoost by default), explains it along both branches
+(one Feature player per predictor; one Geo player per spatial unit, either your `--unit-id`
+column or `--groups` k-means groups) and writes:
+
+| File | Content |
+|---|---|
+| `feature_global.csv`, `feature_local.csv` | Feature coefficients, global and per row (keep orientation) |
+| `geosensitivity.csv` | GeoSensitivity per spatial unit (keep orientation), magnitude, rank, mean coordinates |
+| `metrics.json` | Held-out fidelity of both surrogates and the black box's own test error |
+| `maps/` | GeoSensitivity and leading local Feature effects as coordinate maps |
+
+The ATT metrics are switched on with flags: `--seeds 42 7 123` (consistency across seeded
+reruns), `--stability` (boundary hold-out with retraining), `--reference-features a b c` and
+`--reference-units u1 u2` (accuracy against an expert reference), `--budget 500 1000 2000`
+(fidelity across perturbation budgets). `geosmile run --help` lists every option; the same
+functions are available from Python (§5.6) and `python -m geosmile run ...`.
+
+## Results of the three case-study runs
+
+[`results/`](results) holds the primary runs of the three case studies (seed 42,
+N = 4,000 perturbations per branch, M = 10 secondary samples):
+
+| Case | Feature players | Geo players | Files |
+|---|---|---|---|
+| Hull, next-month crime | 30 predictors | 168 LSOAs | `results/hull/` |
+| Seattle, house prices | 8 predictors | 100 k-means groups | `results/seattle/` |
+| Chicago, ride-hailing demand | 9 predictors | 160 k-means groups | `results/chicago/` |
+
+Each folder has `feature_global.csv` and `geosensitivity.csv`; `results/summary.csv` lists the
+held-out surrogate fidelity of every shipped run (all seeds, branches and budgets). The
+complete coefficient, local-effect, stability and consistency outputs are in `paper1/out`
+and `paper1/tables`, and `results/` is rebuilt from them by `paper1/scripts/results_export.py`.
+
+## What is in this repository
+
+1. the `geosmile` package (`src/geosmile`) and the `geosmile` command, laid out like
+   [XWhy](https://github.com/Dependable-Intelligent-Systems-Lab/xwhy);
+2. the three case studies, **Hull** (crime), **Seattle** (house prices) and **Chicago**
+   (ride-hailing demand), with the code that runs, evaluates and maps them;
+3. `paper1/`, the scripts that produce every table and figure input of Paper 1, and
+   `casestudies/`, the maps and plots of the case-study results with their inputs;
+4. `results/`, the shipped results of the runs.
 
 ---
 
@@ -210,12 +255,13 @@ Hull is an independent application with an expert reference. Data locations:
 ## 4. Repository layout
 
 ```
-src/geosmile/        the package (explainer, perturbations, distances, kernels, surrogates, evaluation, plots)
+src/geosmile/        the package (explainer, perturbations, distances, kernels, surrogates, evaluation, plots) and the `geosmile` command (cli.py)
 tests/               unit, integration and XWhy-compatibility tests of the package
 examples/            six runnable examples of the package API
 chicago_seattle/     Seattle and Chicago: data, loaders, black-box models, geo-operator checks, model selection, boundary stability
 hull/                Hull: data, models, evaluation, experiments, figures, dashboard
 paper1/              Paper 1 pipeline (below)
+results/             shipped results of the three case-study runs
 casestudies/         maps and plots of the Hull, Seattle and Chicago results, with their inputs (casestudies/README.md)
 mismatch.md          where the package cannot yet match XWhy's interfaces
 ```

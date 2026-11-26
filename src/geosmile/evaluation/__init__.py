@@ -18,6 +18,7 @@ from geosmile.evaluation.diagnostics import (
     long_rows,
     sparsity_entropy_metrics,
 )
+from geosmile.evaluation.stability import boundary_cluster, boundary_stability
 from geosmile.evaluation.surrogate_benchmark import (
     fit_score,
     score,
@@ -27,6 +28,8 @@ from geosmile.evaluation.surrogate_benchmark import (
 __all__ = [
     "accuracy",
     "att",
+    "boundary_cluster",
+    "boundary_stability",
     "compare_results",
     "consistency",
     "consistency_metrics",

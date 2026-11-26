@@ -29,6 +29,9 @@ dependencies = [
     "matplotlib>=3.9",
 ]
 
+[project.scripts]
+geosmile = "geosmile.cli:main"
+
 [project.optional-dependencies]
 maps = ["geopandas>=1.0", "contextily>=1.6"]
 paper1 = [
@@ -79,6 +82,9 @@ ignore = ["D203", "D213"]
 "src/geosmile/compat.py" = ["N803", "N806"]
 # ``M`` is the number of secondary samples, as in the paper.
 "src/geosmile/explainers/geospatial.py" = ["N803", "N806"]
+# Command-line module and the stability helper: long docstring tables, matrix names X.
+"src/geosmile/cli.py" = ["E501", "D401", "ANN401", "N803"]
+"src/geosmile/evaluation/stability.py" = ["E501", "N806"]
 
 [tool.ruff.format]
 quote-style = "double"
