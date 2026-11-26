@@ -216,7 +216,7 @@ examples/            six runnable examples of the package API
 chicago_seattle/     Seattle and Chicago: data, loaders, black-box models, geo-operator checks, model selection, boundary stability
 hull/                Hull: data, models, evaluation, experiments, figures, dashboard
 paper1/              Paper 1 pipeline (below)
-thesis/              maps and plots of the Chapter 4 (Hull) and Chapter 5 (Seattle, Chicago) results, with their inputs (thesis/README.md)
+casestudies/         maps and plots of the Hull, Seattle and Chicago results, with their inputs (casestudies/README.md)
 mismatch.md          where the package cannot yet match XWhy's interfaces
 ```
 
@@ -294,11 +294,11 @@ coalition budget and tags the output names with `_N<N>`.
 | Hull west-neighbour stability figures | `hull_geo_stability_west.py`, `hull_feature_stability_west.py` |
 | Hull budget sweep | `hull_budget_sweep.py` |
 
-### 5.5 Chapter 4 and 5 maps and plots
+### 5.5 Case-study maps and plots
 
-The Hull figures of Chapter 4 and the Seattle and Chicago figures of Chapter 5, including the
-location-effect comparisons with GeoShapley and TreeSHAP, are indexed with their scripts and
-input tables in [`thesis/README.md`](thesis/README.md).
+The Hull, Seattle and Chicago maps and plots, including the location-effect comparisons with
+GeoShapley and TreeSHAP, are indexed with their scripts and input tables in
+[`casestudies/README.md`](casestudies/README.md).
 
 ### 5.6 Package quick start
 

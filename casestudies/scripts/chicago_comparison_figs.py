@@ -1,11 +1,11 @@
-"""Chapter 5 Chicago figures: fig10 (GeoSensitivity map, 160 groups), fig11 (signed global
+"""Chicago comparison figures: fig10 (GeoSensitivity map, 160 groups), fig11 (signed global
 attributions), fig12 (location effect against GeoSensitivity) and fig18 (location effect
 against the Li 2022 summed-coordinate SHAP effect).
 
 Inputs are the coordinate-included Feature branch, the 160-group Geo branch, the GeoShapley
 values and the TreeSHAP values.
 
-    py -3.13 chapter5_chicago_figs_smile.py
+    py -3.13 chicago_comparison_figs.py
 """
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ G2024 = _tpaths.DATA / "geoshapley"
 V3 = _tpaths.DATA / "units"
 TREESHAP = _tpaths.DATA / "treeshap" / "treeshap_values.csv"
 CITY = "chicago"
-DEST = _tpaths.FIG / "chapter5_chicago_figs_smile"
+DEST = _tpaths.FIG / "chicago_comparison_figs"
 
 
 def load():

@@ -1,7 +1,7 @@
-"""Chapter 5 fig17: Chicago Geo-SMILE (coordinate-excluded branch) against TreeSHAP, spatial
+"""fig17: Chicago Geo-SMILE (coordinate-excluded branch) against TreeSHAP, spatial
 comparison for all nine non-spatial players.
 
-    py -3.13 fig17_chicago_shap_maps_smile.py
+    py -3.13 chicago_treeshap_maps.py
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ from matplotlib.colors import TwoSlopeNorm  # noqa: E402
 FEATCI = _tpaths.DATA / "paper1_out"
 TREESHAP = _tpaths.DATA / "treeshap" / "treeshap_values.csv"
 V3 = _tpaths.DATA / "units"
-DEST = _tpaths.FIG / "fig17_chicago_shap_maps_smile"
+DEST = _tpaths.FIG / "chicago_treeshap_maps"
 import figure_style as fs  # noqa: E402
 
 INK, INK_MUTED = "#12171C", "#57646D"

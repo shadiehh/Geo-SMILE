@@ -1,11 +1,11 @@
-"""Chapter 5 fig19/fig20/fig21: Chicago feature-effect plots, Li (2022) TreeSHAP (A) against
+"""fig19/fig20/fig21: Chicago feature-effect plots, Li (2022) TreeSHAP (A) against
 Geo-SMILE (B).
 
 Per-player panels with a trend line and 95% band, three players per page, grouped as in the
 chapter (trip and built environment, land use and access, sociodemographic). Geo-SMILE
 values are the local coefficients of the coordinate-excluded Feature branch.
 
-    py -3.13 chapter5_chicago_dep_plots_smile.py
+    py -3.13 chicago_dependence_plots.py
 """
 from __future__ import annotations
 
@@ -58,7 +58,7 @@ FEATCI = _tpaths.DATA / "paper1_out"
 V3 = _tpaths.DATA / "units"
 CITY = "chicago"
 TREESHAP = _tpaths.DATA / "treeshap" / "treeshap_values.csv"
-DEST = _tpaths.FIG / "chapter5_chicago_dep_plots_smile"
+DEST = _tpaths.FIG / "chicago_dependence_plots"
 WIDTH_IN = 170 / 25.4
 TEXT_PT = 10.5
 POINT = "#2196F3"

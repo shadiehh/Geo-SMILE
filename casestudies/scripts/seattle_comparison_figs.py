@@ -1,11 +1,11 @@
-"""Chapter 5 Seattle figures: fig5 (GeoSensitivity map), fig6 (signed global attributions
+"""Seattle comparison figures: fig5 (GeoSensitivity map), fig6 (signed global attributions
 and mean local-attribution magnitudes), fig7 (location effect against GeoSensitivity) and
 fig16 (location effect against GeoShapley).
 
 Inputs are the coordinate-included Feature branch, the 100-group Geo branch and the
 GeoShapley values.
 
-    py -3.13 chapter5_seattle_figs_smile.py
+    py -3.13 seattle_comparison_figs.py
 """
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ FEATCI = _tpaths.DATA / "paper1_out"
 CS = _tpaths.DATA / "city_outputs"
 G2024 = _tpaths.DATA / "geoshapley"
 V3 = _tpaths.DATA / "units"
-DEST = _tpaths.FIG / "chapter5_seattle_figs_smile"
+DEST = _tpaths.FIG / "seattle_comparison_figs"
 CITY = "seattle"
 
 

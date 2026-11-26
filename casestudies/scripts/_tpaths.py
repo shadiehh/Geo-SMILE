@@ -1,7 +1,7 @@
-"""Shared locations for the thesis figure scripts.
+"""Shared locations for the case-study figure scripts.
 
 DATA holds the input tables (coefficients, per-unit tables, benchmark values); FIG is where
-the figures are written. Both can be moved with GEOSMILE_THESIS_DATA / GEOSMILE_THESIS_FIG.
+the figures are written. Both can be moved with GEOSMILE_CASE_DATA / GEOSMILE_CASE_FIG.
 Importing this module also puts the package, the shared city modules and the Paper 1 scripts
 on sys.path.
 """
@@ -13,8 +13,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
-DATA = Path(os.environ.get("GEOSMILE_THESIS_DATA", REPO / "thesis" / "data"))
-FIG = Path(os.environ.get("GEOSMILE_THESIS_FIG", REPO / "thesis" / "figures"))
+DATA = Path(os.environ.get("GEOSMILE_CASE_DATA", REPO / "casestudies" / "data"))
+FIG = Path(os.environ.get("GEOSMILE_CASE_FIG", REPO / "casestudies" / "figures"))
 
 for p in (HERE, REPO / "src", REPO / "chicago_seattle", REPO / "paper1" / "scripts",
           REPO / "hull" / "core", REPO / "hull" / "experiments",

@@ -1,25 +1,24 @@
-# Case-study maps and plots (Chapters 4 and 5)
+# Case-study maps and plots
 
-Scripts, inputs and output locations for the maps and plots of the Hull case study
-(Chapter 4) and the Seattle and Chicago case studies (Chapter 5). The Geo-SMILE runs that
-produce the coefficients are in [`../paper1`](../paper1); the figures below read their
-outputs.
+Scripts, inputs and output locations for the maps and plots of the Hull, Seattle and
+Chicago case studies. The Geo-SMILE runs that produce the coefficients are in
+[`../paper1`](../paper1); the figures below read their outputs.
 
 ```bash
 pip install -e ".[paper1]"      # from the repository root
-python thesis/scripts/<script>.py
+python casestudies/scripts/<script>.py
 ```
 
-Figures are written to `thesis/figures/` (`GEOSMILE_THESIS_FIG` moves it); the input
-tables are read from `thesis/data/` (`GEOSMILE_THESIS_DATA` moves it).
+Figures are written to `casestudies/figures/` (`GEOSMILE_CASE_FIG` moves it); the input
+tables are read from `casestudies/data/` (`GEOSMILE_CASE_DATA` moves it).
 
-## Chapter 4 (Hull)
+## Hull
 
-| Figure | Content | Script |
+| Output | Content | Script |
 |---|---|---|
 | 1 | Leading global Feature drivers (signed) | `paper1/scripts/hull_global_feature_bar.py` |
 | 2 | GeoSensitivity map, keep orientation | `paper1/scripts/hull_geo_signed_map.py` |
-| 3 | Local Feature coefficients of the six leading predictors | `thesis/scripts/hull_feature_maps_top6.py` (all 30 predictors: `paper1/scripts/feature_maps.py`) |
+| 3 | Local Feature coefficients of the six leading predictors | `casestudies/scripts/hull_feature_maps_top6.py` (all 30 predictors: `paper1/scripts/feature_maps.py`) |
 | 4 | Expert-highlighted regions and their 58 LSOAs | `hull/figures/plot_random_donor_chapter4_figures.py` |
 | 5 | Top-20 GeoSensitivity LSOAs | `hull/figures/plot_random_donor_chapter4_figures.py` |
 | 6, 7 | Geo top-20 stability under neighbour additions | `hull/figures/plot_random_donor_chapter4_figures.py` |
@@ -30,21 +29,21 @@ Signed and absolute GeoSensitivity maps for all three cities are made by
 `paper1/scripts/geo_signed_maps.py` and `paper1/scripts/geo_magnitude_maps.py`; local
 Feature maps for every predictor of every city by `paper1/scripts/feature_maps.py`.
 
-## Chapter 5 (Seattle and Chicago)
+## Seattle and Chicago
 
-| Figure | Content | Script |
+| Output | Content | Script |
 |---|---|---|
-| 5 | Seattle GeoSensitivity map | `chapter5_seattle_figs_smile.py` |
-| 6 | Seattle signed global attributions, coordinate-included branch | `chapter5_seattle_figs_smile.py` |
-| 7 | Seattle location effect against GeoSensitivity | `chapter5_seattle_figs_smile.py` |
-| 10 | Chicago GeoSensitivity map (160 groups) | `chapter5_chicago_figs_smile.py` |
-| 11 | Chicago signed global attributions, coordinate-included branch | `chapter5_chicago_figs_smile.py` |
-| 12 | Chicago location effect against GeoSensitivity | `chapter5_chicago_figs_smile.py` |
-| 13 | Boundary hold-out maps, Seattle and Chicago | `fig13_boundary_holdout_smile.py` |
-| 16 | Seattle location effect against GeoShapley | `chapter5_seattle_figs_smile.py` |
-| 17 | Chicago Geo-SMILE against TreeSHAP maps | `fig17_chicago_shap_maps_smile.py` |
-| 18 | Chicago location effect against Li (2022) summed-coordinate SHAP | `chapter5_chicago_figs_smile.py` |
-| 19-21 | Chicago feature effects, TreeSHAP against Geo-SMILE | `chapter5_chicago_dep_plots_smile.py` |
+| 5 | Seattle GeoSensitivity map | `seattle_comparison_figs.py` |
+| 6 | Seattle signed global attributions, coordinate-included branch | `seattle_comparison_figs.py` |
+| 7 | Seattle location effect against GeoSensitivity | `seattle_comparison_figs.py` |
+| 10 | Chicago GeoSensitivity map (160 groups) | `chicago_comparison_figs.py` |
+| 11 | Chicago signed global attributions, coordinate-included branch | `chicago_comparison_figs.py` |
+| 12 | Chicago location effect against GeoSensitivity | `chicago_comparison_figs.py` |
+| 13 | Boundary hold-out maps, Seattle and Chicago | `boundary_holdout_maps.py` |
+| 16 | Seattle location effect against GeoShapley | `seattle_comparison_figs.py` |
+| 17 | Chicago Geo-SMILE against TreeSHAP maps | `chicago_treeshap_maps.py` |
+| 18 | Chicago location effect against Li (2022) summed-coordinate SHAP | `chicago_comparison_figs.py` |
+| 19-21 | Chicago feature effects, TreeSHAP against Geo-SMILE | `chicago_dependence_plots.py` |
 
 Beeswarm and per-predictor maps of the coordinate-excluded Feature branch for Seattle and
 Chicago are made by `paper1/scripts/feature_beeswarm.py` and `paper1/scripts/feature_maps.py`.
@@ -59,5 +58,5 @@ Chicago are made by `paper1/scripts/feature_beeswarm.py` and `paper1/scripts/fea
 | `units/<city>/units.csv` | Unit id, KMeans group (and, for Seattle, UTM coordinates) in the row order of the city data | shipped table |
 
 `core_run_coord_included.py` writes into `data/paper1_out/`, so a run at a smaller
-`NBUDGET` replaces the shipped coefficients; set `GEOSMILE_THESIS_DATA` to keep both.
+`NBUDGET` replaces the shipped coefficients; set `GEOSMILE_CASE_DATA` to keep both.
 `vendor/geoshapley_2024.py` is the GeoShapley 0.0.2.2 kernel explainer.

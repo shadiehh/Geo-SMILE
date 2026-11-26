@@ -1,4 +1,4 @@
-"""Chapter 5 fig13: boundary hold-out maps for Seattle and Chicago.
+"""Boundary hold-out maps for Seattle and Chicago.
 
 The held-out cluster of each direction is reconstructed from the coordinates and the recorded
 anchor unit of ``stability_{city}.json`` with ``geosmile_stability.boundary_cluster`` (a pure
@@ -8,7 +8,7 @@ reconstructed anchor matches the recorded one for every direction and aborts oth
 Style: blue-filled held-out cluster on a white backdrop, with a callout box giving the
 direction and the added-back rank.
 
-    py -3.13 fig13_boundary_holdout_smile.py
+    py -3.13 boundary_holdout_maps.py
 """
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ import geosmile_stability as gs  # noqa: E402
 FEATCI = _tpaths.DATA / "paper1_out"
 V3 = _tpaths.DATA / "units"
 DIRS = ("north", "south", "east", "west")
-DEST = _tpaths.FIG / "fig13_boundary_holdout_smile"
+DEST = _tpaths.FIG / "boundary_holdout_maps"
 
 
 def seattle():

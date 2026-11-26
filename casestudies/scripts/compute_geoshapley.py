@@ -1,7 +1,7 @@
-"""GeoShapley values for the Seattle and Chicago comparison (Chapter 5).
+"""GeoShapley values for the Seattle and Chicago comparison.
 
 Explains the same fitted XGBoost model as Geo-SMILE, with the same unit order, using the
-GeoShapley 0.0.2.2 kernel explainer (vendored in ``thesis/vendor``). The model's raw
+GeoShapley 0.0.2.2 kernel explainer (vendored in ``casestudies/vendor``). The model's raw
 prediction is the value function, the background is 100 rows sampled from the training slice
 (seed 42), and the full coalition powerset over the k players plus the joint location player
 is enumerated for every unit.
@@ -14,7 +14,7 @@ and ``geo_intrinsic`` (the location effect).
     py -3.13 compute_geoshapley.py --city chicago
     py -3.13 compute_geoshapley.py --city chicago --limit 20 --out /tmp/gs   # smoke test
 
-Needs ``thesis/data/units/<city>/units.csv`` (unit order) and the city data and
+Needs ``casestudies/data/units/<city>/units.csv`` (unit order) and the city data and
 models in ``chicago_seattle``.
 """
 from __future__ import annotations
