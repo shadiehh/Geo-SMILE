@@ -696,7 +696,7 @@ RESEARCHER_CARD_ADDENDUM = """
 
 output_mode is card_mode: the text fills a short card for a GeoAI Researcher / Model Analyst,
 shown with four stat tiles and two Hull-wide dashboard panels (01, Geo branch: signed
-Geo-SMILE coefficient against the exact single-LSOA W1 shift for all 168 LSOAs; 02, Feature
+Geo-SMILE coefficient against the exact single-LSOA Wasserstein prediction shift for all 168 LSOAs; 02, Feature
 branch: map of the local effect magnitude, |local coefficient|, of the most important feature).
 The card is CITY-WIDE: report the main Hull-wide results of both branches and the
 explanation-quality evaluation. Do not build the narrative around a single
@@ -705,10 +705,11 @@ section 14 "Length and form" and its bolding rule. Every other section, includin
 claims and the self-check, still applies.
 
 Technical language is expected: exact values, test statistics, correlation values, sign
-conventions are allowed. Keep the sign convention exact: the signed Geo coefficient is a
-relative contribution to the coalition W1, not a direction of crime change. Do not discuss
-spatial clustering (Moran's I, LISA) or ATT Faithfulness on this card; the intervention result
-(top 20 against random masking) is intervention impact, not faithfulness.
+conventions are allowed. Keep the sign convention exact: GeoSensitivity is in the keep
+orientation; a positive value means that keeping the LSOA at its observed location raises the
+expected predicted crime count relative to relocation to a random donor, a negative value that
+it lowers it. Do not discuss spatial clustering (Moran's I, LISA) or ATT Faithfulness on this
+card.
 
 No repetition: every figure appears ONCE on the card. The panels already print the figures in
 researcher_diagnostics.shown_on_panels, so neither tiles nor sections cite them; refer to the
@@ -723,16 +724,14 @@ Return ONLY one JSON object with exactly these keys:
   (e.g. "Geo surrogate held-out R2"). Use exactly these four, in this order: Geo surrogate R2,
   Geo top-20 expert-region accuracy, neighbour-addition Jaccard, Geo seed rank Spearman.
 - "section_01": at most 80 words, how the explanation behaves across Hull: Geo branch (panel 01)
-  that the signed ranking tracks the exact shift (value is in panel 01; do not cite it) while
-  the absolute ranking does not, what the sign means, and how skewed the single-LSOA shift
-  distribution is; Feature branch (panel 02) which feature matters most, in how many LSOAs it
-  leads, how its local effect varies across Hull (median against the highest, and where by
-  locality), and the location players' global ranks.
+  that the signed ranking tracks the exact shift (value is in panel 01; do not cite it), what
+  the sign means, and how skewed the single-LSOA shift distribution is; Feature branch
+  (panel 02) which feature matters most, in how many LSOAs it leads, and how its local effect
+  varies across Hull (median against the highest, and where by locality).
 - "section_02": at most 80 words, explanation quality NOT on the tiles: Feature surrogate
-  fidelity, intervention impact (top 20 against random masking, with its p-value), and Feature
-  seed rank Spearman against the Geo branch's; then the limitation that matters most. Do not
-  cite any tile value. Mark at least two key terms here (e.g. the intervention result and the
-  reproducibility contrast).
+  fidelity and Feature seed rank Spearman against the Geo branch's (state whether the two are
+  similar or differ, from the figures); then the limitation that matters most. Do not cite any
+  tile value. Mark at least two key terms here (e.g. surrogate fidelity and reproducibility).
 - "footer": one limitation, at most 15 words, from researcher_diagnostics.limitations; not about
   spatial clustering or LISA.
 
@@ -754,8 +753,7 @@ output_mode is comprehensive_mode: a GeoAI Researcher / Model Analyst asked for 
 technical briefing, shown next to the surrogate check, the LISA map and the seed-consistency
 chart. This section replaces section 14 "Length and form" and its bolding rule. Every other
 section, including prohibited claims and the self-check, still applies. Technical language,
-exact values and test statistics are expected. ATT Faithfulness and intervention impact are
-different measures: never conclude one from the other.
+exact values and test statistics are expected. Do not discuss ATT Faithfulness.
 
 Write FOUR short paragraphs separated by a blank line, with no headers or bullet lists.
 Hard limit: at most 300 words in total; count before answering.
@@ -764,7 +762,7 @@ Hard limit: at most 300 words in total; count before answering.
    the sign convention, and the single-LSOA shift distribution. If an LSOA is selected, place it
    in that distribution.
 2. Feature branch (researcher_diagnostics.feature): the most important feature, where its local
-   effect is strongest and weakest, category shares and the location-player contrast.
+   effect is strongest and weakest, and category shares.
 3. Spatial structure of GeoSensitivity: global Moran's I with its p-value and permutations, and
    the LISA class counts (each a number of LSOAs, not clusters).
 4. Explanation quality (researcher_diagnostics.quality and evaluation), ending with one
@@ -783,15 +781,13 @@ RESEARCHER_ILLUSTRATIVE_NARRATIVE = {
         {"value": "1.0", "label": "Top-20 Jaccard, neighbour additions"},
         {"value": "0.904", "label": "Geo rank Spearman across seeds"},
     ],
-    "section_01": "The [[t:signed coefficient]] tracks the exact shift (panel 01); its absolute value does not "
-                  "([[n:-0.27]]), so the sign marks a relative contribution to the coalition W1. Shifts are "
+    "section_01": "The [[t:signed coefficient]] tracks the exact shift (panel 01); the sign shows whether "
+                  "keeping the location raises or lowers the expected prediction. Shifts are "
                   "skewed: median [[n:0.3]], maximum [[n:8.6]]. In the Feature branch, the "
                   "[[t:six-month crime average]] leads in [[n:144]] LSOAs; its local effect (panel 02) has a "
-                  "median of [[n:3.9]] but reaches [[n:48.5]] in Old Town. Location players rank only "
-                  "[[n:20]] and [[n:23]] of [[n:32]].",
-    "section_02": "Feature surrogate fidelity is [[n:0.983]]. Masking the Geo top 20 shifts predictions "
-                  "[[n:1.27]] more than random sets ([[n:0.001]]), an [[t:intervention impact]]. Feature ranks "
-                  "are [[t:less reproducible]] across seeds ([[n:0.69]]) than Geo ranks. Attributions remain "
+                  "median of [[n:3.9]] but reaches [[n:48.5]] in Old Town.",
+    "section_02": "Feature [[t:surrogate fidelity]] is [[n:0.906]]. Feature ranks are about as "
+                  "[[t:reproducible]] across seeds ([[n:0.915]]) as Geo ranks. Attributions remain "
                   "associational.",
     "footer": "Attributions are associational; local LISA p-values are unadjusted.",
 }
@@ -806,7 +802,6 @@ def researcher_block(d: StakeholderData) -> dict:
     g = d.geo
     mag = d.local.abs()
     pooled = (mag.sum() / float(mag.values.sum())).sort_values(ascending=False)
-    loc_global = pd.read_csv(root / LOCATION_GLOBAL_CSV)
     m = d.metrics
     top_feature = mag.sum().idxmax()
     eff = mag[top_feature]
@@ -843,16 +838,10 @@ def researcher_block(d: StakeholderData) -> dict:
                     str(d.places["locality_label"].get(c, "")) for c in eff.sort_values(ascending=False).index[:4])),
                 "note": "magnitude of the local coefficient; the sign is not interpreted on the card",
             },
-            "location_player_global_ranks": {row["feature"]: int(row["rank"])
-                                             for _, row in loc_global[loc_global["is_location"] == 1].iterrows()},
-            "location_player_rank_of": int(len(loc_global)),
         },
         "quality": {
             "geo_surrogate_r2": round(float(m["fidelity"]["R2"]), 3),
             "expert_region_accuracy_top20": f"{int(top['expert_region'].sum())}/{TOP_K}",
-            "intervention_top20_minus_random_w1": round(float(m["faithfulness"]["top_minus_random"]), 2),
-            "intervention_p": round(float(m["faithfulness"]["empirical_p_top_vs_random"]), 3),
-            "intervention_note": "supplementary intervention impact, not ATT Faithfulness",
             "neighbour_addition_jaccard_mean": round(float(m["stability"]["jaccard_mean"]), 2),
             "geo_seed_rank_spearman": round(float(m["consistency"]["rank_spearman_mean"]), 3),
             "feature_fidelity_and_seed_consistency": "see evaluation (feature_surrogate_test_r2, consistency.feature)",
@@ -1045,8 +1034,9 @@ Return ONLY one JSON object with exactly these keys:
   design produced the explanation (point to panel 02 for count and seed), how many areas each
   perturbation masks, that the expert reference was drawn blind to the outputs, and seed reproducibility of the most
   variable area and of the Feature branch. Do not cite any tile value.
-- "section_02": at most 75 words, limitations requiring review: the sign is not a direction of
-  crime; unadjusted local LISA p-values; the most sensitive area's dominance
+- "section_02": at most 75 words, limitations requiring review: the sign follows the keep
+  orientation (positive: keeping the area's location raises the expected predicted crime count;
+  negative: it lowers it); unadjusted local LISA p-values; the most sensitive area's dominance
   (name it by locality only, never by its rank) as a case for separate model review; that
   GeoSensitivity partly reflects predicted crime level. Do not cite any tile value.
 - "footer": one limitation, at most 15 words.
@@ -1076,8 +1066,8 @@ Hard limit: at most 260 words in total.
 
 1. Provenance: what each branch explains, model, design, perturbations, seeds, the expert
    reference's status and the prompt version.
-2. Robustness: fidelity, neighbour stability, seed consistency for both branches, intervention
-   impact (supplementary). If an LSOA is selected, whether
+2. Robustness: fidelity, neighbour stability and seed consistency for both branches. If an
+   LSOA is selected, whether
    its explanation is unusual or unstable relative to Hull.
 3. Unusual cases, missing evidence and risks of unsupported inference, ending with the
    boundary of appropriate use.
@@ -1093,17 +1083,18 @@ GOVERNANCE_ILLUSTRATIVE_NARRATIVE = {
         {"value": "0.904", "label": "Geo rank Spearman across seeds"},
         {"value": "0.86", "label": "Geo top-fifth Jaccard across seeds"},
         {"value": "2.6x", "label": "Rank-1 to rank-2 GeoSensitivity ratio"},
-        {"value": "0.93", "label": "Geo surrogate fidelity R2"},
+        {"value": "0.903", "label": "Geo surrogate fidelity R2"},
     ],
     "section_01": "GeoSensitivity comes from one XGBoost model under [[t:random-donor location masking]] (panel 02 gives "
                   "the count and seed); each perturbation masks [[n:5]] to [[n:10]] areas. The expert "
                   "reference was [[t:drawn blind]] to the outputs. Old "
-                  "Town varies most across seeds ([[n:3.4%]] of its mean); Feature ranks are [[t:less "
-                  "reproducible]] ([[n:0.69]]).",
-    "section_02": "The coefficient [[t:sign is not a direction]] of crime. The expert view comes from one "
-                  "Local LISA p-values are [[t:unadjusted]] for multiple testing. Old Town dominates the "
-                  "geographic picture and needs [[t:separate model review]], and GeoSensitivity partly "
-                  "reflects predicted crime level.",
+                  "Town varies most across seeds ([[n:3.4%]] of its mean); Feature ranks are [[t:similarly "
+                  "reproducible]] ([[n:0.915]]).",
+    "section_02": "The coefficient [[t:sign follows the keep orientation]]: positive means keeping the "
+                  "area's location raises the expected predicted crime count. Local LISA p-values are "
+                  "[[t:unadjusted]] for multiple testing. Old Town dominates the geographic picture and "
+                  "needs [[t:separate model review]]; the size of GeoSensitivity may vary with predicted "
+                  "crime level.",
     "footer": "Associational explanation; not a basis for decisions about individuals or communities.",
 }
 
@@ -1130,8 +1121,6 @@ def governance_block(d: StakeholderData) -> dict:
             "feature_seed_rank_spearman": "see evaluation.consistency.feature",
             "neighbour_addition_jaccard_mean": round(float(m["stability"]["jaccard_mean"]), 2),
             "geo_surrogate_r2": round(float(m["fidelity"]["R2"]), 3),
-            "intervention_top20_minus_random_w1": round(float(m["faithfulness"]["top_minus_random"]), 2),
-            "intervention_note": "supplementary intervention impact",
         },
         "unusual_cases": {
             "most_variable_area": {"id": c["max_sd_lsoa"], "name": c["max_sd_lsoa_name"],
@@ -1140,9 +1129,9 @@ def governance_block(d: StakeholderData) -> dict:
                                    "sd_pct_of_mean": round(float(c["max_sd_pct_of_mean"]), 1)},
             "rank1_to_rank2_ratio": round(float(g["geo_coefficient"].iloc[0] / g["geo_coefficient"].iloc[1]), 1),
         },
-        "risks": ["The signed coefficient is a relative contribution to the coalition W1, not a direction of crime.",
+        "risks": ["The coefficient sign follows the keep orientation; it is a model-response contrast, not a causal direction of crime.",
                   "Local LISA p-values are unadjusted for multiple testing.",
-                  "Absolute GeoSensitivity grows with predicted crime level, so it partly reflects crime level.",
+                  "The size of GeoSensitivity may vary with the baseline level of predicted crime.",
                   "Census characteristics can act as proxies for protected groups.",
                   "Attributions are associational, not causal."],
         "shown_on_panels": {

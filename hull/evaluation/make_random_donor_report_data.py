@@ -62,7 +62,7 @@ def figures(g4: dict) -> dict:
     reg = pd.read_csv(b.REGIONS_CSV, dtype={"lsoa21cd": str})[["lsoa21cd", "region"]]
     gdf.merge(reg, on="lsoa21cd").dissolve(by="region").boundary.plot(ax=axes[1], color=INK, linewidth=1.3)
     b.save(fig, REP, "geo_map", "Random-donor design: XGBoost on 30 predictors + BNG easting/northing; masking an LSOA "
-           "relocates its rows to the centroids of random other Hull LSOAs (K = 50 draws), all predictors kept. N = 4,000, "
+           "relocates its rows to the centroids of random other Hull LSOAs, all predictors kept. N = 4,000, "
            "seed 42. Top 10 numbered in (a); (b) black outlines = expert regions (map 1). Sequential scales capped at the "
            "98th percentile; the sign is not a direction of change. Not causal effects.")
     figs["geo_map"] = str(REP / "geo_map.png")

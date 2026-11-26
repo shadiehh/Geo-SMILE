@@ -374,10 +374,9 @@ def compact_evaluation(evaluation: dict) -> dict:
             "name": GEO_DESIGN,
             "definition": (
                 "Random-donor design: masking an LSOA moves the coordinates of its rows "
-                "to the centroid of a random other Hull LSOA (K = 50 draws), all other "
-                "inputs kept; response is Wasserstein-1 on the affected LSOA-month "
-                "predictions of the XGBoost model on 30 predictors + easting/northing; "
-                "LSOAs ranked by the signed Geo-SMILE coefficient."
+                "to the centroid of a randomly drawn other Hull LSOA, all other "
+                "inputs kept; the XGBoost model on 30 predictors + easting/northing is "
+                "explained; GeoSensitivity is reported in the keep orientation."
             ),
             "n_perturbations": geo_ad.get("n", GEO_DESIGN_N),
         }

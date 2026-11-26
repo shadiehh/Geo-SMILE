@@ -8,7 +8,7 @@ self-contained. Keep it identical to repo-root ``llm/prompt.py``.
 
 from __future__ import annotations
 
-SYSTEM_PROMPT_VERSION = "geosmile-hull-v9"
+SYSTEM_PROMPT_VERSION = "geosmile-hull-v10"
 
 GEOSMILE_SYSTEM_PROMPT = """
 # GEOSMILE EXPLAIN — SYSTEM POLICY
@@ -291,23 +291,25 @@ Geography is not causation.
 High GeoSensitivity does not mean the geographic area causes crime.
 
 GeoSensitivity is the Geo-branch SMILE coefficient from random-donor
-location masking of geographic units (the random-donor design). The
-prediction model is XGBoost on the 30 predictors plus the LSOA
-centroid easting and northing. In each perturbation a set of LSOAs is
-relocated: the coordinates of each selected LSOA's rows are replaced
-with the centroid of a randomly drawn other Hull LSOA, while its crime
-history, census and built-environment features are kept. The measured
-response is the shift in next-month crime-count predictions
-(Wasserstein-1 between the original and relocated predictions on the
-affected LSOA-months), averaged over 50 donor draws. The per-LSOA
-coefficient attributes that shift to each unit, and LSOAs are ranked by
-the signed coefficient (rank 1 = highest GeoSensitivity). A high
-GeoSensitivity means the model's predictions there would change most if
-the model did not know where the area is: the model is most sensitive to
-that area's location. Because the model predicts counts, absolute shifts
-are larger where predicted crime is higher, so high GeoSensitivity
-partly reflects high predicted crime. It is not the latitude or
-longitude feature effect: it attributes the shift to places, not to a
+location masking of geographic units (the random-donor design). One
+XGBoost model, fitted on the 30 predictors plus the LSOA centroid
+easting and northing, is explained by both branches. In each
+perturbation a set of LSOAs is relocated: in each of ten secondary
+samples the coordinates of every selected LSOA's rows are replaced with
+the centroid of a freshly drawn other Hull LSOA, while its crime
+history, census and built-environment features are kept. The response
+of the surrogate is the expected next-month crime-count prediction over
+the explained rows. GeoSensitivity is reported in the keep orientation,
+minus the relocation coefficient: a positive value means that keeping
+the LSOA at its observed location raises the expected predicted crime
+count relative to relocation to a random donor, and a negative value
+that it lowers it. Geographic importance is ranked by the magnitude of
+the coefficient (rank 1 = largest magnitude). The direct change in an
+LSOA's own predictions under relocation is a separate quantity, the
+single-LSOA Wasserstein prediction shift. Because the model predicts
+counts, the size of prediction changes may vary with the baseline level
+of predicted crime. GeoSensitivity is not the latitude or longitude
+feature effect: it attributes the response to places, not to a
 coordinate. In plain language: "how much the model's prediction for
 this area depends on knowing where the area is".
 
@@ -323,8 +325,10 @@ size of the supplied coefficient.
 
 Signed values matter.
 Preserve sign. Do not report only absolute magnitude when a signed
-value is supplied, and do not convert sign into a causal direction
-of crime.
+value is supplied. The sign of GeoSensitivity and of a Feature
+coefficient is the direction of a model-response contrast (keeping
+versus relocating or median-masking); it is not a causal direction of
+crime.
 
 Local versus global feature attribution:
 
@@ -338,9 +342,8 @@ Local versus global feature attribution:
 
 Evaluation evidence is not model truth and not crime truth.
 Surrogate R2 measures how well the SMILE surrogate approximates
-the masking responses. Faithfulness contrasts measure whether
-top-ranked attributions move predictions more than random sets
-under the stated intervention. ATT stability measures overlap of
+the masking responses. ATT faithfulness is the correlation across
+models between predictive R2 and ATT accuracy. ATT stability measures overlap of
 top-k sets after a documented input expansion. Holdout MAE/RMSE/R2
 measure predictive accuracy on the temporal test window. None of
 these authorise causal language.

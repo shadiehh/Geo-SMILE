@@ -21,8 +21,8 @@ LSOA_NAME = "lsoa21nm"
 
 # Geo branch, random-donor design (Chapter 4): the Geo branch explains XGBoost on the 30
 # predictors + BNG centroid easting/northing; masking an LSOA moves the coordinates of its
-# rows to the centroid of a random other Hull LSOA (K = 50 draws), all other inputs kept.
-# LSOAs are ranked by the SIGNED coefficient. Files written in the dashboard layout by
+# rows to the centroid of a randomly drawn other Hull LSOA, all other inputs kept.
+# GeoSensitivity is in the keep orientation. Files written in the dashboard layout by
 # build_random_donor_dashboard_files.py. The earlier area-data design
 # (outputs/geo_area_data_eval) and coordinates-only design are no longer shown.
 GEO_DESIGN = "random_donor"
