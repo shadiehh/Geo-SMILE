@@ -5,7 +5,7 @@ so that existing, richer PPTX/schematic machinery can be reused for
 CatBoost instead of rebuilt. Same cached cardinal-neighbour LSOAs as the
 existing XGBoost run (eval_by_n_perturb.load_cached_neighbors), but at
 THIS project's current design (Feature N=1,024, Geo N=4,000 -- the old
-compute_att_stability.py module still hardcodes the superseded N=2,000 Geo
+compute_att_stability.py module hardcodes an N=2,000 Geo
 budget and geosmile_hull_twobranch.make_model's XGBoost-only construction,
 neither of which apply here).
 

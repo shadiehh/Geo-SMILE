@@ -14,7 +14,7 @@ that stakeholder use one definition. Pipeline:
 Writes outputs/stakeholder_narratives/<stakeholder>_card_llm.json (prompts, evidence, raw
 output, checks per provider) and <stakeholder>_card_llm_content_<provider>.tex (macros used by
 <stakeholder>_card.tex). An existing JSON is reused so the published text does not change on
-rerun; --force regenerates it after archiving the previous run as
+rerun; --force regenerates it after archiving the existing output as
 <stakeholder>_card_llm_attempt<k>.json.
 """
 

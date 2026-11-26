@@ -1,6 +1,6 @@
-"""Geo accuracy against the expert map v3 (expert map v2 with hand-drawn extensions).
+"""Geo accuracy against the expert map v3 (expert map v2 with three extended regions).
 
-The user extended three regions by hand on a scaled crop of expert map v2 (expert_map_v3.png,
+Three regions are extended on a scaled crop of expert map v2 (expert_map_v3.png,
 1377 x 871): Orchard Park, the City centre / Old Town / Beverley Road corridor, and one region joining
 Preston Road and Greatfield down to the shore. The other regions are unchanged. The crop maps onto the
 v2 image linearly (scale 0.636, offset +107 px in x; fitted on four polygon vertices), so the traced
