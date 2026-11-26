@@ -4,7 +4,12 @@ For each case study:
 
 * ``feature_global.csv``  Feature coefficients (keep orientation) with magnitude and rank
 * ``geosensitivity.csv``  one row per Geo player: GeoSensitivity (keep orientation, minus the
-                          relocation coefficient), its magnitude, rank and the rows it covers
+                          relocation coefficient), its magnitude and rank. Hull: the
+                          random-donor evaluation in ``hull/outputs/geo_random_donor_eval``
+                          (50 donor draws, mean Wasserstein-1 response); Seattle, Chicago: the
+                          ``paper1/out`` runs (ten secondary samples, expected-prediction response)
+* ``geosensitivity_expected_prediction.csv`` (Hull only) the same design as Seattle and Chicago,
+                          from ``paper1/out``
 
 and ``results/summary.csv`` with the held-out surrogate fidelity of every shipped run
 (all seeds, branches and budgets).
@@ -47,6 +52,21 @@ def export_case(case: str, feature_prefix: str, geo_prefix: str) -> None:
     geo.to_csv(dest / "geosensitivity.csv", index=False)
 
 
+def export_hull_geo() -> None:
+    """Hull GeoSensitivity from the random-donor evaluation of the Hull case study."""
+    src = _paths.HULL / "outputs" / "geo_random_donor_eval" / "n_4000" / "geo_coefficients.csv"
+    geo = pd.read_csv(src).rename(columns={"lsoa21cd": "unit", "geo_coefficient": "geosensitivity"})
+    geo = geo[["unit", "geosensitivity"]]
+    geo["abs_geosensitivity"] = geo["geosensitivity"].abs()
+    geo = geo.sort_values("abs_geosensitivity", ascending=False).reset_index(drop=True)
+    geo["rank"] = geo.index + 1
+    dest = DEST / "hull"
+    (dest / "geosensitivity_expected_prediction.csv").write_text(
+        (dest / "geosensitivity.csv").read_text(encoding="utf-8"), encoding="utf-8"
+    )
+    geo.to_csv(dest / "geosensitivity.csv", index=False)
+
+
 def fidelity_rows() -> pd.DataFrame:
     rows = []
     for path in sorted(OUT.glob("*_results.json")):
@@ -72,6 +92,7 @@ def main() -> None:
     DEST.mkdir(exist_ok=True)
     for case, (fp, gp) in CASES.items():
         export_case(case, fp, gp)
+    export_hull_geo()
     table = fidelity_rows()
     table.to_csv(DEST / "summary.csv", index=False)
     print(f"wrote {DEST} ({len(table)} runs)")
