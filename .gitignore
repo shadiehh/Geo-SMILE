@@ -28,3 +28,5 @@ paper1/out/*.npz
 paper1/out/*.pkl
 paper1/figures/
 paper1/logs/
+thesis/figures/
+thesis/data/geoshapley/*/chunks/
