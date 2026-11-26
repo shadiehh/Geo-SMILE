@@ -1090,7 +1090,7 @@ GOVERNANCE_ILLUSTRATIVE_NARRATIVE = {
                   "reference was [[t:drawn blind]] to the outputs. Old "
                   "Town varies most across seeds ([[n:3.4%]] of its mean); Feature ranks are [[t:similarly "
                   "reproducible]] ([[n:0.915]]).",
-    "section_02": "The coefficient [[t:sign follows the keep orientation]]: positive means keeping the "
+    "section_02": "The coefficient sign follows the [[t:keep orientation]]: positive means keeping the "
                   "area's location raises the expected predicted crime count. Local LISA p-values are "
                   "[[t:unadjusted]] for multiple testing. Old Town dominates the geographic picture and "
                   "needs [[t:separate model review]]; the size of GeoSensitivity may vary with predicted "
