@@ -43,7 +43,7 @@ functions are available from Python (§5.6) and `python -m geosmile run ...`.
 ## Results of the three case-study runs
 
 [`results/`](results) holds the primary runs of the three case studies (seed 42,
-N = 4,000 perturbations per branch, M = 10 secondary samples):
+N = 4,000 perturbations per branch):
 
 | Case | Feature players | Geo players | Files |
 |---|---|---|---|
@@ -51,14 +51,10 @@ N = 4,000 perturbations per branch, M = 10 secondary samples):
 | Seattle, house prices | 8 predictors | 100 k-means groups | `results/seattle/` |
 | Chicago, ride-hailing demand | 9 predictors | 160 k-means groups | `results/chicago/` |
 
-Each folder has `feature_global.csv` and `geosensitivity.csv`. For Hull, `geosensitivity.csv`
-is the random-donor evaluation in `hull/outputs/geo_random_donor_eval` (50 donor draws per
-perturbation, mean Wasserstein-1 response); `results/hull/geosensitivity_expected_prediction.csv`
-holds the Hull GeoSensitivity of the same design as Seattle and Chicago (ten secondary samples,
-expected-prediction response; `paper1/out`). `results/summary.csv` lists the
+Each folder has `feature_global.csv` and `geosensitivity.csv`; `results/summary.csv` lists the
 held-out surrogate fidelity of every shipped run (all seeds, branches and budgets). The
 complete coefficient, local-effect, stability and consistency outputs are in `paper1/out`
-and `paper1/tables`, and `results/` is rebuilt from them by `paper1/scripts/results_export.py`.
+and `paper1/tables`; `paper1/scripts/results_export.py` writes `results/`.
 
 ## What is in this repository
 
