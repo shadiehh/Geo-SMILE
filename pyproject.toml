@@ -59,7 +59,7 @@ Repository = "https://github.com/shadiehh/Geo-SMILE"
 
 [tool.uv.build-backend]
 module-name = "geosmile"
-module-root = "src"
+module-root = "."
 
 ################################################################################
 # Ruff (same rule set as XWhy)
@@ -68,8 +68,8 @@ module-root = "src"
 [tool.ruff]
 target-version = "py312"
 line-length = 88
-src = ["src"]
-extend-exclude = ["chicago_seattle", "hull", "tests/regression/reference"]
+src = ["."]
+extend-exclude = ["case_studies", "tests/regression/reference"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "C4", "PERF", "RUF", "N", "ANN", "D", "NPY", "PT"]
@@ -79,12 +79,12 @@ ignore = ["D203", "D213"]
 "tests/**" = ["ANN", "D100", "D103", "N802", "N803", "N806"]
 "examples/**" = ["D100", "D103", "N806", "T201"]
 # Legacy public API keeps its historical upper-case argument name `X`.
-"src/geosmile/compat.py" = ["N803", "N806"]
+"geosmile/compat.py" = ["N803", "N806"]
 # ``M`` is the number of secondary samples, as in the paper.
-"src/geosmile/explainers/geospatial.py" = ["N803", "N806"]
+"geosmile/explainers/geospatial.py" = ["N803", "N806"]
 # Command-line module and the stability helper: long docstring tables, matrix names X.
-"src/geosmile/cli.py" = ["E501", "D401", "ANN401", "N803"]
-"src/geosmile/evaluation/stability.py" = ["E501", "N806"]
+"geosmile/cli.py" = ["E501", "D401", "ANN401", "N803"]
+"geosmile/evaluation/stability.py" = ["E501", "N806"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -99,7 +99,7 @@ docstring-code-format = true
 [tool.mypy]
 strict = true
 ignore_missing_imports = true
-files = ["src/geosmile"]
+files = ["geosmile"]
 
 ################################################################################
 # pytest
@@ -113,5 +113,5 @@ addopts = ["--strict-config", "--strict-markers"]
 markers = ["slow: real-data regression checks (deselect with -m 'not slow')"]
 
 [tool.coverage.run]
-source = ["src/geosmile"]
+source = ["geosmile"]
 branch = true
