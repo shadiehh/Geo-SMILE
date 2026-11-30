@@ -34,7 +34,7 @@ geosmile = "geosmile.cli:main"
 
 [project.optional-dependencies]
 maps = ["geopandas>=1.0", "contextily>=1.6"]
-paper1 = [
+validation = [
     "xgboost>=2.1",
     "shap>=0.46",
     "geopandas>=1.0",

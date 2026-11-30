@@ -16,7 +16,7 @@ REPO = HERE.parents[1]
 DATA = Path(os.environ.get("GEOSMILE_CASE_DATA", REPO / "casestudies" / "data"))
 FIG = Path(os.environ.get("GEOSMILE_CASE_FIG", REPO / "casestudies" / "figures"))
 
-for p in (HERE, REPO / "src", REPO / "chicago_seattle", REPO / "paper1" / "scripts",
+for p in (HERE, REPO / "src", REPO / "chicago_seattle", REPO / "validation_experiments" / "scripts",
           REPO / "hull" / "core", REPO / "hull" / "experiments",
           REPO / "hull" / "evaluation", REPO / "hull" / "figures"):
     if str(p) not in sys.path:
