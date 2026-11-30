@@ -1,3 +1,18 @@
+"""Vendored third-party code: GeoShapleyExplainer.
+
+Source: Li, Z. (2024). "GeoShapley: A Game Theory Approach to Measuring Spatial
+Effects in Machine Learning Models." Annals of the American Association of
+Geographers. Original implementation: https://github.com/Ziqi-Li/geoshapley
+
+This is the upstream `geoshapley` package's explainer, vendored here unmodified
+so the Seattle/Chicago comparative_experiments results (GeoSMILE vs. GeoShapley)
+are reproducible without an extra external dependency. It is not part of the
+Geo-SMILE method and is not covered by this repository's own licence (see
+LICENSE at the repository root, which applies only to the geosmile/ package and
+the case-study driver code) -- check the upstream repository for its current
+licence terms before redistributing this file on its own.
+"""
+
 import numpy as np
 import pandas as pd
 from tqdm.auto import tqdm
