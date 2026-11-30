@@ -17,7 +17,7 @@ effects of location.
 ## Run Geo-SMILE on your own data
 
 ```bash
-pip install -e ".[paper1]"
+pip install -e ".[validation]"
 geosmile run data.csv --target price --coords easting northing --out results/my_run
 ```
 
@@ -53,8 +53,8 @@ N = 4,000 perturbations per branch):
 
 Each folder has `feature_global.csv` and `geosensitivity.csv`; `results/summary.csv` lists the
 held-out surrogate fidelity of every shipped run (all seeds, branches and budgets). The
-complete coefficient, local-effect, stability and consistency outputs are in `paper1/out`
-and `paper1/tables`; `paper1/scripts/results_export.py` writes `results/`.
+complete coefficient, local-effect, stability and consistency outputs are in `validation_experiments/out`
+and `validation_experiments/tables`; `validation_experiments/scripts/results_export.py` writes `results/`.
 
 ## What is in this repository
 
@@ -62,7 +62,7 @@ and `paper1/tables`; `paper1/scripts/results_export.py` writes `results/`.
    [XWhy](https://github.com/Dependable-Intelligent-Systems-Lab/xwhy);
 2. the three case studies, **Hull** (crime), **Seattle** (house prices) and **Chicago**
    (ride-hailing demand), with the code that runs, evaluates and maps them;
-3. `paper1/`, the scripts that produce every table and figure input of Paper 1, and
+3. `validation_experiments/`, the scripts that produce every table and figure input of the paper, and
    `casestudies/`, the maps and plots of the case-study results with their inputs;
 4. `results/`, the shipped results of the runs.
 
@@ -195,7 +195,7 @@ player and the donor distribution.
 | Consistency seeds | 42, 7, 123, 2024, 31415 |
 | Perturbation-budget grid | 1,000 · 2,000 · 3,000 · 4,000 · 5,000 · 7,500 · 10,000 |
 
-The same values are stored machine-readably in [`paper1/config/protocol.json`](paper1/config/protocol.json).
+The same values are stored machine-readably in [`validation_experiments/config/protocol.json`](validation_experiments/config/protocol.json).
 
 ---
 
@@ -260,13 +260,13 @@ tests/               unit, integration and XWhy-compatibility tests of the packa
 examples/            six runnable examples of the package API
 chicago_seattle/     Seattle and Chicago: data, loaders, black-box models, geo-operator checks, model selection, boundary stability
 hull/                Hull: data, models, evaluation, experiments, figures, dashboard
-paper1/              Paper 1 pipeline (below)
+validation_experiments/  Geo-SMILE methodology validation experiments (below)
 results/             shipped results of the three case-study runs
 casestudies/         maps and plots of the Hull, Seattle and Chicago results, with their inputs (casestudies/README.md)
 mismatch.md          where the package cannot yet match XWhy's interfaces
 ```
 
-`paper1/`
+`validation_experiments/`
 
 ```
 config/protocol.json   every design constant of §1.7
@@ -276,9 +276,9 @@ tables/                tables written by the scripts
 requirements.txt       tested environment
 ```
 
-Every script locates the repository from its own position (`paper1/scripts/_paths.py`), so
+Every script locates the repository from its own position (`validation_experiments/scripts/_paths.py`), so
 the scripts can be run from any working directory. Two environment variables redirect
-output: `GEOSMILE_OUT` (default `paper1/out`) and `GEOSMILE_FIG` (default `paper1/figures`).
+output: `GEOSMILE_OUT` (default `validation_experiments/out`) and `GEOSMILE_FIG` (default `validation_experiments/figures`).
 
 ## 5. Running the pipeline
 
@@ -287,8 +287,8 @@ output: `GEOSMILE_OUT` (default `paper1/out`) and `GEOSMILE_FIG` (default `paper
 Python 3.12 or 3.13.
 
 ```bash
-pip install -e ".[paper1,dev]"
-pip install -r paper1/requirements.txt          # exact versions of the tested environment
+pip install -e ".[validation,dev]"
+pip install -r validation_experiments/requirements.txt          # exact versions of the tested environment
 ```
 
 The model-screening script (`chicago_seattle/geosmile_modelselect.py`) additionally needs
@@ -297,7 +297,7 @@ The model-screening script (`chicago_seattle/geosmile_modelselect.py`) additiona
 ### 5.2 Primary runs (both branches, N = 4,000)
 
 ```bash
-cd paper1/scripts
+cd validation_experiments/scripts
 python hull_core_run.py 42                         # Hull
 python core_run.py seattle 42                      # Seattle (100 KMeans groups)
 KGROUPS=160 python core_run.py chicago 42          # Chicago (160 KMeans groups)
@@ -327,7 +327,11 @@ coalition budget and tags the output names with `_N<N>`.
 | Geo operator adequacy, model selection, stability protocol (shared modules) | `chicago_seattle/geo_operator_adequacy.py`, `geosmile_modelselect.py`, `geosmile_stability.py` | `chicago_seattle/outputs/` |
 | Hull screened-model evaluation and expert alignment | `hull/evaluation/*.py`, `hull/experiments/*.py` | `hull/outputs/` |
 
-### 5.4 Maps and figures (written to `paper1/figures/`)
+### 5.4 Maps and figures (written to `validation_experiments/figures/`)
+
+The final, publication-ready versions are kept there too, split by case study
+(`hull/`, `seattle/`, `chicago/`, and `shared/` for figures spanning more than one case
+or the method itself) — see [`validation_experiments/figures/README.md`](validation_experiments/figures/README.md).
 
 | Output | Script |
 |---|---|

@@ -3,7 +3,7 @@
 Geo-SMILE applied to Police.uk street crime in Hull. The unit is the LSOA-month (168
 LSOAs) and the target is next-month total crime. Ten black-box models are screened and the
 explanations are evaluated against an expert reference. The Paper 1 runs, tables and
-figures for Hull are in [`../paper1`](../paper1); this folder holds the data, models and
+figures for Hull are in [`../validation_experiments`](../validation_experiments); this folder holds the data, models and
 the Hull-specific modules those scripts import.
 
 | Branch | Model inputs | Attribution players |

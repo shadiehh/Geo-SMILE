@@ -1,4 +1,4 @@
-"""Repository paths and import locations shared by every Paper 1 script.
+"""Repository paths and import locations shared by every validation-experiment script.
 
 Importing this module has two effects: it puts the repository's code
 directories on ``sys.path`` and it creates the output directories. Nothing is
@@ -7,8 +7,8 @@ two that hold large generated files can be redirected with environment
 variables.
 
     GEOSMILE_OUT   directory for coalition arrays and coefficient files
-                   (default: ``paper1/out``)
-    GEOSMILE_FIG   directory for generated figures (default: ``paper1/figures``)
+                   (default: ``validation_experiments/out``)
+    GEOSMILE_FIG   directory for generated figures (default: ``validation_experiments/figures``)
 """
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parent
-P1 = SCRIPTS.parent                       # paper1/
+P1 = SCRIPTS.parent                       # validation_experiments/
 ROOT = P1.parent                          # repository root
 CITY = ROOT / "chicago_seattle"           # Seattle and Chicago data + shared modules
 HULL = ROOT / "hull"                      # Hull data + modules
