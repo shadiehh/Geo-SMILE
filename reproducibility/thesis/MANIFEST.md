@@ -90,6 +90,13 @@ A plain `grep` for `\label{}` finds both regardless of the `%` — they're liste
 `manifest.csv` for completeness and audit transparency, each marked `DISABLED IN SOURCE`, but
 they are not "reported" figures/tables and don't need a script mapping.
 
+## Environment
+
+Same repository, same pinned environment as the paper — no separate thesis-only dependencies.
+See [`../geosmile_methodology_paper/MANIFEST.md`](../geosmile_methodology_paper/MANIFEST.md)
+and [`requirements-pinned.txt`](../geosmile_methodology_paper/requirements-pinned.txt) for the
+exact Python 3.13 package versions and install steps.
+
 ## Verification method
 
 Same standard as the paper manifest: "verified" means the named script exists, its docstring
