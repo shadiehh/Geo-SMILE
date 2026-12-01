@@ -19,7 +19,6 @@ results/
                             (see results/README.md for why)
 reproducibility/
   geosmile_methodology_paper/  manifest linking every paper figure/table to its code
-  thesis/                   manifest linking every thesis figure/table to its code
 geosmile_vs_geoshapley/     reserved, currently empty: a future consolidated comparison
 examples/                   runnable tutorials against the geosmile package API
 tests/                      all tests: the package's own, plus every case study's
@@ -30,10 +29,9 @@ docs/                       this file, STATUS.md, and method documentation
 ## What's deliberately not here
 
 Dashboard, Streamlit and LLM-narration application code is excluded by design — this is a
-research-methods repository, not an application. It still exists and runs on the `main`
-branch (`hull/dashboard/`, `hull/llm/`, `hull/streamlit_app.py`) for the live, examiner-facing
-deployment, until its independent migration to its own repository is complete; nothing on
-this branch touches `main` or that deployment.
+research-methods repository, not an application. The Hull stakeholder dashboard is a separate
+application built on these published results, maintained independently in
+[`Geo-SMILE-Dashboard-HULL-Crime-prediction`](https://github.com/shadiehh/Geo-SMILE-Dashboard-HULL-Crime-prediction).
 
 ## Why case-study data isn't physically inside `results/`
 
@@ -42,7 +40,7 @@ chicago/seattle-derived `case_studies/_shared/` scripts resolve their own input/
 relative to their own file location, not through a central config — the generated data has
 to stay next to that code, or every one of those scripts breaks. `results/<city>/<category>/`
 documents and links to the real files instead of holding a physical, driftable copy. See
-`results/README.md` for the full explanation, and `docs/STATUS.md` for how this was verified.
+`results/README.md` for the full explanation, and `docs/STATUS.md` for execution status.
 
 ## One canonical implementation
 

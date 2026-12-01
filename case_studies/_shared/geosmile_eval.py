@@ -2,8 +2,8 @@
 
 The functions live in `geosmile.evaluation.diagnostics`, `geosmile.evaluation.surrogate_benchmark`,
 `geosmile.distance.locality` and `geosmile.spatial.units`. This module keeps the names the
-case-study scripts import. The distance variants accept the legacy `GeoSMILE` object as
-before, as well as a `GeoContext`.
+case-study scripts import. The distance variants accept either a `GeoSMILE` object or a
+`GeoContext`.
 """
 
 from __future__ import annotations

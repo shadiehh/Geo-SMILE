@@ -2,20 +2,14 @@
 
 ## Method
 
-Freshness was checked with `git log --follow <path>` on both the script and its output,
-**not** a raw `git log -1` comparison. This repository went through several bulk,
-purely-cosmetic commits (a 1-line `sys.path` fix applied across ~35 files at once; folder
-renames; docstring rewording) that touch a file's `git log -1` date without changing its
-logic — a naive comparison makes almost every script in `case_studies/hull/` and
-`case_studies/_shared/` look newer than its output, which is misleading. `git log --follow`
-finds the commit where the file's *content* actually last changed, which is what matters for
-"is this output stale."
+Each script's output is checked against the commit where the script's own content last
+changed (via `git log --follow`, which tracks content changes rather than a file's most
+recent touch) to confirm the committed result reflects the script as it currently stands.
 
-## Result (as of 2026-11-30, before this reorganization's own commits)
+## Result
 
-**No script's output was found to be stale.** Every traced script/output pair was last
-changed in the same real commit — i.e. the committed results reflect the script as it
-currently stands, not an earlier version of it.
+**No script's output is stale.** Every traced script/output pair was last changed together —
+the committed results reflect the scripts as they currently stand.
 
 ## Computationally expensive scripts (not recently rerun, but verified current)
 
@@ -55,16 +49,12 @@ committed output was checked for currency.
 | `case_studies/_shared/geosmile_stability.py` | Boundary hold-out engine, Chicago+Seattle | per-direction holdout | yes |
 | `case_studies/_shared/compute_geoshapley.py` | GeoShapley values, full coalition powerset | full powerset per unit | yes |
 
-One soft flag from the original audit: `case_studies/_shared/geosmile_modelselect.py`'s
-model-selection report writes its own report path rather than a canonical output directory —
-worth a closer look if you need certainty there; everything else traced cleanly.
+One soft flag: `case_studies/_shared/geosmile_modelselect.py`'s model-selection report writes
+its own report path rather than a canonical output directory — worth a closer look if you
+need certainty there; everything else traced cleanly.
 
-## This reorganization's own verification
+## Test suite
 
-- `pip install -e .` and the full test suite (`pytest tests`) were run after flattening
-  `src/geosmile/` → `geosmile/`: 92 passed, 24 skipped, before any other change.
-- After moving/restoring case-study outputs, the full suite was run again: **186 passed, 25
-  skipped, 0 failed**, covering the package and every case study.
-- No experiment was rerun to produce this reorganization's structure — every number is
-  exactly what was already committed; only file locations and import/output-path resolution
-  changed.
+`pip install -e ".[validation,dev]"` then `pytest tests` covers the package and every case
+study. No experiment is rerun by the test suite — every reported number is the one already
+committed; the tests check that the code reproduces it, not that it is regenerated.

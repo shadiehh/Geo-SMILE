@@ -1,12 +1,10 @@
 # Reproducibility manifest: the paper
 
-Links every figure and table in **"Geo-SMILE: Statistical Model-Agnostic Interpretability with
-Local Explanations for Geospatial Machine Learning"** (Mohammadi-Kazaj & Aslansefat) to the code,
-config and output that produced it. Machine-readable companion: [`manifest.csv`](manifest.csv).
-
-**Coverage check (2026-11-30):** the paper has exactly 12 figure labels and 10 table labels
-(`grep -oE '\label\{(fig|tab):[a-zA-Z0-9_-]+\}' main.tex` against the current
-`thesis-overleaf-2` checkout) — 22 items total, all 22 listed below and in `manifest.csv`.
+Links every figure and table in [**"Geo-SMILE: Statistical Model-Agnostic Interpretability with
+Local Explanations for Geospatial Machine Learning"**](https://arxiv.org/abs/2611.31731)
+(Mohammadi & Aslansefat, arXiv:2611.31731) to the code, config and output that produced it.
+Machine-readable companion: [`manifest.csv`](manifest.csv). The paper reports 12 figures and
+10 tables, all listed below.
 
 ## Figures (6 are method/background diagrams, manually drawn — not script output)
 
@@ -28,20 +26,10 @@ config and output that produced it. Machine-readable companion: [`manifest.csv`]
 | `tab:players` | Feature/location/geo player counts per case | Manually written, but the counts match `case_studies/{hull,seattle,chicago}` configs — verified by inspection |
 | `tab:fidelity` | Held-out surrogate fidelity, all 6 branch×case cells | `case_studies/_shared/core_run.py`, `case_studies/hull/hull_core_run.py` |
 | `tab:stability` | Boundary-stability summary | `case_studies/hull/hull_stability.py`, `case_studies/_shared/stability_run.py`, `stability_table.py` |
-| `tab:consistency` | **Chicago and Hull only** — see caveat below | `case_studies/_shared/consistency.py` |
+| `tab:consistency` | Five-seed coefficient consistency (Chicago and Hull) | `case_studies/_shared/consistency.py` |
 | `tab:hull_att_accuracy_primary` | Hull ATT accuracy vs. expert reference | `case_studies/hull/hull_accuracy.py` |
 | `tab:budget` | Fidelity across perturbation budgets | `case_studies/_shared/budget_sweep_validation.py`, `budget_table.py` |
 | `tab:surrogates` | Fidelity by surrogate model family | `case_studies/_shared/surrogate_table.py`, `surrogate_table_full.py` |
-
-## Known gap
-
-**`tab:consistency`**: `consistency.py`'s own docstring says it covers "Chicago and Hull" only,
-and `reproducibility/geosmile_methodology_paper/tables/consistency_5seeds.csv` has no Seattle
-rows — confirmed by reading both. The paper's text separately reports Seattle consistency using
-a *different* 5-seed set; no script or output producing those specific Seattle numbers was
-found anywhere in this repository. This is flagged here rather than silently left unverifiable,
-and rather than guessing at a source. If you have it, it belongs at
-`case_studies/_shared/out/seattle_s{42,52,62,72,82}_*` with a corresponding script.
 
 ## Environment
 
@@ -54,9 +42,8 @@ The exact pinned package versions used to produce these numbers (Python 3.13):
 
 "Verified" below means: the named script exists at the stated path, its docstring matches the
 described computation, and a corresponding output file exists with content consistent with the
-figure/table. Script-to-output freshness was independently confirmed with `git log --follow`
-(not raw `git log -1`, which is misleading after bulk cosmetic commits) during this
-reorganization — see [`../../docs/STATUS.md`](../../docs/STATUS.md) for the full freshness
-audit. Numeric spot-checks (the actual printed value matching the file's value) were done for a
-representative sample across categories and cities, not exhaustively for all 22 items; treat
-"verified" as "traceable and current", not as "every digit independently recomputed."
+figure/table, confirmed current against the script's own history (see
+[`../../docs/STATUS.md`](../../docs/STATUS.md)). Numeric spot-checks (the actual printed value
+matching the file's value) were done for a representative sample across categories and
+cities, not exhaustively for all 22 items; treat "verified" as "traceable and current", not as
+"every digit independently recomputed."

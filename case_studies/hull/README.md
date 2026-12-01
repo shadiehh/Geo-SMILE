@@ -5,8 +5,7 @@ LSOAs) and the target is next-month total crime. Ten black-box models are screen
 explanations are evaluated against an expert reference. This folder holds the case study's
 data, models and every script that produces a reported Hull number, figure or table — see
 [`../../results/hull/`](../../results/hull) for where each script's output ends up, and
-[`../../reproducibility/`](../../reproducibility) for which figure/table in the paper or the
-thesis each one backs.
+[`../../reproducibility/`](../../reproducibility) for which paper figure/table each one backs.
 
 **Single command to reproduce every Hull experiment:** `bash run_all.sh` (from this folder).
 It is long and computationally expensive (10-model screening, N=4,000 coalitions, 5-seed
@@ -40,13 +39,13 @@ pytest ../../tests/case_studies/hull    # from the repository root: pytest tests
 | `data/` | LSOA 2021 boundaries, Census 2021 cache, static covariates, neighbour covariates |
 | `outputs/` | Result tables and figures written by the scripts above (browsable by analytical category via [`../../results/hull/`](../../results/hull)) |
 | `hull_*.py`, `_paths.py`, `_tpaths.py` | The protocol-driven primary pipeline (core runs, stability, accuracy, budget sweep, maps) — shared with Chicago and Seattle's equivalent scripts in [`../_shared/`](../_shared) |
-
-The Hull stakeholder dashboard (Streamlit app + LLM narration) is intentionally **not** in
-this repository — it is excluded by design (this is a research-methods repository, not an
-application) and lives separately. It still runs from the `main` branch's `hull/dashboard/`
-until its independent migration is complete; nothing here affects that.
 | `Police.uk.zip` | Humberside Police street-crime download (input) |
 | `*.xlsx` | Expert annotations and the expert top-20 reference |
+
+The Hull stakeholder dashboard (Streamlit application) is a separate application built on
+these published results; it is maintained independently in
+[`Geo-SMILE-Dashboard-HULL-Crime-prediction`](https://github.com/shadiehh/Geo-SMILE-Dashboard-HULL-Crime-prediction)
+and is not part of this research repository.
 
 Scripts in the role folders put all the role folders on `sys.path` themselves, so they
 import each other by name. Run them as `python <folder>/<script>.py` from this folder.
@@ -103,6 +102,3 @@ Police.uk data comes from <https://data.police.uk/data/> (Humberside Police, cri
 only). Its coordinates are anonymised, so the pipeline aggregates them to LSOA-month and
 never treats them as exact offence locations. Overall IMD and its crime domain are not
 used, because they leak crime information.
-
-`.env.example` is kept for the (separately maintained) dashboard's LLM API keys; nothing in
-this folder's own pipeline needs it.

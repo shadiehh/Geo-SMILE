@@ -694,7 +694,7 @@ def write_method_md(path: Path, dehghani: dict, stability: dict) -> None:
 1. **Feature (location excluded)** — non-spatial predictors only; global attribution from `feature_global_importance.csv`. Excludes coordinates, lon/lat, centroids, LSOA IDs, and spatial-location variables.
 2. **Geo** — per-LSOA location masking; attribution from `geo_coefficients.csv`.
 
-Feature-A / Feature-B are **not** active evaluation branches (legacy files retained on disk only).
+Feature-A / Feature-B are **not** active evaluation branches (their output files remain on disk for reference only).
 
 ## Expert reference
 

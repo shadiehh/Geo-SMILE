@@ -87,7 +87,7 @@ def resolve_reference_rating(
 
 
 def expert_positive_from_rating(rating: pd.Series) -> pd.Series:
-    """Legacy helper (rating>=4). Primary binary is expert_top10_reference."""
+    """Helper for a rating>=4 binary; the primary binary is expert_top10_reference."""
     return (rating >= 4).astype(int)
 
 
@@ -519,7 +519,7 @@ def topk_agreement(
 ) -> dict[str, Any]:
     """Set-overlap vs expert positives. Prefer expert_top10_reference when provided."""
     if expert_positive is None:
-        # Legacy fallback only; primary path passes expert_top10_reference.
+        # Used only when expert_top10_reference is not supplied.
         y_true = (ratings >= 4).astype(int)
     else:
         y_true = np.asarray(expert_positive, dtype=int)

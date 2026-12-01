@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: If you use this software, please cite the associated paper.
+title: Geo-SMILE
+abstract: >-
+  A model-agnostic framework that explains a fitted geospatial predictor through two
+  complementary perturbation branches: a Feature branch that masks substantive predictors,
+  and a Geo branch that relocates geographic units to random donor locations.
+authors:
+  - name: Shadi Mohammadi Kazaj
+license: MIT
+repository-code: https://github.com/shadiehh/Geo-SMILE
+preferred-citation:
+  type: article
+  title: >-
+    Geo-SMILE: Statistical Model-Agnostic Interpretability with Local Explanations for
+    Geospatial Machine Learning
+  authors:
+    - given-names: Shadieh
+      family-names: Mohammadi
+    - given-names: Koorosh
+      family-names: Aslansefat
+  year: 2026
+  month: 11
+  journal: arXiv
+  doi: 10.48550/arXiv.2611.31731
+  url: https://arxiv.org/abs/2611.31731

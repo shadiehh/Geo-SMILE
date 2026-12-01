@@ -11,19 +11,36 @@ built on SMILE's perturb–predict–distance–weight–fit principle:
 Each branch fits a weighted linear surrogate whose coefficients are the explanation: Feature
 coefficients for the predictors, and **GeoSensitivity** for the geographic players. The two
 branches are reported side by side and are never added — the coefficients describe how the
-fitted model responds to the specified perturbations, not a causal effect of location. The
-method, its evaluation framework and the three case studies are described in full in
+fitted model responds to the specified perturbations, not a causal effect of location.
+
+## Paper
+
+[**Geo-SMILE: Statistical Model-Agnostic Interpretability with Local Explanations for
+Geospatial Machine Learning**](https://arxiv.org/abs/2611.31731) — Shadieh Mohammadi, Koorosh
+Aslansefat. arXiv:2611.31731 [cs.LG], 2026.
+
+A stakeholder-facing dashboard built on the Hull case study is maintained independently at
+[`Geo-SMILE-Dashboard-HULL-Crime-prediction`](https://github.com/shadiehh/Geo-SMILE-Dashboard-HULL-Crime-prediction)
+([live app — TODO: add the deployed Streamlit URL here]).
+
+## Methodological framework
+
+Feature and Geo perturbations, SMILE-style Wasserstein-1 locality weighting, the weighted
+Ridge surrogate and GeoSensitivity's keep-orientation sign, plus the four-property ATT
+evaluation framework (fidelity, stability, consistency, accuracy), are defined precisely in
 [`docs/METHOD.md`](docs/METHOD.md).
 
-This is a research-methods repository: the `geosmile` package, the code and data behind the
-three case studies, and the reproducibility manifests for the accompanying thesis and paper.
-It does not contain application or dashboard code — see
-[`docs/REPO_MAP.md`](docs/REPO_MAP.md).
+## Installation
+
+Python 3.12 or 3.13.
+
+```bash
+pip install -e ".[validation,dev]"
+```
 
 ## Run Geo-SMILE on your own data
 
 ```bash
-pip install -e ".[validation]"
 geosmile run data.csv --target price --coords easting northing --out my_run
 ```
 
@@ -56,51 +73,50 @@ geo = explainer.explain(context, branch="geo")      # GeoSensitivity = -geo.coef
 [`examples/`](examples) for six runnable scripts (`01`–`04` use synthetic data and run in
 seconds; `05` draws maps; `06` is the Chicago case end to end).
 
+## Case studies
+
+| Case | Outcome | Feature players | Geo players | Code | Results |
+|---|---|---|---|---|---|
+| Hull | next-month crime count | 30 predictors | 168 LSOAs | [`case_studies/hull/`](case_studies/hull) | [`results/hull/`](results/hull) |
+| Seattle | log sale price | 8 predictors | 100 k-means groups | [`case_studies/seattle/`](case_studies/seattle) | [`results/seattle/`](results/seattle) |
+| Chicago | log ride-hailing demand | 9 predictors | 160 k-means groups | [`case_studies/chicago/`](case_studies/chicago) | [`results/chicago/`](results/chicago) |
+
+Each case study's `README.md` has its dataset, configuration and exact setup; `run_all.sh`
+reproduces every experiment for that city in one command.
+
+## Execution commands
+
+```bash
+pip install -e ".[validation,dev]"
+bash case_studies/hull/run_all.sh        # or seattle/, chicago/
+pytest tests
+ruff check geosmile tests examples && ruff format --check geosmile tests examples
+mypy
+```
+
+## Results and visualisations
+
+[`results/<city>/`](results) organises each city's outputs by category: predictive
+performance, global feature attribution, local attribution maps for every feature, signed and
+absolute GeoSensitivity maps, evaluation metrics, stability/sensitivity analyses and
+comparative experiments. [`reproducibility/geosmile_methodology_paper/`](reproducibility/geosmile_methodology_paper)
+links every figure and table in the paper to the script, configuration and output that
+produced it, with a verification status; see [`docs/STATUS.md`](docs/STATUS.md) for how
+execution status was checked. [`docs/REPO_MAP.md`](docs/REPO_MAP.md) explains the full
+repository layout.
+
 ## Repository layout
 
 ```
 geosmile/            the canonical method package and the `geosmile` command (see geosmile/cli.py)
-case_studies/        Hull, Chicago, Seattle and their shared driver code — see case_studies/*/README.md
-                      for setup and the single `run_all.sh` that reproduces each city's experiments
-results/             results organised by city and analytical category (results/README.md)
-reproducibility/     manifests linking every paper/thesis figure, table and experiment to its code
+case_studies/        Hull, Chicago, Seattle and their shared driver code
+results/             results organised by city and analytical category
+reproducibility/     manifest linking every paper figure, table and experiment to its code
 geosmile_vs_geoshapley/  reserved for a future consolidated comparison (currently empty)
 examples/            runnable tutorials against the package API
 tests/               every test: the package's own, plus every case study's
 docs/                method write-up, repository map, execution/verification status
 mismatch.md          where the package cannot yet match XWhy's interfaces
-```
-
-## Case studies at a glance
-
-| Case | Feature players | Geo players | Code | Results |
-|---|---|---|---|---|
-| Hull, next-month crime | 30 predictors | 168 LSOAs | [`case_studies/hull/`](case_studies/hull) | [`results/hull/`](results/hull) |
-| Seattle, house prices | 8 predictors | 100 k-means groups | [`case_studies/seattle/`](case_studies/seattle) | [`results/seattle/`](results/seattle) |
-| Chicago, ride-hailing demand | 9 predictors | 160 k-means groups | [`case_studies/chicago/`](case_studies/chicago) | [`results/chicago/`](results/chicago) |
-
-Each case study's `README.md` has its exact setup and run commands, and a single `run_all.sh`
-that reproduces every experiment for that city.
-
-## Reproducibility
-
-[`reproducibility/geosmile_methodology_paper/`](reproducibility/geosmile_methodology_paper)
-and [`reproducibility/thesis/`](reproducibility/thesis) each hold a `MANIFEST.md` and a
-machine-readable `manifest.csv` linking every reported figure, table and experiment to its
-script, config and output file, with a verification status and date. Known gaps (where no
-script producing a specific reported number was found) are flagged there explicitly rather
-than guessed at. See [`docs/STATUS.md`](docs/STATUS.md) for how every computationally
-expensive script's output was checked for being current.
-
-## Install and test
-
-Python 3.12 or 3.13.
-
-```bash
-pip install -e ".[validation,dev]"
-pytest tests
-ruff check geosmile tests examples && ruff format --check geosmile tests examples
-mypy
 ```
 
 ## Package relationship to XWhy
@@ -110,6 +126,23 @@ where the two packages overlap (checked against XWhy's source by `tests/compat`,
 `XWHY_SRC` pointing at an XWhy checkout). The package does not depend on XWhy.
 [`mismatch.md`](mismatch.md) lists every place where Geo-SMILE cannot currently match XWhy and
 what a merge would need.
+
+## Citation
+
+```bibtex
+@misc{mohammadi2026geosmile,
+  title         = {Geo-SMILE: Statistical Model-Agnostic Interpretability with Local
+                   Explanations for Geospatial Machine Learning},
+  author        = {Mohammadi, Shadieh and Aslansefat, Koorosh},
+  year          = {2026},
+  eprint        = {2611.31731},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.LG},
+  url           = {https://arxiv.org/abs/2611.31731}
+}
+```
+
+See [`CITATION.cff`](CITATION.cff) for the machine-readable form.
 
 ## Licence
 

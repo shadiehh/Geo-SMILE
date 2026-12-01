@@ -1,6 +1,6 @@
-"""The original Geo-SMILE API, implemented on the refactored components.
+"""A function-based Geo-SMILE API, equivalent to :class:`~geosmile.explainers.GeoSMILEExplainer`.
 
-Before the refactor Geo-SMILE was a single module, ``geosmile.py``, used as::
+Usage::
 
     from geosmile import GeoSMILE, split_masks, GEO_SEL_FRAC
 
@@ -14,10 +14,9 @@ Before the refactor Geo-SMILE was a single module, ``geosmile.py``, used as::
     )
     result = explainer.explain_feature_branch(n_perturb=4000)
 
-Every public name of that module is re-exported from the package root and
-behaves as before: the case-study pipelines run unchanged, and the regression
-tests check that the numbers are identical. This is a frozen compatibility
-surface; new code should use :class:`~geosmile.explainers.GeoSMILEExplainer`.
+Every name here is re-exported from the package root. The case-study pipelines and the
+regression tests use this interface; new code should use
+:class:`~geosmile.explainers.GeoSMILEExplainer` directly.
 """
 
 from __future__ import annotations

@@ -40,7 +40,7 @@ def main() -> None:
     expert20 = build_expert_top20()
     m.MAP_DIR.mkdir(parents=True, exist_ok=True)
     expert20.to_csv(OUT_CSV, index=False)
-    # Keep legacy filename in sync for older scripts.
+    # Also write under the filename build_feature_geo_evaluation_csv.py expects.
     expert20.rename(columns={"expert_rank": "custom_expert_rank"}).to_csv(LEGACY_CSV, index=False)
 
     print("Expert top-20:")

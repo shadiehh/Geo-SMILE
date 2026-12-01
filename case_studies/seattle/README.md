@@ -32,8 +32,8 @@ that folder's README; `run_all.sh` calls into it.
 - Predictive performance: Stage-1 model screening, held-out fidelity ([`../../results/seattle/predictive_performance/`](../../results/seattle/predictive_performance))
 - Global and local Feature attribution, all 8 predictors ([`global_feature_attribution/`](../../results/seattle/global_feature_attribution), [`local_attribution_maps/`](../../results/seattle/local_attribution_maps))
 - GeoSensitivity, signed and absolute, 100 groups ([`geosensitivity_maps/`](../../results/seattle/geosensitivity_maps))
-- ATT fidelity/stability ([`evaluation_metrics/`](../../results/seattle/evaluation_metrics), [`stability_sensitivity/`](../../results/seattle/stability_sensitivity)) — see the consistency gap noted in `evaluation_metrics/INDEX.md`
+- ATT fidelity/stability/consistency ([`evaluation_metrics/`](../../results/seattle/evaluation_metrics), [`stability_sensitivity/`](../../results/seattle/stability_sensitivity))
 - Comparative experiments: GeoShapley, the coordinate-included design variant, the random-donor operator-adequacy check ([`comparative_experiments/`](../../results/seattle/comparative_experiments))
 
-See [`../../reproducibility/`](../../reproducibility) for exactly which paper/thesis figure
-or table each of these backs.
+See [`../../reproducibility/`](../../reproducibility) for exactly which paper figure or table
+each of these backs.

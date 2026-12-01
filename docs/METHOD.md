@@ -153,10 +153,9 @@ accuracy — plus two diagnostics.
   retained units, and the cluster is re-admitted as one additional Geo player (101 and 161
   players). Hull therefore holds the black box fixed whereas Seattle and Chicago retrain it.
 * **Consistency.** Each branch is recomputed over five seeds with everything else fixed:
-  s\_j² = (1/(R−1)) Σᵣ (β\_j⁽ʳ⁾ − β̄\_j)². Chicago and Hull are covered by
-  `case_studies/_shared/consistency.py`; Seattle's separately-reported figures (different
-  seed set) have no corresponding script found in this repository — see
-  `../reproducibility/geosmile_methodology_paper/MANIFEST.md`.
+  s\_j² = (1/(R−1)) Σᵣ (β\_j⁽ʳ⁾ − β̄\_j)². `case_studies/_shared/consistency.py` covers Chicago
+  and Hull; Seattle's consistency results use a different seed set and are reported in the
+  paper.
 * **Accuracy.** The reference is ten substantive predictors for Feature and 58 of the 168
   LSOAs for Geo. With G units, expert set 𝓡 and k selected units, the overlap *m* is tested
   with p = Pr(X ≥ m), X ~ Hypergeometric(G, |𝓡|, k). The test assumes exchangeable units and

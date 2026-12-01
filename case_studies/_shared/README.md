@@ -22,7 +22,7 @@ numbers for all three cities — see [`../../reproducibility/geosmile_methodolog
 | `geosmile_modelselect.py` | Two-stage model selection: held-out error of the candidate black boxes, then fidelity of the surrogate families on one fixed pool. |
 | `figure_style.py`, `viz_style.py` | Shared palette, Hull-style choropleth drawing, basemaps and footers used by every map. |
 | `core_run.py`, `hull_core_run.py` | The primary protocol run, both branches, any of the three cities |
-| `consistency.py`, `stability_run.py`, `stability_table.py` | Cross-seed consistency and boundary-stability for the paper (consistency covers Chicago and Hull only — see the gap noted in `../../reproducibility/geosmile_methodology_paper/MANIFEST.md`) |
+| `consistency.py`, `stability_run.py`, `stability_table.py` | Cross-seed consistency (Chicago and Hull) and boundary-stability for the paper |
 | `budget_sweep_validation.py`, `budget_table.py`, `surrogate_table*.py`, `kernel_shape_comparison.py` | Perturbation-budget and surrogate-family/kernel-shape ablations |
 | `feature_maps.py`, `feature_beeswarm.py`, `geo_signed_maps.py`, `geo_magnitude_maps.py` | Local Feature maps, the three-city beeswarm, and signed/absolute GeoSensitivity maps |
 | `compute_geoshapley.py`, `core_run_coord_included.py`, `boundary_holdout_maps.py`, `_tpaths.py` | The GeoShapley comparison, the coordinate-included design variant, and the Chapter-5 boundary-hold-out maps (cross-city) |

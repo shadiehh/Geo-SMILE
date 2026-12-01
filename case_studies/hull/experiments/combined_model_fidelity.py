@@ -2,9 +2,9 @@
 
 Everywhere else in this pipeline, Feature and Geo are two SEPARATELY-trained
 models (see geosmile_hull_twobranch.py) -- a deliberate choice, not an oversight:
-the legacy three-branch script (geosmile_hull.py) tried a combined "Feature-B"
-model (features + coordinates for prediction) and found no significant accuracy
-gain on the temporal holdout and measurably worse generalization on a spatial
+a combined "Feature-B" model (features + coordinates for prediction) was
+compared against this design and found no significant accuracy gain on the
+temporal holdout and measurably worse generalization on a spatial
 holdout (coordinates let the model use location as an identifier). See
 outputs/hull_results_interpretation.md.
 
@@ -12,7 +12,7 @@ This module answers a narrower, explicit question instead: given ONE model
 trained on all 32 inputs (30 Feature players + 2 coordinates), how well does
 GeoSMILE explain it along each axis separately? Coordinates are never masked
 during the Feature-branch pass (they condition prediction but are never
-attribution players, exactly matching the legacy Feature-B convention); the 30
+attribution players, matching the Feature-B convention above); the 30
 Feature players are never masked during the Geo-branch pass. Both passes reuse
 the model's own predictions -- there is only ever one underlying model here.
 

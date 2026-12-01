@@ -2,8 +2,8 @@
 
 Geo-SMILE applied to Li (2022)'s Chicago ride-hailing tract panel: 795 census tracts, target
 `log_trip_demand = log1p(TripCount)`. One geo player per 160-group KMeans clustering of the
-tracts (not one per tract — see `tab:design` in the paper/thesis for why). 9 non-spatial
-predictors plus the projected centroid coordinates.
+tracts (not one per tract — see `tab:design` in the paper for why). 9 non-spatial predictors
+plus the projected centroid coordinates.
 
 **Single command to reproduce every Chicago experiment:** `bash run_all.sh` (from this
 folder). See [`run_all.sh`](run_all.sh) for the full, commented step list.
@@ -40,5 +40,5 @@ Seattle in [`../_shared/`](../_shared), not duplicated here; `run_all.sh` calls 
 - ATT fidelity/stability/consistency ([`evaluation_metrics/`](../../results/chicago/evaluation_metrics), [`stability_sensitivity/`](../../results/chicago/stability_sensitivity))
 - Comparative experiments: GeoShapley, TreeSHAP, the coordinate-included design variant, the random-donor operator-adequacy check ([`comparative_experiments/`](../../results/chicago/comparative_experiments))
 
-See [`../../reproducibility/`](../../reproducibility) for exactly which paper/thesis figure
-or table each of these backs.
+See [`../../reproducibility/`](../../reproducibility) for exactly which paper figure or table
+each of these backs.
