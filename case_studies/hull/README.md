@@ -2,9 +2,16 @@
 
 Geo-SMILE applied to Police.uk street crime in Hull. The unit is the LSOA-month (168
 LSOAs) and the target is next-month total crime. Ten black-box models are screened and the
-explanations are evaluated against an expert reference. The Paper 1 runs, tables and
-figures for Hull are in [`../validation_experiments`](../validation_experiments); this folder holds the data, models and
-the Hull-specific modules those scripts import.
+explanations are evaluated against an expert reference. This folder holds the case study's
+data, models and every script that produces a reported Hull number, figure or table — see
+[`../../results/hull/`](../../results/hull) for where each script's output ends up, and
+[`../../reproducibility/`](../../reproducibility) for which figure/table in the paper or the
+thesis each one backs.
+
+**Single command to reproduce every Hull experiment:** `bash run_all.sh` (from this folder).
+It is long and computationally expensive (10-model screening, N=4,000 coalitions, 5-seed
+consistency, directional stability) — see [`run_all.sh`](run_all.sh) for the full, commented
+step list if you only want to rerun part of it.
 
 | Branch | Model inputs | Attribution players |
 |---|---|---|
@@ -17,11 +24,10 @@ the Hull-specific modules those scripts import.
 ## Setup
 
 ```bash
+pip install -e "../..[validation]"      # from this folder; installs the geosmile package + Hull's extra deps
 pip install -r requirements.txt
-pytest tests          # run from this folder
+pytest ../../tests/case_studies/hull    # from the repository root: pytest tests/case_studies/hull
 ```
-
-The suite has 157 tests.
 
 ## Layout
 
@@ -31,9 +37,14 @@ The suite has 157 tests.
 | `experiments/` | Perturbation-count sweep (`eval_by_n_perturb.py`), per-model runs (`eval_by_model.py`), surrogate and response-metric comparisons, location ablations, coordinate-design and random-donor checks (`geo_random_donor_eval.py` builds the Hull context used by the Paper 1 scripts), bootstrap analyses |
 | `evaluation/` | The five ATT metrics for all models (`verify_metrics_all_models.py`), accuracy sweep, ATT faithfulness (`faithfulness_accuracy_r2.py`), stability (`compute_att_stability.py`), expert-region accuracy, summary tables |
 | `figures/` | Maps, panels, stability schematics and report assembly |
-| `dashboard/`, `llm/`, `streamlit_app.py` | Stakeholder dashboard (`streamlit run streamlit_app.py`) |
 | `data/` | LSOA 2021 boundaries, Census 2021 cache, static covariates, neighbour covariates |
-| `outputs/` | Result tables and figures written by the scripts above |
+| `outputs/` | Result tables and figures written by the scripts above (browsable by analytical category via [`../../results/hull/`](../../results/hull)) |
+| `hull_*.py`, `_paths.py`, `_tpaths.py` | The protocol-driven primary pipeline (core runs, stability, accuracy, budget sweep, maps) — shared with Chicago and Seattle's equivalent scripts in [`../_shared/`](../_shared) |
+
+The Hull stakeholder dashboard (Streamlit app + LLM narration) is intentionally **not** in
+this repository — it is excluded by design (this is a research-methods repository, not an
+application) and lives separately. It still runs from the `main` branch's `hull/dashboard/`
+until its independent migration is complete; nothing here affects that.
 | `Police.uk.zip` | Humberside Police street-crime download (input) |
 | `*.xlsx` | Expert annotations and the expert top-20 reference |
 
@@ -80,8 +91,11 @@ python experiments/geo_random_donor_ksweep.py          # donor count K in {5, 10
 python experiments/hull_aligned_design_eval.py         # Feature branch and predictive models
 python experiments/geo_random_donor_eval.py            # random-donor Geo branch, N sweep 1,000-10,000
 python experiments/hull_per_player_response.py
-python figures/build_random_donor_dashboard_files.py   # files the dashboard reads
 ```
+
+This is also the design `geosmile`'s Geo branch implements generically for any dataset
+(`geosmile run ... --groups <k>`): relocate a selected player's rows to a randomly drawn
+donor, same as here.
 
 ## Data
 
@@ -90,5 +104,5 @@ only). Its coordinates are anonymised, so the pipeline aggregates them to LSOA-m
 never treats them as exact offence locations. Overall IMD and its crime domain are not
 used, because they leak crime information.
 
-For the dashboard's LLM explanations, copy `.env.example` to `.env` and add
-`OPENAI_API_KEY` / `ANTHROPIC_API_KEY`. `.env` is git-ignored.
+`.env.example` is kept for the (separately maintained) dashboard's LLM API keys; nothing in
+this folder's own pipeline needs it.
