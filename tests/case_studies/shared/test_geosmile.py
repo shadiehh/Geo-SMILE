@@ -17,8 +17,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+REPO_ROOT = Path(__file__).resolve().parents[3]  # tests/case_studies/shared/test_geosmile.py -> root
+SHARED = REPO_ROOT / "case_studies" / "_shared"
+sys.path.insert(0, str(SHARED))
 
 import city_data  # noqa: E402
 import geosmile as gs  # noqa: E402
@@ -315,14 +316,14 @@ def test_boundary_cluster_is_the_edge_unit_and_its_nearest_neighbours():
 def test_figure_style_does_not_shadow_the_core_module():
     """figure_style adds the parent folder to sys.path for viz_style; a stray geosmile.py
     there must not replace the core. The core is now the installed `geosmile` package
-    (src/geosmile), and geosmile_eval is this folder's re-export of its evaluation suite."""
+    (repository-root geosmile/), and geosmile_eval is this folder's re-export of its evaluation suite."""
     import figure_style  # noqa: F401  (import for its side effect on sys.path)
     import importlib
 
     core = importlib.import_module("geosmile")
     assert Path(core.__file__).name == "__init__.py" and Path(core.__file__).parent.name == "geosmile"
     assert hasattr(core, "GeoSMILEExplainer") and hasattr(core, "GeoSMILE")
-    assert Path(importlib.import_module("geosmile_eval").__file__).parent == ROOT
+    assert Path(importlib.import_module("geosmile_eval").__file__).parent == SHARED
 
 
 def test_unimportant_anchor_scores_the_cluster_not_the_anchor():

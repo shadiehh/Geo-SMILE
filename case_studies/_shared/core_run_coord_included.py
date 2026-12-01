@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np, pandas as pd
 from scipy.stats import wasserstein_distance
 import _tpaths  # noqa: F401  (sys.path: package, city modules, validation_experiments scripts)
-R = _tpaths.REPO / "validation_experiments"; OUT = _tpaths.DATA / "paper1_out"
+R = _tpaths.CS / "_shared"; OUT = _tpaths.DATA / "paper1_out"
 import geo_operator_adequacy as ga  # noqa
 import per_player_response as ppr  # noqa
 from geosmile_variants import batched_local_coefficients  # noqa

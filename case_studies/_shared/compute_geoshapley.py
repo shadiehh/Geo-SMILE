@@ -15,7 +15,7 @@ and ``geo_intrinsic`` (the location effect).
     py -3.13 compute_geoshapley.py --city chicago --limit 20 --out /tmp/gs   # smoke test
 
 Needs ``casestudies/data/units/<city>/units.csv`` (unit order) and the city data and
-models in ``chicago_seattle``.
+models in ``case_studies/_shared``.
 """
 from __future__ import annotations
 

@@ -11,7 +11,7 @@ import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt, matplotlib.colors as mc, numpy as np, pandas as pd
 import figure_style as fs
 from city_data import load_city
-R = str(_tpaths.REPO / "validation_experiments"); cm = fs.HULL_DIVERGING
+R = str(_tpaths.CS / "_shared"); cm = fs.HULL_DIVERGING
 lab = lambda p: fs.PLAYER_LABELS.get(p, p.replace("_", " "))
 def top(city, k):
     g = pd.read_csv(f"{R}/out/{city}_s42_feature_coef_global.csv", index_col=0)["coef"]; return list(g.abs().sort_values(ascending=False).index[:k])

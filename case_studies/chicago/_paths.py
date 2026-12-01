@@ -6,19 +6,22 @@ machine specific; every location is derived from this file's position, so
 the same module works whether it's imported from ``case_studies/_shared/``,
 ``case_studies/hull/``, ``case_studies/chicago/`` or ``case_studies/seattle/``
 (each has an identical copy, so every script can be run standalone without a
-PYTHONPATH). The two directories that hold large generated files can be
-redirected with environment variables.
-
-Fresh runs never write into the curated, published results under
-``results/<city>/`` -- they write into ``case_studies/_shared/
-_regenerated_outputs/`` instead, so re-running a script can never silently
-overwrite a published number. Compare the two if you want to check
-reproducibility.
+PYTHONPATH).
 
     GEOSMILE_OUT   directory for coalition arrays and coefficient files
-                   (default: ``case_studies/_shared/_regenerated_outputs/out``)
+                   (default: ``case_studies/_shared/out``)
     GEOSMILE_FIG   directory for generated figures
-                   (default: ``case_studies/_shared/_regenerated_outputs/figures``)
+                   (default: ``case_studies/_shared/figures``)
+
+P1, OUT, FIG, TABLES, CONFIG, PROTOCOL, LOGS, HULL and CITY are kept as named
+attributes (not just derived inline) because many scripts reference them by
+name. HULL and CITY are code+data locations (case_studies/hull,
+case_studies/_shared); the curated, published figures and tables that went
+into the paper live separately, under
+reproducibility/geosmile_methodology_paper/ -- P1/OUT/FIG/TABLES is where a
+script run writes when you re-run it, which is the same place the currently
+committed out/figures/tables already are, so a fresh run's diff against git
+is exactly what changed.
 """
 from __future__ import annotations
 
@@ -27,15 +30,18 @@ import sys
 from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parent
-ROOT = SCRIPTS.parent.parent               # repository root (case_studies/<x>/_paths.py -> root)
+ROOT = SCRIPTS.parent.parent                # repository root (case_studies/<x>/_paths.py -> root)
 CS = ROOT / "case_studies"
 
-REGEN = CS / "_shared" / "_regenerated_outputs"
-OUT = Path(os.environ.get("GEOSMILE_OUT", REGEN / "out"))
-FIG = Path(os.environ.get("GEOSMILE_FIG", REGEN / "figures"))
-TABLES = REGEN / "tables"
-LOGS = REGEN / "logs"
-CONFIG = CS / "_shared" / "config"
+HULL = CS / "hull"
+CITY = CS / "_shared"                       # Seattle and Chicago shared data + modules
+P1 = CS / "_shared"                         # where out/figures/tables/config/logs live
+
+OUT = Path(os.environ.get("GEOSMILE_OUT", P1 / "out"))
+FIG = Path(os.environ.get("GEOSMILE_FIG", P1 / "figures"))
+TABLES = P1 / "tables"
+LOGS = P1 / "logs"
+CONFIG = P1 / "config"
 PROTOCOL = CONFIG / "protocol.json"
 
 for _d in (OUT, FIG, TABLES, LOGS):

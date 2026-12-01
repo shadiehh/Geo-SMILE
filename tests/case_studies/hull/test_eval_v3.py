@@ -33,7 +33,7 @@ from hull_expert_topk import (
     set_overlap_metrics,
 )
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[3] / "case_studies" / "hull"  # repo root -> case_studies/hull
 OUT = ROOT / "outputs"
 PANEL = OUT / "hull_lsoa_month_panel_with_covariates.csv"
 

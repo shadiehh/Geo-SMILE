@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
+
+OUT = Path(__file__).resolve().parents[3] / "case_studies" / "hull" / "outputs"
 
 from geosmile_hull_feature_with_location import (
     LOCATION_PLAYERS,
@@ -22,7 +26,7 @@ def test_bng_to_lonlat_hull_is_sensible():
 
 
 def test_choose_players_adds_lon_lat_to_thirty():
-    panel = pd.read_csv("outputs/hull_lsoa_month_panel_with_covariates.csv", nrows=200)
+    panel = pd.read_csv(str(OUT / "hull_lsoa_month_panel_with_covariates.csv"), nrows=200)
     panel = add_lonlat(panel)
     base = choose_feature_players(panel.drop(columns=list(LOCATION_PLAYERS)))
     players = choose_feature_players_with_location(panel)
@@ -37,7 +41,7 @@ def test_choose_players_adds_lon_lat_to_thirty():
 
 
 def test_published_feature_still_forbids_location():
-    panel = pd.read_csv("outputs/hull_lsoa_month_panel_with_covariates.csv", nrows=50)
+    panel = pd.read_csv(str(OUT / "hull_lsoa_month_panel_with_covariates.csv"), nrows=50)
     panel = add_lonlat(panel)
     try:
         choose_feature_players(panel)
@@ -69,7 +73,7 @@ def test_local_tables_one_row_per_lsoa():
 
 
 def test_existing_local_csv_covers_all_hull_lsoas():
-    path = "outputs/feature_with_location/feature_with_location_local_coefficients.csv"
+    path = str(OUT / "feature_with_location" / "feature_with_location_local_coefficients.csv")
     local = pd.read_csv(path)
     assert local["lsoa21cd"].is_unique
     assert len(local) == 168
