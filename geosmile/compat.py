@@ -1,4 +1,6 @@
-"""A function-based Geo-SMILE API, equivalent to :class:`~geosmile.explainers.GeoSMILEExplainer`.
+"""A function-based Geo-SMILE API, equivalent to :class:`GeoSMILEExplainer`.
+
+New code should use :class:`~geosmile.explainers.GeoSMILEExplainer` directly.
 
 Usage::
 

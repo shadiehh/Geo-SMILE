@@ -13,8 +13,8 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -e ".[dev]"
-      - run: ruff check src tests examples
-      - run: ruff format --check src tests examples
+      - run: ruff check geosmile tests examples
+      - run: ruff format --check geosmile tests examples
       - run: mypy
 
   tests:
