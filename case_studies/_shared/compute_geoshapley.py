@@ -1,7 +1,7 @@
 """GeoShapley values for the Seattle and Chicago comparison.
 
 Explains the same fitted XGBoost model as Geo-SMILE, with the same unit order, using the
-GeoShapley 0.0.2.2 kernel explainer (vendored in ``casestudies/vendor``). The model's raw
+GeoShapley 0.0.2.2 kernel explainer (vendored in ``case_studies/_shared/vendor``). The model's raw
 prediction is the value function, the background is 100 rows sampled from the training slice
 (seed 42), and the full coalition powerset over the k players plus the joint location player
 is enumerated for every unit.
@@ -14,7 +14,7 @@ and ``geo_intrinsic`` (the location effect).
     py -3.13 compute_geoshapley.py --city chicago
     py -3.13 compute_geoshapley.py --city chicago --limit 20 --out /tmp/gs   # smoke test
 
-Needs ``casestudies/data/units/<city>/units.csv`` (unit order) and the city data and
+Needs ``case_studies/<city>/data/units.csv`` (unit order) and the city data and
 models in ``case_studies/_shared``.
 """
 from __future__ import annotations
@@ -32,8 +32,8 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
-VENDOR = ROOT / "vendor" / "geoshapley_2024.py"
-UNITS = _tpaths.DATA / "units"
+VENDOR = ROOT / "_shared" / "vendor" / "geoshapley_2024.py"
+UNITS = ROOT  # case_studies/<city>/data/units.csv
 SEED = 42
 N_BACKGROUND = 100
 CHUNK = {"chicago": 200, "seattle": 500}
@@ -65,7 +65,7 @@ def setup_city(city: str) -> dict:
     cols = list(data.players) + list(data.spatial_columns)  # coordinates last
     model = fit_black_box("xgboost", data.X, data.y, SEED)
     X_fit = black_box_splits(data.X, data.y, SEED)[0]
-    units = pd.read_csv(UNITS / city / "units.csv", dtype={"unit_id": str})
+    units = pd.read_csv(UNITS / city / "data" / "units.csv", dtype={"unit_id": str})
     X_gs = data.X[cols].reset_index(drop=True)
     if len(units) != len(X_gs):
         raise RuntimeError(f"{len(units)} unit ids for {len(X_gs)} rows")

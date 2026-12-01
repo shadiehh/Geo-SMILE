@@ -1,5 +1,5 @@
 """Coordinate-included Feature branch (for the GeoShapley and TreeSHAP comparisons)
-(validation_experiments/config/protocol.json). Adds a single joint "location" player spanning both coordinate
+(case_studies/_shared/config/protocol.json). Adds a single joint "location" player spanning both coordinate
 columns, masked/jittered on the same terms as every other Feature player (no column is
 held fixed), reusing core_run.py's exact fitting/evaluation machinery.
 
@@ -11,7 +11,7 @@ import sys, json, time, hashlib
 from pathlib import Path
 import numpy as np, pandas as pd
 from scipy.stats import wasserstein_distance
-import _tpaths  # noqa: F401  (sys.path: package, city modules, validation_experiments scripts)
+import _tpaths  # noqa: F401  (sys.path: package, city modules, case_studies/_shared scripts)
 R = _tpaths.CS / "_shared"; OUT = _tpaths.DATA / "paper1_out"
 import geo_operator_adequacy as ga  # noqa
 import per_player_response as ppr  # noqa
