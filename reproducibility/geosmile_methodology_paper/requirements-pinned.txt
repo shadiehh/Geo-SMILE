@@ -1,5 +1,6 @@
-# Environment used for the Paper 1 scripts (Python 3.13). Install from the repository root:
-#   pip install -e ".[paper1]"      then      pip install -r paper1/requirements.txt
+# Exact environment used to produce this paper's published numbers (Python 3.13).
+# Install from the repository root:
+#   pip install -e ".[validation]"   then   pip install -r reproducibility/geosmile_methodology_paper/requirements-pinned.txt
 numpy==2.2.2
 pandas==3.0.5
 scipy==1.15.1
