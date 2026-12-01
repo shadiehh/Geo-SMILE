@@ -37,7 +37,7 @@ GEO_N = 168
 
 
 def ceil_pct_k(n: int, pct: float = 0.10) -> int:
-    """Legacy helper for nDCG@10%/20%; not used for primary expert sets."""
+    """Helper for the nDCG@10%/20% diagnostics; not used for primary expert sets."""
     return int(math.ceil(n * pct)) if n else 0
 
 
