@@ -1,6 +1,6 @@
 """Realistic end-to-end run: Chicago ride-hailing demand, 795 census tracts.
 
-Data: Li (2022), ``chicago_seattle/data/chicago_tnp_cached.geojson``. One geo
+Data: Li (2022), ``case_studies/chicago/data/chicago_tnp_cached.geojson``. One geo
 player per tract (tracts are already an areal partition). The published run
 uses XGBoost and 4,000 perturbations; defaults here are smaller so the example
 finishes in a few minutes. The geo branch has 795 players, so its fidelity needs
@@ -29,7 +29,9 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = Path(__file__).parent / "output"
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 600
 
-tracts = gpd.read_file(ROOT / "chicago_seattle" / "data" / "chicago_tnp_cached.geojson")
+tracts = gpd.read_file(
+    ROOT / "case_studies" / "chicago" / "data" / "chicago_tnp_cached.geojson"
+)
 # The file is labelled EPSG:4326 but holds Illinois State Plane feet (EPSG:3435);
 # fix the label, then project to UTM 16N metres like the published pipeline.
 tracts = tracts.set_crs("EPSG:3435", allow_override=True).to_crs("EPSG:32616")

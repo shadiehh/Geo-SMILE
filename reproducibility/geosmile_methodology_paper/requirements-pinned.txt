@@ -1,0 +1,20 @@
+# Exact environment used to produce this paper's published numbers (Python 3.13).
+# Install from the repository root:
+#   pip install -e ".[validation]"   then   pip install -r reproducibility/geosmile_methodology_paper/requirements-pinned.txt
+numpy==2.2.2
+pandas==3.0.5
+scipy==1.15.1
+scikit-learn==1.6.1
+xgboost==3.3.0
+matplotlib==3.10.3
+geopandas==1.1.4
+contextily==1.7.1
+shapely==2.1.2
+pyproj==3.7.2
+pydantic==2.13.4
+shap==0.52.0
+requests==2.34.2
+pillow==12.2.0
+lightgbm==4.7.0
+catboost==1.2.10
+pytest==9.1.1
