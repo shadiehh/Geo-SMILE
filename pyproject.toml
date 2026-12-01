@@ -47,6 +47,11 @@ validation = [
     "catboost>=1.2",
     "libpysal>=4.10",
     "esda>=2.5",
+    # esda's Moran_Local conditional-permutation test only matches its documented,
+    # intended behaviour through this numba-accelerated path; its pure-Python
+    # fallback (silently used when numba is absent) draws a materially different
+    # permutation sequence for the same seed, so numba is required, not optional.
+    "numba>=0.60",
 ]
 screening = ["tensorflow>=2.16", "statsmodels>=0.14"]
 dev = ["pytest>=8.0", "pytest-cov>=5.0", "ruff>=0.6", "mypy>=1.10", "pandas-stubs"]

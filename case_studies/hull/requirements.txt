@@ -17,3 +17,4 @@ pytest>=8.0
 folium>=0.15
 libpysal>=4.10
 esda>=2.5
+numba>=0.60
