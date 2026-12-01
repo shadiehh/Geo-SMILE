@@ -596,15 +596,15 @@ Low (XWhy); High (reproducing Hull numbers through the package)
 
 ### Geo-SMILE behavior
 City loading, model selection, ATT stability by boundary hold-out
-(`geosmile_stability.py`) and the thesis figures remain in `chicago_seattle/` and
-import the package. The pipeline still calls two private helpers,
+(`geosmile_stability.py`) and the case-study figures remain in `case_studies/_shared/`
+and import the package. The pipeline still calls two private helpers,
 `GeoSMILE._geo_players()` and `geosmile_eval._unit_scale`, which are kept for it.
 
 ### XWhy behavior
 XWhy keeps dataset-specific code in `examples/` and `datasets/`.
 
 ### Why they do not align
-These scripts are research pipelines with fixed paths and thesis-specific output
+These scripts are research pipelines with fixed paths and case-study-specific output
 names.
 
 ### Current solution

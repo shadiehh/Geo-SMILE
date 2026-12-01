@@ -9,5 +9,5 @@ in `../predictive_performance/INDEX.md`.
 | `seattle_typejitter_full_coef.csv` / `_typepreserving_coef.csv` | Categorical-jitter robustness check (does zeroing secondary jitter on binary/ordinal predictors change the coefficients) | `case_studies/seattle/seattle_type_preserving_jitter.py` |
 
 Local-coefficient maps (one per predictor) are drawn by `case_studies/_shared/feature_maps.py`,
-writing into `case_studies/_shared/figures/` when run. The thesis's Chapter 5 location-effect
-maps come from `case_studies/seattle/seattle_comparison_figs.py`.
+writing into `case_studies/_shared/figures/` when run. The location-effect maps come from
+`case_studies/seattle/seattle_comparison_figs.py`.

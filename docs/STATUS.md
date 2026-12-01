@@ -14,8 +14,8 @@ the committed results reflect the scripts as they currently stand.
 ## Computationally expensive scripts (not recently rerun, but verified current)
 
 These are expensive by design (large N, 5+ seeds, sweeps over many values, or 10-model
-retraining loops) and have not been rerun during this reorganization — only their existing,
-committed output was checked for currency.
+retraining loops) and have not been rerun recently — only their existing, committed output
+was checked for currency.
 
 | Script | What it computes | Expense | Verified current |
 |---|---|---|---|
@@ -49,9 +49,12 @@ committed output was checked for currency.
 | `case_studies/_shared/geosmile_stability.py` | Boundary hold-out engine, Chicago+Seattle | per-direction holdout | yes |
 | `case_studies/_shared/compute_geoshapley.py` | GeoShapley values, full coalition powerset | full powerset per unit | yes |
 
-One soft flag: `case_studies/_shared/geosmile_modelselect.py`'s model-selection report writes
-its own report path rather than a canonical output directory — worth a closer look if you
-need certainty there; everything else traced cleanly.
+`case_studies/_shared/geosmile_modelselect.py` writes its two-stage model-selection report to
+`outputs/<city>/` (resolved relative to its own file location) rather than the pipeline's
+`out/` directory used by `core_run.py` and the other protocol-driven scripts in the same
+folder — a second, intentional output convention for the model-selection scripts specifically,
+confirmed to resolve to real files that match `results/<city>/predictive_performance/` and
+`results/<city>/evaluation_metrics/`.
 
 ## Test suite
 

@@ -1,9 +1,8 @@
 # Figures
 
-The final, publication-ready figures from the compiled paper, organised by case study.
-Running the scripts in [`../scripts`](../scripts) (§5.4 of the top-level README)
-regenerates the same content directly into this directory; these are the versions used
-in the manuscript.
+The final, publication-ready figures from the compiled paper, organised by case study —
+these are the versions used in the manuscript. See [`../MANIFEST.md`](../MANIFEST.md) for
+the exact script, configuration and output behind each one.
 
 | Folder | Contents |
 |---|---|

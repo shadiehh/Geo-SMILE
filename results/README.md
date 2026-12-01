@@ -34,5 +34,5 @@ installed `geosmile` package's own CLI (`geosmile run ...`) on each case's prima
 run — a minimal, dependency-free demo of the package, distinct from the full validation
 pipeline indexed above.
 
-See [`reproducibility/`](../reproducibility) for the manifests linking every figure, table and
-experiment in the thesis and the paper to its code, config and output.
+See [`reproducibility/`](../reproducibility) for the manifest linking every figure, table and
+experiment in the paper to its code, config and output.

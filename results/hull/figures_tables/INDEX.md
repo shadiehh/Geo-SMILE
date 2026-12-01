@@ -11,4 +11,4 @@ and `.../tables/`.
 |---|---|---|
 | `figures/` | Every map/panel/report figure generator's raw output | `case_studies/hull/figures/*.py` |
 | `xgboost_n4000_results/` (+ `.rar` backup) | The canonical N=4,000 run's full results and figure bundle | `case_studies/hull/figures/`, `core/` |
-| `chapter4_area_data_design.tex`, `chapter4_v7_area_data_geo.tex`, `geosmile_hull_chapter4_updated.tex`, `geosmile_hull_workflow_figure.tex`, `hull_latex_rows.tex` | LaTeX snippets assembled into the thesis's Chapter 4 | `case_studies/hull/evaluation/`, `figures/` |
+| `chapter4_area_data_design.tex`, `chapter4_v7_area_data_geo.tex`, `geosmile_hull_chapter4_updated.tex`, `geosmile_hull_workflow_figure.tex`, `hull_latex_rows.tex` | LaTeX snippets for the Hull Geo-design and area-data tables and workflow figure | `case_studies/hull/evaluation/`, `figures/` |

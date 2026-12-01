@@ -14,7 +14,7 @@ note in `../predictive_performance/INDEX.md`.
 | `eval_by_n_perturb/` | Feature/Geo metrics swept across perturbation counts | `case_studies/hull/experiments/eval_by_n_perturb.py` |
 | `seed_sweep_*` | Seed/K selection sweeps behind the design choices above | `case_studies/hull/experiments/` |
 | `geosmile_hull_feature_intervention_cardinality_note.md` | Note on why the intervention-test diagnostic (since removed from the paper) doesn't apply here | — |
-| `hull_accuracy_by_n.json`, `hull_consistency_by_n.json` (in `case_studies/_shared/out/`) | The paper's own accuracy/consistency swept across budget N (§7.7) | `case_studies/hull/hull_accuracy_by_n.py` |
+| `hull_accuracy_by_n.json`, `hull_consistency_by_n.json` (in `case_studies/_shared/out/`) | The paper's own accuracy/consistency swept across budget N | `case_studies/hull/hull_accuracy_by_n.py` |
 
 **Note on GeoSMILE vs. GeoShapley**: this repository reserves a separate, currently-empty
 [`geosmile_vs_geoshapley/`](../../../geosmile_vs_geoshapley) folder at the repository root for
