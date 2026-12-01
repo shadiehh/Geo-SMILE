@@ -21,7 +21,7 @@ Aslansefat. arXiv:2611.31731 [cs.LG], 2026.
 
 A stakeholder-facing dashboard built on the Hull case study is maintained independently at
 [`Geo-SMILE-Dashboard-HULL-Crime-prediction`](https://github.com/shadiehh/Geo-SMILE-Dashboard-HULL-Crime-prediction)
-([live app — TODO: add the deployed Streamlit URL here]).
+([live app](https://geo-smile-stakeholder-decision-support.streamlit.app/)).
 
 ## Methodological framework
 
