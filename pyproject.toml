@@ -46,6 +46,7 @@ validation = [
     "lightgbm>=4.0",
     "catboost>=1.2",
     "libpysal>=4.10",
+    "esda>=2.5",
 ]
 screening = ["tensorflow>=2.16", "statsmodels>=0.14"]
 dev = ["pytest>=8.0", "pytest-cov>=5.0", "ruff>=0.6", "mypy>=1.10", "pandas-stubs"]
