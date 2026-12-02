@@ -23,6 +23,15 @@ A stakeholder-facing dashboard built on the Hull case study is maintained indepe
 [`Geo-SMILE-Dashboard-HULL-Crime-prediction`](https://github.com/shadiehh/Geo-SMILE-Dashboard-HULL-Crime-prediction)
 ([live app](https://geo-smile-stakeholder-decision-support.streamlit.app/)).
 
+## Comparative study: GeoSMILE vs. GeoShapley
+
+A separate, second paper compares GeoSMILE's two location channels against GeoShapley's joint
+location player (Li, 2024) across all three case studies -- location and feature attribution,
+spatial/ranking agreement, feature-location interactions, stability and sensitivity. This is a
+distinct study from the methodology paper above, not a revision of it: see
+[`geosmile_vs_geoshapley/`](geosmile_vs_geoshapley/) for the code, vendored results and the
+comparison's own README.
+
 ## Methodological framework
 
 Feature and Geo perturbations, SMILE-style Wasserstein-1 locality weighting, the weighted

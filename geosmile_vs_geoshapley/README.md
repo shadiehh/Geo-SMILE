@@ -1,118 +1,144 @@
 # GeoSMILE vs. GeoShapley (Paper 2)
 
-Code and data behind "Paper 2" — the comparison of GeoSMILE's two location channels
-(GeoSensitivity / Geo branch, and the Location Feature Effect / coordinate-included branch)
-against GeoShapley's joint location player (`phi_GEO`, Li 2024) across three case studies: Hull
-(crime), Chicago (ride-hailing demand) and Seattle (house prices).
+The comparative study behind "Paper 2": GeoSMILE's two location channels --
+**GeoSensitivity** (the Geo branch's signed Ridge coefficient on a relocation perturbation) and
+the **Location Feature Effect** (the coordinate-included Feature branch's local coefficient on a
+joint "location" player) -- against **GeoShapley**'s joint location player `phi_GEO` (Li, 2024),
+across three case studies: Hull (crime), Chicago (ride-hailing demand) and Seattle (house prices).
 
-This is a **frozen snapshot**, vendored from the author's own working tree as of **2026-11-22**
-(the date the paper's current headline numbers were last computed and the date of the paper's
-most recent Overleaf commit). It intentionally does **not** share code with this repo's
-`../case_studies/` package: that package was refactored independently (the "XWhy-aligned"
-rewrite) after this comparison's numbers were already finalized, and a byte-level check at
-vendoring time found several of its Hull driver modules had already diverged from the versions
-that actually produced these numbers. Reusing the newer `case_studies/` code here would risk
-silently changing a published result, so this folder instead vendors the exact code (and, where
-feasible, the exact already-computed data) that produced it. The one piece that *is* shared with
-the rest of the repo is the core `GeoSMILE` class itself (`from geosmile import GeoSMILE`,
-imported from `../geosmile/`): a regression test elsewhere in this repo already asserts that
-package is bit-identical to the core these numbers were computed with.
+GeoSensitivity and the Location Feature Effect are not the same quantity as `phi_GEO`, and neither
+is ground truth for the other: `phi_GEO` is a Shapley value over an explicit location player;
+GeoSensitivity is a relocation sensitivity; the Location Feature Effect is a local surrogate
+coefficient. Where they are compared, it is as independent estimators of a shared underlying
+question (how much does location matter here, and in which direction), identified via the
+**matched** identity `phi_GEO + 1/2 * sum_j phi_(GEO,j)` -- adding back GeoShapley's
+location-feature synergy terms, which the plain Geo-SMILE channels do not separately report. Both
+"plain" (`phi_GEO` alone) and "matched" comparisons are reported throughout so the identity's
+effect is visible rather than assumed.
 
-## Verified vs. not verified
+## This module reuses the root repository's package -- it does not fork it
 
-- **`paper2_final/collect_paper2_numbers.py`** reads only already-computed CSV/JSON outputs
-  (no model runs) and writes `paper2_numbers.json` — "every number paper 2 needs." Its inputs are
-  vendored under `data/`. Running it from this folder reproduces `paper2_numbers.json`
-  **byte-for-byte identical** to the one in the author's original working tree — this was checked
-  as part of vendoring, not assumed.
-- Every other script's **imports** have been rewritten to resolve within this folder (no
-  `D:\...` paths to an absolute, personal drive) and were smoke-tested (import without executing
-  `main()`). Their **data** inputs mostly were not vendored — the upstream per-city computations
-  (training the black-box models, running the GeoShapley kernel, the Hull random-donor
-  perturbation sweeps) read raw panel data and cached intermediate results that were out of scope
-  for this pass. Reproducing them from scratch needs that raw data, documented per-script below
-  and, where a specific path was intentionally left unvendored, commented in the source at the
-  point it's used.
+Every script here imports the canonical `geosmile` package and `case_studies/_shared/` /
+`case_studies/hull/{core,experiments,evaluation,figures}/` from the repository root rather than
+vendoring a copy. This was checked line-by-line before relying on it: an earlier pass of this
+module vendored its own frozen copies of the Hull/Chicago/Seattle driver code, after a (too hasty)
+hash comparison suggested the canonical package had diverged from the code that produced these
+numbers. Diffing properly (not just hashing) showed every difference was cosmetic -- an unused
+`legacy` path entry, and docstring rewording from a terminology-cleanup pass -- so this module was
+rebuilt to import the canonical code directly. The two modules that genuinely are specific to this
+comparison (`chicago_balanced_per_player.py`'s 159-group partition, and `build_feature_pair_maps.py`'s
+plotting helpers) live locally, under `case_studies/chicago/` and `visualisation/` respectively.
 
 ## Layout
 
 ```
-paper2_final/        The run-order scripts (vendored from the author's paper2_final/ almost
-                      unchanged — only path setup was rewritten). vendor/ holds the verbatim
-                      GeoShapley 0.0.2.2 (Li 2024) kernel explainer and the hoisted-fast
-                      reimplementation checked bitwise-equal to it.
-coord_included/       Two driver scripts that live outside paper2_final/ in the original tree:
-                      the Chicago/Seattle and Hull coordinate-included Feature-branch runs under
-                      the SMILE-aligned estimand (paper1_smile_rebuild protocol).
-pipeline/             Vendored dependency closure: the Hull core/experiments/evaluation/figures
-                      modules and the chicago_seattle shared modules that paper2_final/ and
-                      coord_included/ import. Mirrors the original folder names (chicago_seattle,
-                      hull/core, hull/experiments, ...) so the code's own relative assumptions
-                      still hold; only the absolute root changed.
-data/                 The already-computed CSV/JSON/geojson files collect_paper2_numbers.py (and
-                      some figure scripts) read: GeoShapley 2024-kernel values, the
-                      coordinate-included Feature branch's local coefficients, Hull's LSOA
-                      panel/boundaries, Seattle's per-player geo coefficients.
+configs/               Frozen/adopted settings: the SMILE-aligned estimand (protocol_frozen.json)
+                        and Hull's adopted spatial_gain9 player set.
+methods/                City-parameterized comparison machinery (GeoShapley 2024-kernel vendor +
+                        citation, the coordinate-included Feature branch, Geo-branch stability).
+evaluation/             Agreement/correlation computation, feature-location interaction estimators,
+                        stability and sensitivity sweeps, uncertainty intervals, the cross-case
+                        aggregation script.
+case_studies/hull/      Hull-specific drivers: player selection, the comparison arm, the
+                        methodology trio, a GWR cross-check. Reference geodata (boundaries, the
+                        LSOA panel) lives in case_studies/hull/reference_data/.
+case_studies/seattle/   Seattle invocations of methods/*.py (no Seattle-only code of its own).
+case_studies/chicago/   Chicago-specific extensions (the balanced 159-group partition, the 159-
+                        group trio).
+visualisation/          Figure-generating scripts (maps, feature-pair plots, selected-feature maps).
+results/hull/           Hull's vendored, already-computed outputs.
+results/seattle/        Seattle's vendored, already-computed outputs.
+results/chicago/        Chicago's vendored, already-computed outputs.
+results/cross_case_comparison/  The three-city headline numbers, figures, and the interaction/
+                        sensitivity/uncertainty tables.
+tests/                  Code-correctness tests (the GeoShapley kernel's hoisted-fast
+                        reimplementation, checked bitwise-equal to the reference).
+run_all.py              Runs everything in this module that is reproducible from results/ alone.
 ```
 
-## What produced these numbers (see `paper2_final/three_city_results_summary.md`)
+## Verified vs. not verified
 
-- **Location Feature Effect vs matched φ_GEO + ½Σsynergy** (Li 2024 kernel; coordinate-included
-  Feature branch under the SMILE-aligned estimand): Seattle **0.992**, Chicago **0.878**, Hull
-  **0.668** (row-level) / **0.680** (LSOA).
-- **GeoSensitivity vs |φ_GEO|** (Geo branch): strong under random-donor relocation (Seattle 0.820,
-  Hull 0.860), weak under Chicago's median-point operator (−0.089) — a known, user-confirmed
-  design choice (Chicago keeps the median masking operator; see `paper2_final/README.md`).
-- **Methodology trio** (per-player random-donor, one config per city): fidelity 0.83–0.94,
-  consistency ρ 0.92–0.98, stability ρ ≥ 0.98.
+This module was vendored from the author's working tree as a dated snapshot (2026-11-22, the date
+these numbers were last computed and the date of Paper 2's most recent Overleaf commit), not
+re-derived from scratch. Two different bars were applied, and every script falls into exactly one:
 
-Paper 2's Overleaf project is already in sync with these numbers (last commit 2026-11-22,
-"Regenerate every figure under the SMILE-aligned estimand"); this folder is the code/data
-provenance record for them, not a re-derivation.
+- **Run end-to-end and checked against the original output.** `evaluation/collect_paper2_numbers.py`
+  -- "every number Paper 2 needs" -- was re-run from this module's vendored `results/` and its
+  output diffed **byte-for-byte identical** against the author's original `paper2_numbers.json`.
+  `visualisation/make_3x3_maps.py`, `make_feature_pair_maps.py` and `make_selected_features.py`
+  were likewise run to completion from `results/` alone and produced their figures (not pixel-diffed
+  against the originals, but zero errors on vendored data). `run_all.py` runs all four.
+- **Imports resolve; not independently re-executed.** Every other script -- the per-city drivers
+  that fit models and run the GeoShapley kernel, the interaction/sensitivity/uncertainty sweeps --
+  had its imports rewritten to resolve within this module (no personal absolute paths) and was
+  smoke-tested (`python -c "import <module>"`, which executes module-level code but not a guarded
+  `main()`). Reproducing these from scratch needs the raw per-city training data and trained models,
+  which were out of scope for this vendoring pass. Their **already-computed outputs are vendored**
+  under `results/`, so the numbers themselves are available even where the sweep that produced them
+  is not re-runnable from this repository alone.
+- One real, disclosed gap: `visualisation/make_location_scatter.py`'s Chicago panel needs a
+  "k50 random-donor per-player" GeoSensitivity file that was never found anywhere in the author's
+  working tree -- it looks like an experiment that was started and never completed. Rather than
+  fabricate it, that panel is left unrunnable and documented in the script itself;
+  `make_3x3_maps.py` covers the same comparison (as maps, not scatter plots) without this gap.
 
-## Run order
+## What this covers, and one thing it deliberately omits
 
-See `paper2_final/README.md` for the full original run order and script→output→paper table. In
-this vendored layout:
+Location attribution, global and local feature attribution, signed and absolute spatial
+attribution maps, spatial and ranking agreement (Pearson/Spearman/sign agreement throughout),
+feature-location interactions (direct synergy estimation, interaction-term stability and
+subsample-stability, bootstrap rank intervals), stability and sensitivity analyses (kernel/alpha/
+coalition sweeps, background-masking, perturbation-budget, regression-family sensitivity, an
+independent GWR cross-check for Hull), and cross-case comparison.
+
+**Computational efficiency is not covered.** A timing probe for the GeoShapley kernel
+(`probe_kernel_cost.py` in the author's working tree) exists but was never run to completion -- no
+output was ever saved. Rather than include an unrun script or invent a number, this category is
+omitted here entirely.
+
+## Excluded from this module
+
+- Internal diagnostic scripts (`_check_benchmark_agreement.py`, `_check_paler.py`,
+  `_check_slope_vs_scale.py`) -- development-history notes answering "why does this number look
+  like that", not paper deliverables.
+- `hull_geoshapley_benchmark.py` -- an earlier Hull GeoShapley benchmark, superseded by
+  `case_studies/hull/run_comparison_arm.py` (the current pipeline restricts GeoShapley to the
+  672 test-period rows; the earlier one ran all 4,704 and compared against a Geo branch computed
+  on test rows only, which hid a row-count mismatch).
+- Four `_smile`-suffixed figure scripts (`build_interaction_beeswarm_smile.py`,
+  `build_three_city_comparison_map_smile.py`, `build_selected_feature_maps_smile.py`,
+  `build_location_pairs_3city.py`) and the method/masking schematic figures -- alternate or
+  explanatory renderings with a wider, more tangled set of path dependencies (including one that
+  writes directly into the author's live Overleaf sync folder) than this pass had scope to safely
+  port. The analyses they visualize are not excluded -- their underlying tables are vendored under
+  `results/cross_case_comparison/tables/`.
+- Scripts named `test_*.py` under `evaluation/` and `case_studies/` are scientific sensitivity/
+  robustness checks (interaction stability, regression-family sensitivity), not software tests --
+  deliberately placed in `evaluation/`, not `tests/`, which holds only the one genuine
+  code-correctness test (the GeoShapley kernel equivalence check).
+
+## Run commands
 
 ```
-py -3.13 paper2_final/vendor/test_fast_equivalence.py      # must pass before any paper number
-py -3.13 paper2_final/select_players_xgb.py                 # gain_top9
-py -3.13 paper2_final/select_players_variant.py              # spatial_gain9 (the adopted set)
-py -3.13 paper2_final/run_comparison_arm.py --player-set spatial_gain9 --rows all
-py -3.13 coord_included/hull/hull_coord_included_smile_aligned.py 42
-py -3.13 coord_included/chicago_seattle/core_run_coord_included.py seattle 42
-py -3.13 coord_included/chicago_seattle/core_run_coord_included.py chicago 42
-py -3.13 paper2_final/eval_hull_10player_trio.py
-py -3.13 paper2_final/chicago_160_trio.py
-py -3.13 paper2_final/collect_paper2_numbers.py              # verified: reproduces paper2_numbers.json exactly
-py -3.13 paper2_final/make_3x3_maps.py
-py -3.13 paper2_final/make_feature_pair_maps.py
+# Per case study (needs raw data not vendored here -- see "Verified vs. not verified")
+py -3.13 case_studies/hull/select_players_xgb.py
+py -3.13 case_studies/hull/select_players_variant.py
+py -3.13 case_studies/hull/run_comparison_arm.py --player-set spatial_gain9 --rows all
+py -3.13 case_studies/hull/hull_coord_included_smile_aligned.py 42
+py -3.13 methods/core_run_coord_included.py seattle 42
+py -3.13 methods/core_run_coord_included.py chicago 42
+py -3.13 case_studies/chicago/chicago_160_trio.py
+
+# Everything reproducible from the data vendored in this module
+py -3.13 run_all.py
 ```
-
-Everything before `collect_paper2_numbers.py` needs raw per-city input data (Hull's LSOA-month
-panel with all 30 covariates, Chicago/Seattle's training tables) and trained black-box models
-that were not vendored here; `collect_paper2_numbers.py` onward needs only what's in `data/`.
-
-> The author's machine has 3.8 GB RAM. Run scripts one at a time (`n_jobs=1`, small batch sizes);
-> an 8 MB `ArrayMemoryError` or a bare exit code 139 is that ceiling, not a code bug.
-
-## Known gaps (left as external, documented in the source at each point)
-
-- `compute_geoshapley_2024.py`'s `setup_hull()` targets the older, superseded
-  `hull_geoshapley_benchmark.py` pipeline (not what `collect_paper2_numbers.py` reads for Hull).
-- `compute_geoshapley_2024.py`'s row-order cross-check reads a pre-existing tree-explainer run
-  that was not part of this vendoring pass.
-- `hull_methodology_arm.py` contains one function the author's own comment marks as "never run to
-  completion"; its one external input was left at its original path.
-- `build_feature_pair_maps.py` copies in one pre-existing Seattle figure rather than redrawing it;
-  that figure's source was not vendored.
-- A handful of defined-but-unused path constants (e.g. `select_players_xgb.py`'s
-  `HULL_EXPERT_RANKING`) were left pointing at their original location rather than vendored, since
-  nothing in the vendored code actually reads them.
 
 ## Provenance
 
-"GeoShapley 2024" = Li, Z. (2024), *A Game Theory Approach to Measuring Spatial Effects in Machine
-Learning Models*, Annals of the AAG; repo `Ziqi-Li/geoshapley`; PyPI 0.0.2.2 (2024-04-14), the
-release with the Seattle/King County house-price example.
+"GeoShapley" = Li, Z. (2024), *A Game Theory Approach to Measuring Spatial Effects in Machine
+Learning Models*, Annals of the American Association of Geographers; reference implementation
+`Ziqi-Li/geoshapley`, PyPI release 0.0.2.2 (2024-04-14, the release with the Seattle/King County
+house-price example that this comparison uses). `methods/vendor/geoshapley_2024.py` is that release
+verbatim; `methods/vendor/geoshapley_2024_fast.py` is a hoisted reimplementation checked bitwise-equal
+to it by `tests/test_fast_equivalence.py`. `geoshapley` is distributed under its own license; see
+the upstream repository for the full text.

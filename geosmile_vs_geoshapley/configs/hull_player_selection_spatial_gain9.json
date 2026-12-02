@@ -1,0 +1,103 @@
+{
+  "name": "spatial_gain9",
+  "n_feature_players": 9,
+  "joint_location_player": true,
+  "players_total": 10,
+  "coalitions_per_row_per_reference": 1024,
+  "selection": "top 9 by XGBoost gain on the full 30-predictor model after excluding month_sin (no between-LSOA variance) and crime_lag_3 (redundant with the other crime-history players); the next two by gain take their places",
+  "chosen": [
+    "crime_rolling_mean_6",
+    "nightlife_count",
+    "crime_rolling_mean_3",
+    "crime_lag_1",
+    "crime_lag_2",
+    "unemployed_pct_age16plus",
+    "owner_occupied_pct",
+    "long_term_sick_disabled_pct",
+    "retail_count"
+  ],
+  "dropped": [
+    "month_sin",
+    "crime_lag_3"
+  ],
+  "added": [
+    "long_term_sick_disabled_pct",
+    "retail_count"
+  ],
+  "replaces": {
+    "month_sin": "long_term_sick_disabled_pct",
+    "crime_lag_3": "retail_count"
+  },
+  "ranks": {
+    "crime_rolling_mean_6": {
+      "gain": 1,
+      "total_gain": 1,
+      "weight": 2,
+      "cover": 3
+    },
+    "nightlife_count": {
+      "gain": 2,
+      "total_gain": 7,
+      "weight": 30,
+      "cover": 19
+    },
+    "crime_rolling_mean_3": {
+      "gain": 3,
+      "total_gain": 2,
+      "weight": 5,
+      "cover": 17
+    },
+    "crime_lag_1": {
+      "gain": 4,
+      "total_gain": 3,
+      "weight": 1,
+      "cover": 28
+    },
+    "crime_lag_2": {
+      "gain": 5,
+      "total_gain": 4,
+      "weight": 3,
+      "cover": 30
+    },
+    "unemployed_pct_age16plus": {
+      "gain": 8,
+      "total_gain": 9,
+      "weight": 9,
+      "cover": 1
+    },
+    "owner_occupied_pct": {
+      "gain": 9,
+      "total_gain": 11,
+      "weight": 13,
+      "cover": 18
+    },
+    "long_term_sick_disabled_pct": {
+      "gain": 10,
+      "total_gain": 10,
+      "weight": 12,
+      "cover": 5
+    },
+    "retail_count": {
+      "gain": 11,
+      "total_gain": 21,
+      "weight": 27,
+      "cover": 27
+    }
+  },
+  "autoregressive_players": [
+    "crime_rolling_mean_6",
+    "crime_rolling_mean_3",
+    "crime_lag_1",
+    "crime_lag_2"
+  ],
+  "autoregressive_share": "4/9",
+  "exclusion_grounds": {
+    "month_sin": "principled -- zero between-LSOA variance, contributes nothing to the location player or its synergies, and its per-LSOA correlation is noise",
+    "crime_lag_3": "weaker -- varies spatially; excluded as redundant with crime_lag_1, crime_lag_2, crime_rolling_mean_3, crime_rolling_mean_6"
+  },
+  "fragile_slots": {
+    "nightlife_count": "gain-only: low on total_gain/weight/cover",
+    "retail_count": "gain-only: low on total_gain/weight/cover"
+  },
+  "report_alongside": "player_selection.json (gain_top9) -- do not adopt whichever set gives the better correlations without reporting both"
+}

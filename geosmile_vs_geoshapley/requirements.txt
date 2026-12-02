@@ -1,0 +1,14 @@
+# This module reuses the root repository's own package and test/case-study extras; install the
+# repo first (editable or not) with the extras below, then add the few packages below that this
+# module alone needs.
+#
+#   pip install -e ".[dev,maps,validation,screening]"   # from the repository root
+#   pip install -r geosmile_vs_geoshapley/requirements.txt
+#
+# Covered by the repository's own extras already (listed here only for visibility):
+#   geopandas, shapely, pyproj, contextily, xgboost, libpysal, esda, requests
+#
+# Needed by this module specifically:
+mgwr>=2.2          # case_studies/hull/hull_gwr_benchmark.py's classical GWR cross-check
+tqdm>=4.66          # progress bars in the GeoShapley kernel runs (methods/vendor/)
+joblib>=1.3          # parallelism in methods/vendor/geoshapley_2024_fast.py
