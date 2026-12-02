@@ -11,5 +11,3 @@ note in `../predictive_performance/INDEX.md`.
 | `case_data/paper1_out/seattle_*` | Coordinate-included Feature/Geo branch design variant | `case_studies/_shared/core_run_coord_included.py seattle` |
 
 Seattle has no TreeSHAP comparison (that benchmark is Chicago-only, against Li 2022's results).
-A future, consolidated GeoSMILE-vs-GeoShapley comparison is reserved at the repository root in
-[`geosmile_vs_geoshapley/`](../../../geosmile_vs_geoshapley) (currently empty).
