@@ -19,7 +19,7 @@ results/
                             (see results/README.md for why)
 reproducibility/
   geosmile_methodology_paper/  manifest linking every paper figure/table to its code
-geosmile_vs_geoshapley/     reserved, currently empty: a future consolidated comparison
+geosmile_vs_geoshapley/     Paper 2: GeoSMILE vs. GeoShapley (Li 2024), frozen snapshot, all 3 case studies
 examples/                   runnable tutorials against the geosmile package API
 tests/                      all tests: the package's own, plus every case study's
                             (consolidated here, not scattered per case study)

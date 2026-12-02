@@ -16,7 +16,7 @@ note in `../predictive_performance/INDEX.md`.
 | `geosmile_hull_feature_intervention_cardinality_note.md` | Note on why the intervention-test diagnostic (since removed from the paper) doesn't apply here | — |
 | `hull_accuracy_by_n.json`, `hull_consistency_by_n.json` (in `case_studies/_shared/out/`) | The paper's own accuracy/consistency swept across budget N | `case_studies/hull/hull_accuracy_by_n.py` |
 
-**Note on GeoSMILE vs. GeoShapley**: this repository reserves a separate, currently-empty
-[`geosmile_vs_geoshapley/`](../../../geosmile_vs_geoshapley) folder at the repository root for
-a future consolidated comparison; Hull itself does not run a GeoShapley comparison (that's
-Chicago/Seattle only, see `results/chicago/comparative_experiments/INDEX.md`).
+**Note on GeoSMILE vs. GeoShapley**: the consolidated three-city comparison (Paper 2), including
+Hull's own GeoShapley run (a refit 10-player joint model, not the 30-predictor two-branch pipeline
+used elsewhere in these results), lives in
+[`geosmile_vs_geoshapley/`](../../../geosmile_vs_geoshapley) at the repository root, not here.

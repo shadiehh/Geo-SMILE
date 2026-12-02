@@ -12,5 +12,5 @@ and [`case_studies/_shared/{out,case_data}/`](../../../case_studies/_shared) —
 | `case_data/paper1_out/chicago_*` | Coordinate-included Feature/Geo branch design variant | `case_studies/_shared/core_run_coord_included.py chicago` |
 | `chicago_s42_geo_alpha_selected.json`, `chicago_s42_geo_resplit.json` (in `case_studies/_shared/out/`) | Ridge α selection and 60/20/20 re-split sensitivity | `case_studies/_shared/geo_alpha.py`, `geo_resplit.py` |
 
-A future, consolidated GeoSMILE-vs-GeoShapley comparison is reserved at the repository root in
-[`geosmile_vs_geoshapley/`](../../../geosmile_vs_geoshapley) (currently empty).
+The consolidated three-city GeoSMILE-vs-GeoShapley comparison (Paper 2) lives at the repository
+root in [`geosmile_vs_geoshapley/`](../../../geosmile_vs_geoshapley), not here.

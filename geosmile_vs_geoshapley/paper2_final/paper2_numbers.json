@@ -1,0 +1,156 @@
+{
+  "hull": {
+    "n_rows": 4704,
+    "n_lsoa": 168,
+    "n_players": 9,
+    "location_plain_row": {
+      "pearson": -0.2914125768175625,
+      "spearman": -0.044667854771274745,
+      "sign": 0.6477465986394558,
+      "n": 4704
+    },
+    "location_matched_row": {
+      "pearson": 0.6677474401761838,
+      "spearman": 0.6139698901202003,
+      "sign": 0.7844387755102041,
+      "n": 4704
+    },
+    "location_plain_lsoa": {
+      "pearson": -0.3239623183503164,
+      "spearman": 0.02403814518047591,
+      "sign": 0.6845238095238095,
+      "n": 168
+    },
+    "location_matched_lsoa": {
+      "pearson": 0.6796181958973854,
+      "spearman": 0.5960260375276498,
+      "sign": 0.7738095238095238,
+      "n": 168
+    },
+    "geosens_vs_absphi_lsoa": {
+      "pearson": 0.8599030244484177,
+      "spearman": 0.25888459766856825,
+      "sign": 0.21428571428571427,
+      "n": 168
+    },
+    "geosens_vs_absmatched_lsoa": {
+      "pearson": 0.9069985238231095,
+      "spearman": 0.42155587388199095,
+      "sign": 0.21428571428571427,
+      "n": 168
+    },
+    "moran_location_vs_phi": {
+      "I": 0.1996295156772262,
+      "p": 0.001
+    },
+    "location_share": 0.0354,
+    "location_rank": 7,
+    "feature_pairs": {
+      "mean_abs_pearson": 0.9214375771798125,
+      "min": 0.7431540347986499,
+      "max": 0.9923239128994195,
+      "per_feature": {
+        "crime_rolling_mean_6": 0.9845864544822411,
+        "nightlife_count": 0.9923239128994195,
+        "crime_rolling_mean_3": 0.9599154780443852,
+        "crime_lag_1": 0.978347984872372,
+        "crime_lag_2": 0.9627852477994285,
+        "unemployed_pct_age16plus": 0.8881404971971784,
+        "owner_occupied_pct": 0.7431540347986499,
+        "long_term_sick_disabled_pct": 0.8741415603512335,
+        "retail_count": 0.9095430241734046
+      }
+    }
+  },
+  "chicago": {
+    "n_units": 795,
+    "n_players": 9,
+    "location_plain": {
+      "pearson": 0.5319917548141644,
+      "spearman": 0.56185867314807,
+      "sign": 0.810062893081761,
+      "n": 795
+    },
+    "location_matched": {
+      "pearson": 0.8779799942528266,
+      "spearman": 0.8601608393662623,
+      "sign": 0.7245283018867924,
+      "n": 795
+    },
+    "geosens_vs_absphi": {
+      "pearson": -0.0894612648573698,
+      "spearman": -0.09035314875790482,
+      "sign": 0.3584905660377358,
+      "n": 795
+    },
+    "geosens_vs_absmatched": {
+      "pearson": 0.3478374766531328,
+      "spearman": 0.22607531741689293,
+      "sign": 0.3584905660377358,
+      "n": 795
+    },
+    "location_share": 0.1149,
+    "location_rank": 3,
+    "feature_pairs": {
+      "mean_abs_pearson": 0.9301395609320924,
+      "min": 0.7766354728339935,
+      "max": 0.982556240608357,
+      "per_feature": {
+        "pct_18to34": 0.9638275067353188,
+        "pct_white": 0.7766354728339935,
+        "pct_bachelorORhigher": 0.982556240608357,
+        "pct_no_vehicle": 0.9372210122208638,
+        "log_population_den": 0.9202364024398062,
+        "job_entropy": 0.9401361176130086,
+        "network_den": 0.9020806060073217,
+        "TripMiles_mean": 0.9817755444773395,
+        "pct_share": 0.9667871454528227
+      }
+    }
+  },
+  "seattle": {
+    "n_units": 16581,
+    "n_players": 8,
+    "location_plain": {
+      "pearson": 0.9904064982149341,
+      "spearman": 0.9888856095290705,
+      "sign": 0.7394608286593088,
+      "n": 16581
+    },
+    "location_matched": {
+      "pearson": 0.9917894913473522,
+      "spearman": 0.9906336966287952,
+      "sign": 0.7384355587720886,
+      "n": 16581
+    },
+    "geosens_vs_absphi": {
+      "pearson": 0.8198072301965101,
+      "spearman": 0.8617343958869138,
+      "sign": 0.4292865327784814,
+      "n": 16581
+    },
+    "geosens_vs_absmatched": {
+      "pearson": 0.8318552099905672,
+      "spearman": 0.8682648468663587,
+      "sign": 0.4292865327784814,
+      "n": 16581
+    },
+    "location_share": 0.474,
+    "location_rank": 1,
+    "feature_pairs": {
+      "mean_abs_pearson": 0.9402533781083076,
+      "min": 0.777918031593004,
+      "max": 0.9922446728619693,
+      "per_feature": {
+        "bathrooms": 0.9104110147451323,
+        "sqft_living": 0.9922446728619693,
+        "sqft_lot": 0.9755686056684101,
+        "grade": 0.9789287189595254,
+        "condition": 0.9364661729053734,
+        "waterfront": 0.9811574082869632,
+        "view": 0.969332399846083,
+        "age": 0.777918031593004
+      }
+    }
+  }
+}

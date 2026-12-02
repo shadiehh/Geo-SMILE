@@ -112,7 +112,7 @@ geosmile/            the canonical method package and the `geosmile` command (se
 case_studies/        Hull, Chicago, Seattle and their shared driver code
 results/             results organised by city and analytical category
 reproducibility/     manifest linking every paper figure, table and experiment to its code
-geosmile_vs_geoshapley/  reserved for a future consolidated comparison (currently empty)
+geosmile_vs_geoshapley/  Paper 2: GeoSMILE vs. GeoShapley across Hull/Chicago/Seattle (frozen snapshot)
 examples/            runnable tutorials against the package API
 tests/               every test: the package's own, plus every case study's
 docs/                method write-up, repository map, execution/verification status
