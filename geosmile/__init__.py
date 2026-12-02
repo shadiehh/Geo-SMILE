@@ -1,6 +1,6 @@
 """Geo-SMILE: spatially aware SMILE explanations, aligned with XWhy.
 
-New API (XWhy-style)::
+XWhy-style explainer API::
 
     from geosmile import GeoSMILEExplainer
 
@@ -13,8 +13,8 @@ New API (XWhy-style)::
     feature = explainer.explain(frame, branch="feature")
     geo = explainer.explain(frame, branch="geo")
 
-The original single-module API (``GeoSMILE``, ``split_masks``, ...) is
-re-exported unchanged from :mod:`geosmile.compat`.
+A compact, single-module API (``GeoSMILE``, ``split_masks``, ...) is also
+available, re-exported unchanged from :mod:`geosmile.compat`.
 """
 
 from importlib import metadata as _metadata
