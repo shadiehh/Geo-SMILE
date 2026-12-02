@@ -29,7 +29,8 @@ A separate, second paper compares GeoSMILE's two location channels against GeoSh
 location player (Li, 2024) across all three case studies -- location and feature attribution,
 spatial/ranking agreement, feature-location interactions, stability and sensitivity. This is a
 distinct study from the methodology paper above, not a revision of it: see
-[`geosmile_vs_geoshapley/`](geosmile_vs_geoshapley/) for the code, vendored results and the
+[`geosmile_vs_geoshapley/`](geosmile_vs_geoshapley/) for the code (which reuses this repository's
+own `geosmile`/`case_studies/` directly rather than a separate copy), vendored results and the
 comparison's own README.
 
 ## Methodological framework
@@ -121,7 +122,7 @@ geosmile/            the canonical method package and the `geosmile` command (se
 case_studies/        Hull, Chicago, Seattle and their shared driver code
 results/             results organised by city and analytical category
 reproducibility/     manifest linking every paper figure, table and experiment to its code
-geosmile_vs_geoshapley/  Paper 2: GeoSMILE vs. GeoShapley across Hull/Chicago/Seattle (frozen snapshot)
+geosmile_vs_geoshapley/  Paper 2: GeoSMILE vs. GeoShapley across Hull/Chicago/Seattle (reuses geosmile/case_studies/)
 examples/            runnable tutorials against the package API
 tests/               every test: the package's own, plus every case study's
 docs/                method write-up, repository map, execution/verification status
