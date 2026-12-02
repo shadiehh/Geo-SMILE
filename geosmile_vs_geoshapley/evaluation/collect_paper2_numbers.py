@@ -18,8 +18,16 @@ import numpy as np
 import pandas as pd
 from scipy.stats import pearsonr, spearmanr
 
-RESULTS = Path(__file__).resolve().parent.parent / "results"
-HULL_REF = Path(__file__).resolve().parent.parent / "case_studies" / "hull" / "reference_data"
+PKG = Path(__file__).resolve().parent.parent
+REPO_ROOT = PKG.parent
+RESULTS = PKG / "results"
+HULL_REF = PKG / "case_studies" / "hull" / "reference_data"
+# Chicago/Seattle's GeoShapley values and coordinate-included coefficients already live in the
+# canonical repository (produced by the exact same computation -- verified byte-identical at
+# vendoring time); reused directly rather than duplicated here. Hull is not in case_studies/_shared,
+# so its equivalents stay local, under results/hull/.
+CANON_DATA = REPO_ROOT / "case_studies" / "_shared" / "case_data"
+FEATCI_TAG = {"chicago": "chicago_k160", "seattle": "seattle"}
 OUT = RESULTS / "cross_case_comparison"
 
 
@@ -41,9 +49,10 @@ def v3_city(city):
     protocol), joined to the unchanged 2024-kernel GeoShapley values and GeoSensitivity by
     unit_id. units_explanations.csv supplies only unit_id (and geo_group/geo_sensitivity for the
     GeoSensitivity comparison, which does not depend on the Feature branch)."""
-    loc = pd.read_csv(RESULTS / city / "featci_coef_local.csv").drop(columns=["Unnamed: 0"], errors="ignore")
+    tag = FEATCI_TAG[city]
+    loc = pd.read_csv(CANON_DATA / "paper1_out" / f"{tag}_s42_featci_coef_local.csv").drop(columns=["Unnamed: 0"], errors="ignore")
     u = pd.read_csv(RESULTS / city / "units_explanations.csv", dtype={"unit_id": str})
-    gs = pd.read_csv(RESULTS / city / "geoshapley_values.csv", dtype={"unit_id": str})
+    gs = pd.read_csv(CANON_DATA / "geoshapley" / city / "geoshapley_values.csv", dtype={"unit_id": str})
     if len(loc) != len(u):
         raise SystemExit(f"{city}: row count mismatch between featci ({len(loc)}) and v3 units ({len(u)})")
     players = [c for c in loc.columns if c != "location"]

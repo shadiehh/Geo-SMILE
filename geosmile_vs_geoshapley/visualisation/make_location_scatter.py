@@ -22,6 +22,7 @@ PKG = Path(__file__).resolve().parent.parent
 REPO_ROOT = PKG.parent
 OUT = PKG / "results" / "cross_case_comparison"
 RESULTS = PKG / "results"
+CANON_DATA = REPO_ROOT / "case_studies" / "_shared" / "case_data"  # reused: byte-identical to this module's prior local copy, verified at vendoring time
 HULL_ALL = RESULTS / "hull"
 CS = RESULTS / "seattle"
 sys.path.insert(0, str(REPO_ROOT / "case_studies" / "_shared"))  # reused from the root repository
@@ -46,7 +47,7 @@ def chicago():
     # random-donor k50, so this looks like an experiment that was never completed. make_3x3_maps.py
     # covers the same comparison (as maps rather than scatter plots) and does not have this gap.
     u = pd.read_csv(RESULTS / "chicago" / "units_explanations.csv", dtype={"unit_id": str})
-    g = pd.read_csv(RESULTS / "chicago" / "geoshapley_values.csv", dtype={"unit_id": str})
+    g = pd.read_csv(CANON_DATA / "geoshapley" / "chicago" / "geoshapley_values.csv", dtype={"unit_id": str})
     inter = [c for c in g.columns if c.startswith("geo_intera__")]
     g["matched"] = g["geo_intrinsic"] + 0.5 * g[inter].to_numpy().sum(axis=1)
     gs = pd.read_csv(CS / "per_player_response" / "chicago_k50" / "geo_per_player.csv")
@@ -59,7 +60,7 @@ def chicago():
 
 def seattle():
     u = pd.read_csv(RESULTS / "seattle" / "units_explanations.csv", dtype={"unit_id": str})
-    g = pd.read_csv(RESULTS / "seattle" / "geoshapley_values.csv", dtype={"unit_id": str})
+    g = pd.read_csv(CANON_DATA / "geoshapley" / "seattle" / "geoshapley_values.csv", dtype={"unit_id": str})
     inter = [c for c in g.columns if c.startswith("geo_intera__")]
     matched = g["geo_intrinsic"].to_numpy() + 0.5 * g[inter].to_numpy().sum(axis=1)
     coef = pd.read_csv(RESULTS / "seattle" / "geo_per_player_G100.csv").set_index("player")["coefficient"]

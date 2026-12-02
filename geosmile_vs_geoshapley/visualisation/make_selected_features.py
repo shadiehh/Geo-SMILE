@@ -17,6 +17,7 @@ PKG = Path(__file__).resolve().parent.parent
 REPO_ROOT = PKG.parent
 OUT = PKG / "results" / "cross_case_comparison"
 RESULTS = PKG / "results"
+CANON_DATA = REPO_ROOT / "case_studies" / "_shared" / "case_data"  # reused: byte-identical to this module's prior local copy, verified at vendoring time
 HULL_ALL = RESULTS / "hull"
 HULL_GEOJSON = PKG / "case_studies" / "hull" / "reference_data" / "hull_lsoa_2021_official.geojson"
 sys.path.insert(0, str(REPO_ROOT / "case_studies" / "_shared"))  # reused from the root repository
@@ -47,7 +48,7 @@ def hull_data():
 
 def v3_data(city):
     u = pd.read_csv(RESULTS / city / "units_explanations.csv", dtype={"unit_id": str})
-    gs = pd.read_csv(RESULTS / city / "geoshapley_values.csv", dtype={"unit_id": str})
+    gs = pd.read_csv(CANON_DATA / "geoshapley" / city / "geoshapley_values.csv", dtype={"unit_id": str})
     u["unit_id"] = u["unit_id"].astype(str); gs["unit_id"] = gs["unit_id"].astype(str)
     def get(p):
         m = u.merge(gs[["unit_id", f"svc__{p}"]], on="unit_id")  # keep UTM_/unit_id for draw_units

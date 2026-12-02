@@ -9,14 +9,18 @@ py -3.13 chicago_balanced_per_player.py
 py -3.13 chicago_160_trio.py
 ```
 
-The rest of Chicago's pipeline runs through the city-parameterized scripts in `../../methods/`:
+Chicago's GeoShapley values and coordinate-included coefficients are already produced by the
+canonical repository's own `case_studies/_shared/`; the rest of Chicago's pipeline runs through
+this module's `../../methods/`:
 
 ```
-py -3.13 ../../methods/compute_geoshapley_2024.py --city chicago
-py -3.13 ../../methods/core_run_coord_included.py chicago 42
+py -3.13 ../../../case_studies/_shared/compute_geoshapley.py --city chicago   # canonical, from the repo root
+py -3.13 ../../../case_studies/_shared/core_run_coord_included.py chicago 42  # canonical, from the repo root
 py -3.13 ../../methods/stability_geo_branch.py --city chicago
 ```
 
 Chicago keeps the **median** masking operator (not random-donor), a deliberate choice justified
 on fidelity/consistency/stability -- see the root README's provenance notes. Chicago's
-already-computed results are vendored at `../../results/chicago/`.
+already-computed GeoShapley/coordinate-included results live in the canonical repository's
+`case_studies/_shared/case_data/`; this module's own Chicago-specific results (the balanced
+159-group partition, units lookup) are vendored at `../../results/chicago/`.

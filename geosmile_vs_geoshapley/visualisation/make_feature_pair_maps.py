@@ -28,6 +28,7 @@ PAPER_CS = REPO_ROOT / "case_studies" / "_shared"  # reused from the root reposi
 HULL_CORE = REPO_ROOT / "case_studies" / "hull" / "core"  # reused from the root repository
 BFP_DIR = Path(__file__).resolve().parent  # build_feature_pair_maps.py is colocated here
 RESULTS = PKG / "results"
+CANON_DATA = REPO_ROOT / "case_studies" / "_shared" / "case_data"  # reused: byte-identical to this module's prior local copy, verified at vendoring time
 # Official ONS boundaries, not the Voronoi approximation (hull_lsoa_boundaries.geojson).
 HULL_GEOJSON = PKG / "case_studies" / "hull" / "reference_data" / "hull_lsoa_2021_official.geojson"
 HULL_ALL = RESULTS / "hull"
@@ -98,7 +99,7 @@ def build_hull() -> None:
 
 def build_point_or_tract(city: str, n_per: int, point_size, edge_width, title, out) -> None:
     u = pd.read_csv(RESULTS / city / "units_explanations.csv", dtype={"unit_id": str})
-    gs = pd.read_csv(RESULTS / city / "geoshapley_values.csv", dtype={"unit_id": str})
+    gs = pd.read_csv(CANON_DATA / "geoshapley" / city / "geoshapley_values.csv", dtype={"unit_id": str})
     players = [c[len("feature_b__"):] for c in u.columns
                if c.startswith("feature_b__") and not c.endswith("local_r2")
                and c != "feature_b__location"]

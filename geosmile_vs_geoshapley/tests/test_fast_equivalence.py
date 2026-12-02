@@ -24,7 +24,8 @@ import pandas as pd
 HERE = Path(__file__).resolve().parent
 PKG = HERE.parent  # geosmile_vs_geoshapley/
 REPO_ROOT = PKG.parent
-VENDOR = PKG / "methods" / "vendor"
+VENDOR = PKG / "methods" / "vendor"  # geoshapley_2024_fast.py (this module's own hoisted reimplementation)
+CANON_VENDOR = REPO_ROOT / "case_studies" / "_shared" / "vendor"  # geoshapley_2024.py (the reference, reused from the root repository)
 HULL_CORE = REPO_ROOT / "case_studies" / "hull" / "core"  # reused from the root repository
 HULL_PANEL = PKG / "case_studies" / "hull" / "reference_data" / "hull_lsoa_month_panel_with_covariates.csv"
 OUT = PKG / "outputs"
@@ -32,6 +33,7 @@ SEED = 42
 ATOL = 1e-10
 
 sys.path.insert(0, str(VENDOR))
+sys.path.insert(0, str(CANON_VENDOR))
 sys.path.insert(0, str(HULL_CORE))
 from geoshapley_2024 import GeoShapleyExplainer  # noqa: E402  (the reference implementation)
 from geoshapley_2024_fast import GeoShapleyExplainerFast  # noqa: E402
@@ -107,7 +109,7 @@ def main() -> None:
     # --- 3. the real configuration ------------------------------------------------------------
     from geosmile_hull_twobranch import SPATIAL_COLUMNS, make_model, metrics, temporal_split
 
-    players = json.loads((OUT / "player_selection.json").read_text(encoding="utf-8"))["chosen"]
+    players = json.loads((PKG / "configs" / "hull_player_selection_spatial_gain9.json").read_text(encoding="utf-8"))["chosen"]
     panel = pd.read_csv(HULL_PANEL)
     panel["month"] = pd.to_datetime(panel["month"])
     panel = panel.sort_values(["month", "lsoa21cd"]).reset_index(drop=True)

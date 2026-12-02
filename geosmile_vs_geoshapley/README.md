@@ -25,17 +25,32 @@ module vendored its own frozen copies of the Hull/Chicago/Seattle driver code, a
 hash comparison suggested the canonical package had diverged from the code that produced these
 numbers. Diffing properly (not just hashing) showed every difference was cosmetic -- an unused
 `legacy` path entry, and docstring rewording from a terminology-cleanup pass -- so this module was
-rebuilt to import the canonical code directly. The two modules that genuinely are specific to this
-comparison (`chicago_balanced_per_player.py`'s 159-group partition, and `build_feature_pair_maps.py`'s
-plotting helpers) live locally, under `case_studies/chicago/` and `visualisation/` respectively.
+rebuilt to import the canonical code directly.
+
+That same check turned up something more: the canonical repository's `case_studies/_shared/`
+already has its own Chicago/Seattle GeoShapley comparison (`compute_geoshapley.py`,
+`core_run_coord_included.py`, a properly cited `vendor/geoshapley_2024.py`, and
+`case_data/{geoshapley,paper1_out}/`), which produces **byte-identical** output to what this
+module originally vendored separately. Rather than keep a duplicate, this module's own
+`methods/compute_geoshapley_2024.py`, `methods/core_run_coord_included.py`,
+`methods/vendor/geoshapley_2024.py` and the matching results CSVs were removed, and every script
+that read them now reads `case_studies/_shared/case_data/` directly. Hull is not covered by
+`case_studies/_shared/` (it's Chicago/Seattle only), so Hull's equivalents, and the hoisted-fast
+GeoShapley reimplementation this module needs for Hull's otherwise-intractable kernel runtime
+(`methods/vendor/geoshapley_2024_fast.py`), stay local. The modules that are genuinely specific to
+this comparison and have no canonical equivalent -- Chicago's 159-group balanced partition
+(`case_studies/chicago/chicago_balanced_per_player.py`), the per-player Geo-branch stability check
+(`methods/stability_geo_branch.py`), and a feature-pair-map plotting helper
+(`visualisation/build_feature_pair_maps.py`) -- live locally.
 
 ## Layout
 
 ```
 configs/               Frozen/adopted settings: the SMILE-aligned estimand (protocol_frozen.json)
                         and Hull's adopted spatial_gain9 player set.
-methods/                City-parameterized comparison machinery (GeoShapley 2024-kernel vendor +
-                        citation, the coordinate-included Feature branch, Geo-branch stability).
+methods/                City-parameterized comparison machinery not already in the canonical
+                        package: the hoisted-fast GeoShapley kernel (needed for Hull's otherwise
+                        intractable runtime) and the per-player Geo-branch stability check.
 evaluation/             Agreement/correlation computation, feature-location interaction estimators,
                         stability and sensitivity sweeps, uncertainty intervals, the cross-case
                         aggregation script.
@@ -63,11 +78,14 @@ these numbers were last computed and the date of Paper 2's most recent Overleaf 
 re-derived from scratch. Two different bars were applied, and every script falls into exactly one:
 
 - **Run end-to-end and checked against the original output.** `evaluation/collect_paper2_numbers.py`
-  -- "every number Paper 2 needs" -- was re-run from this module's vendored `results/` and its
-  output diffed **byte-for-byte identical** against the author's original `paper2_numbers.json`.
-  `visualisation/make_3x3_maps.py`, `make_feature_pair_maps.py` and `make_selected_features.py`
-  were likewise run to completion from `results/` alone and produced their figures (not pixel-diffed
-  against the originals, but zero errors on vendored data). `run_all.py` runs all four.
+  -- "every number Paper 2 needs" -- was re-run from this module's vendored/canonical `results/`
+  and its output diffed **byte-for-byte identical** against the author's original
+  `paper2_numbers.json`. `visualisation/make_3x3_maps.py`, `make_feature_pair_maps.py` and
+  `make_selected_features.py` were likewise run to completion and produced their figures (not
+  pixel-diffed against the originals, but zero errors on real data). `tests/test_fast_equivalence.py`
+  -- including its "real refit 9-player Hull model" case -- ran to completion and reported
+  **exact (0.0 max|diff|) agreement** between the reference GeoShapley kernel and this module's
+  hoisted-fast reimplementation on every tested case. `run_all.py` runs all five.
 - **Imports resolve; not independently re-executed.** Every other script -- the per-city drivers
   that fit models and run the GeoShapley kernel, the interaction/sensitivity/uncertainty sweeps --
   had its imports rewritten to resolve within this module (no personal absolute paths) and was
@@ -125,8 +143,8 @@ py -3.13 case_studies/hull/select_players_xgb.py
 py -3.13 case_studies/hull/select_players_variant.py
 py -3.13 case_studies/hull/run_comparison_arm.py --player-set spatial_gain9 --rows all
 py -3.13 case_studies/hull/hull_coord_included_smile_aligned.py 42
-py -3.13 methods/core_run_coord_included.py seattle 42
-py -3.13 methods/core_run_coord_included.py chicago 42
+py -3.13 ../case_studies/_shared/core_run_coord_included.py seattle 42   # canonical, from the repo root
+py -3.13 ../case_studies/_shared/core_run_coord_included.py chicago 42  # canonical, from the repo root
 py -3.13 case_studies/chicago/chicago_160_trio.py
 
 # Everything reproducible from the data vendored in this module

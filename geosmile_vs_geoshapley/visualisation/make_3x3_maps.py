@@ -38,6 +38,7 @@ OUT = PKG / "results" / "cross_case_comparison"
 PAPER_CS = REPO_ROOT / "case_studies" / "_shared"  # reused from the root repository
 HULL_CORE = REPO_ROOT / "case_studies" / "hull" / "core"  # reused from the root repository
 RESULTS = PKG / "results"
+CANON_DATA = REPO_ROOT / "case_studies" / "_shared" / "case_data"  # reused: byte-identical to this module's prior local copy, verified at vendoring time
 # The OFFICIAL ONS boundaries (OFFICIAL_CACHE in hull_boundaries.py), NOT hull_lsoa_boundaries.geojson
 # -- that file is the Voronoi APPROXIMATION (VORONOI_CACHE, ~1,686 vertices, angular/"funny"); the
 # official set has the real ~6,039-vertex LSOA shapes, which is what paper 2's load_boundaries uses.
@@ -70,7 +71,7 @@ def hull_data():
 
 def chicago_data():
     u = pd.read_csv(RESULTS / "chicago" / "units_explanations.csv", dtype={"unit_id": str})
-    gs = pd.read_csv(RESULTS / "chicago" / "geoshapley_values.csv",
+    gs = pd.read_csv(CANON_DATA / "geoshapley" / "chicago" / "geoshapley_values.csv",
                      usecols=["unit_id", "geo_intrinsic"], dtype={"unit_id": str})
     df = u[["unit_id", "geo_sensitivity", "feature_b__location"]].merge(gs, on="unit_id")
     df = df.rename(columns={"geo_sensitivity": "geosensitivity",
@@ -81,7 +82,7 @@ def chicago_data():
 
 def seattle_data():
     u = pd.read_csv(RESULTS / "seattle" / "units_explanations.csv", dtype={"unit_id": str})
-    gs = pd.read_csv(RESULTS / "seattle" / "geoshapley_values.csv",
+    gs = pd.read_csv(CANON_DATA / "geoshapley" / "seattle" / "geoshapley_values.csv",
                      usecols=["unit_id", "geo_intrinsic"], dtype={"unit_id": str})
     assert list(u["unit_id"]) == list(gs["unit_id"]), "seattle order mismatch"
     coef = pd.read_csv(SEA_PP).set_index("player")["coefficient"]
